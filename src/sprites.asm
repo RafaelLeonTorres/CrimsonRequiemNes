@@ -167,6 +167,9 @@ aria_frames:
     .word ms_aria_run0, ms_aria_run1, ms_aria_run2, ms_aria_run3
     .word ms_aria_jump, ms_aria_fall, ms_aria_shoot, ms_aria_shoot_air
     .word ms_aria_charge, ms_aria_hurt, ms_aria_dead0, ms_aria_dead1
+    .word ms_aria_crouch, ms_aria_slide
+    .word ms_aria_walk_shoot0, ms_aria_walk_shoot1, ms_aria_walk_shoot2, ms_aria_walk_shoot3
+    .word ms_aria_run_shoot0, ms_aria_run_shoot1, ms_aria_run_shoot2, ms_aria_run_shoot3
 
 orbit_dx: .byte 0, 12, 14, 2
 orbit_dy: .byte 6, 2, 18, 22
@@ -192,9 +195,16 @@ draw_player:
     sta cx+1
     jmp @y
 @left:
+    ldx #3
+    lda p_frame           ; el derrape mide 32 px de ancho, no 24
+    cmp #19
+    bne @narrow
+    ldx #11
+@narrow:
+    stx tmp
     lda px
     sec
-    sbc #3
+    sbc tmp
     sta cx
     lda px+1
     sbc #0

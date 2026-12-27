@@ -49,6 +49,10 @@ fire_shot:
     lda py
     clc
     adc #10
+    ldy duck
+    beq @high
+    adc #8
+@high:
     sta s_y,x
     lda #14
     sta shoot_timer
@@ -85,6 +89,10 @@ fire_charged:
     lda py
     clc
     adc #5
+    ldy duck
+    beq @high
+    adc #8
+@high:
     sta s_y+3
     lda #18
     sta shoot_timer
@@ -315,6 +323,18 @@ player_box:
     sta a_w
     lda #PH
     sta a_h
+    lda duck
+    beq @done
+    lda a_y
+    clc
+    adc #DUCK_TOP
+    sta a_y
+    bcc @low
+    inc a_y+1
+@low:
+    lda #PH-DUCK_TOP
+    sta a_h
+@done:
     rts
 
 ; ---------------------------------------------------------- balas enemigas

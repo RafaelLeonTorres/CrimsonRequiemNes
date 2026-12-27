@@ -2,3 +2,8 @@
 build/*
 !build/crimson_requiem.nes
 __pycache__/
+
+# Registro de los agentes
+Agentes/reportes/*.jsonl
+Agentes/estado.json
+Agentes/cola/

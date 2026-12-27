@@ -469,7 +469,7 @@ upd_turret:
     sta tmp
 @close:
     lda tmp
-    cmp #144
+    cmp #112              ; siempre dentro de pantalla
     bcc @fire
     rts
 @fire:

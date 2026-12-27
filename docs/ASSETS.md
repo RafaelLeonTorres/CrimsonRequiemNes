@@ -6,7 +6,7 @@ Todo el arte, el nivel, la música y los efectos se crearon para este proyecto. 
 
 | Archivo | Contenido |
 |---|---|
-| `sprites.txt` | Aria (24×32, 18 poses), andante, dron, torreta, jefe (32×48, 4 poses), objetos, disparos y efectos |
+| `sprites.txt` | Aria (28 poses de 24×32; la del derrape mide 32×32), andante, dron, torreta, jefe (32×48, 4 poses), objetos, disparos y efectos |
 | `tiles.txt` | 26 metatiles de 16×16 del nivel, con su paleta y colisión |
 | `title.txt` | Logotipo y escena del título |
 | `font.txt` | Fuente propia de 5×7: una línea por carácter, 7 filas en hexadecimal |
@@ -38,7 +38,7 @@ Bloques `chunk` … `end` de 13 filas × 16 columnas que se unen de izquierda a 
 
 `P` inicio · `W` andante · `D` dron · `T` torreta · `C` cristal · `H` cápsula · `U` Surge · `L` vida · `K` punto de control
 
-El salto llega a 3 metatiles. El conversor exige suelo bajo `P`, `K`, `W` y `T`. `tests/playtest.py` comprueba que el nivel se puede recorrer de principio a fin.
+El salto llega a 3 metatiles. Agachada mide 14 px de alto, así que derrapando pasa por huecos de un metatile; de pie necesita dos. El conversor exige suelo bajo `P`, `K`, `W` y `T`. `tests/playtest.py` comprueba que el nivel se puede recorrer de principio a fin.
 
 ## Música y efectos (`tools/audio.py`)
 

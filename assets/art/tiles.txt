@@ -1,9 +1,9 @@
 ; CRIMSON REQUIEM - 16x16 metatiles (original art). '.' = backdrop, 1 2 3 = palette entries.
 ; metatile <name> <palette> <collision: air|solid|platform|hazard> <map char>
-backdrop 21
-palette bg0 07 1A 2A
+backdrop 0C
+palette bg0 07 0A 1A
 palette bg1 0F 00 10
-palette bg2 31 30 1C
+palette bg2 0C 1C 1C
 palette bg3 0F 16 30
 
 metatile sky bg2 air .

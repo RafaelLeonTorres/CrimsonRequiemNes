@@ -28,6 +28,8 @@ player_spawn:
     sta anim_timer
     sta anim_frame
     sta p_frame
+    sta duck
+    sta slide_timer
     lda #1
     sta grounded
     lda #MAX_HP
@@ -53,6 +55,7 @@ player_update:
     beq @t3
     dec shoot_timer
 @t3:
+    jsr player_crouch
     jsr player_horizontal
     jsr player_jump
     jsr player_move_x
@@ -67,8 +70,109 @@ player_update:
 @done:
     rts
 
+; ABAJO en el suelo agacha; ABAJO + A derrapa. Bajo un techo bajo no se puede poner de pie.
+player_crouch:
+    lda hurt_timer
+    beq @able
+    jmp @stop
+@able:
+    lda slide_timer
+    bne @sliding
+    lda grounded
+    beq @release
+    lda buttons
+    and #BTN_DOWN
+    bne @down
+@release:
+    lda duck
+    beq @done
+    jsr ceiling
+    bcs @trapped
+    lda #0
+    sta duck
+@done:
+    rts
+@down:
+    lda #1
+    sta duck
+@trapped:
+    lda pressed
+    and #BTN_A
+    beq @done
+    lda #SLIDE_TIME
+    sta slide_timer
+    lda #SFX_JUMP
+    jsr play_sfx
+    jmp @push
+@sliding:
+    lda grounded          ; sin suelo o contra una pared: termina
+    beq @stop
+    lda pvx
+    ora pvx+1
+    beq @stop
+    lda buttons           ; la direccion contraria lo corta (bajo techo, da la vuelta)
+    and #BTN_LEFT|BTN_RIGHT
+    beq @same
+    lsr a                 ; C = derecha
+    lda #0
+    adc #0
+    eor #1                ; 0 derecha, 1 izquierda
+    cmp facing
+    beq @same
+    sta facing
+    jsr ceiling
+    bcc @stop
+    bcs @push
+@same:
+    jsr ceiling
+    bcs @roof
+    lda pressed
+    and #BTN_A
+    bne @stop             ; A lo cancela con un salto
+    dec slide_timer
+    bne @push
+    beq @stop
+@roof:                    ; bajo techo cuenta, pero ni se agota ni deja saltar
+    lda slide_timer
+    cmp #2
+    bcc @push
+    dec slide_timer
+@push:
+    lda #<SLIDE_VEL
+    sta pvx
+    lda #>SLIDE_VEL
+    sta pvx+1
+    lda facing
+    beq @eat
+    lda #<(-SLIDE_VEL)
+    sta pvx
+    lda #>(-SLIDE_VEL)
+    sta pvx+1
+@eat:
+    lda pressed
+    and #$7F              ; quita BTN_A: que no salte
+    sta pressed
+    rts
+@stop:
+    lda #0
+    sta slide_timer
+    jsr ceiling
+    lda #0
+    rol a
+    sta duck
+    rts
+
+; C=1 si de pie chocaria con el techo.
+ceiling:
+    lda py
+    sta cy
+    lda py+1
+    sta cy+1
+    jmp probe_head
+
 player_horizontal:
     lda hurt_timer        ; durante el retroceso no hay control
+    ora slide_timer       ; y en el derrape la velocidad es fija
     bne @done
     lda buttons
     and #BTN_LEFT|BTN_RIGHT
@@ -76,8 +180,12 @@ player_horizontal:
     beq @right
     cmp #BTN_LEFT
     beq @left
-    lda #0                ; sin dirección: frena
-    sta run_timer
+@brake:
+    lda run_timer         ; sin dirección, o agachada: frena, y la carrera se pierde poco a poco
+    beq @still
+    dec run_timer
+@still:
+    lda #0
     sta tmp
     sta tmp+1
     ldx #DECEL
@@ -88,11 +196,15 @@ player_horizontal:
 @right:
     lda #0
     sta facing
+    lda duck
+    bne @brake
     jsr max_speed
     jmp @held
 @left:
     lda #1
     sta facing
+    lda duck
+    bne @brake
     jsr max_speed
     lda #0
     sec
@@ -116,7 +228,7 @@ player_horizontal:
     lda grounded
     beq @go
     lda run_timer
-    cmp #200
+    cmp #RUN_DELAY+RUN_GRACE
     bcs @go
     inc run_timer
 @go:
@@ -196,12 +308,12 @@ player_jump:
     lda pressed
     and #BTN_A
     beq @nobuffer
-    lda #6                ; el salto se recuerda 6 cuadros antes de tocar suelo
+    lda #9                ; el salto se recuerda 8 cuadros antes de tocar suelo
     sta jumpbuf
 @nobuffer:
     lda grounded
     beq @nocoyote
-    lda #5                ; y se permite 5 cuadros después de salir del borde
+    lda #7                ; y se permite 6 cuadros después de salir del borde
     sta coyote
 @nocoyote:
     lda jumpbuf
@@ -246,12 +358,17 @@ player_jump:
     lda #>(-JUMP_CUT)
     sta pvy+1
 gravity:
-    lda pvy
+    ldx #GRAVITY
+    lda pvy+1
+    bmi @rising
+    ldx #GRAV_FALL
+@rising:
+    txa
     clc
-    adc #<GRAVITY
+    adc pvy
     sta pvy
     lda pvy+1
-    adc #>GRAVITY
+    adc #0
     sta pvy+1
     bmi @done
     lda pvy
@@ -267,7 +384,7 @@ gravity:
     rts
 
 probe_dy:
-    .byte 0, 13, PH-1
+    .byte 0, 13, PH-1, DUCK_TOP, 20, PH-1
 
 player_move_x:
     lda pvx
@@ -307,6 +424,9 @@ player_move_x:
     sta cx+1
 @probe:
     ldx #0
+    lda duck
+    beq @point
+    ldx #3
 @point:
     stx tmp+3
     lda py
@@ -322,7 +442,10 @@ player_move_x:
     ldx tmp+3
     inx
     cpx #3
+    beq @free
+    cpx #6
     bne @point
+@free:
     jmp @clamp
 @hit:
     lda cx
@@ -420,11 +543,7 @@ player_move_y:
     bpl @falling
     lda #0                ; subiendo: solo importa la cabeza
     sta grounded
-    lda py
-    sta cy
-    lda py+1
-    sta cy+1
-    jsr probe_head
+    jsr ceiling
     bcc @done
     lda py
     and #$F0
@@ -685,6 +804,13 @@ player_dying:
 player_shooting:
     lda hurt_timer
     bne @reset
+    lda slide_timer       ; derrapando no se dispara, pero la carga se conserva
+    beq @can
+    lda buttons
+    and #BTN_B
+    bne @hold
+    rts
+@can:
     lda pressed
     and #BTN_B
     beq @hold
@@ -738,15 +864,22 @@ player_animate:
     lda #15
     jmp @set
 @notHurt:
+    lda slide_timer
+    beq @noSlide
+    lda #19
+    jmp @set
+@noSlide:
+    lda duck
+    beq @noDuck
+    lda #18
+    jmp @set
+@noDuck:
     lda shoot_timer
     beq @noShot
     lda grounded
-    beq @airShot
-    lda #12
-    bne @set
-@airShot:
+    bne @ground           ; en el suelo decide la velocidad
     lda #13
-    bne @set
+    bne @setj
 @noShot:
     lda grounded
     bne @ground
@@ -776,6 +909,12 @@ player_animate:
     lda tmp
     cmp #$30
     bcs @walk
+    lda shoot_timer
+    beq @calm
+    lda #12
+@setj:
+    jmp @set
+@calm:
     lda charge
     cmp #CHARGE_SOUND
     bcc @idle
@@ -793,13 +932,18 @@ player_animate:
     and #3
     clc
     adc #2
-    bne @set
+    bne @moving
 @run:
     lda #5
     jsr tick_anim
     and #3
     clc
     adc #6
+@moving:
+    ldx shoot_timer       ; mismas piernas, brazos disparando
+    beq @set
+    clc
+    adc #18
     bne @set
 @idle:
     lda #32

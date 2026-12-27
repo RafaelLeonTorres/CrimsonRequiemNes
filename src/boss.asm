@@ -507,7 +507,7 @@ boss_damage:
     cpx #6                ; recién golpeado: invulnerable un instante
     bcs @done
     sta tmp+4
-    lda #12
+    lda #22               ; 16 cuadros sin recibir daño
     sta boss_flash
     lda hud_dirty
     ora #HUD_D_STATUS

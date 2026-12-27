@@ -14,8 +14,10 @@ ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 3 (CNROM) 
 
 | Botón (mando 1) | Acción |
 |---|---|
-| Izquierda / derecha | Andar. Si mantienes la dirección, Aria echa a correr |
+| Izquierda / derecha | Andar. Aria echa a correr en un cuarto de segundo si mantienes la dirección |
 | A | Saltar. Cuanto más lo mantienes, más alto |
+| Abajo | Agacharse. Las balas a la altura del pecho le pasan por encima, y puede disparar agachada |
+| Abajo + A | Derrapar. Pasa por huecos de un bloque de alto; pulsar A otra vez lo corta con un salto. Mientras derrapa no dispara, pero no pierde la carga |
 | B | Disparo de energía (3 en pantalla como mucho) |
 | Mantener B y soltar | Disparo cargado (1 segundo): 4 de daño y atraviesa a los que destruye |
 | Start | Empezar y pausar |
@@ -36,14 +38,14 @@ ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 3 (CNROM) 
 |---|---|---|
 | Andante mecánico | 2 | Camina hacia ti |
 | Dron | 2 | Vuela en onda |
-| Torreta | 4 | Fija; dispara cuando te tiene a tiro |
+| Torreta | 4 | Fija; solo dispara cuando ya se la ve en pantalla |
 | The Crimson Sentinel | 24 | Disparo directo, onda de choque por el suelo y embestida |
 
 El rayo normal quita 1, con Surge 2 y el cargado 4.
 
 Si Aria y el jefe caen a la vez, cuenta como victoria.
 
-**Consejos para el jefe**: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca.
+**Consejos para el jefe**: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca. Tras cada golpe el jefe es invulnerable un instante (16 cuadros), así que rinde más el disparo cargado que pulsar rápido.
 
 ## Construir desde el código
 
@@ -92,7 +94,7 @@ tests/              pruebas del ensamblador y de la partida
 python tests/playtest.py fceumm
 ```
 
-Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo del nivel, el jefe y varios casos límite. Necesita Pillow solo para `--shots`.
+Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo del nivel, el jefe y varios casos límite. Necesita Pillow solo para `--shots`.
 
 `tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia.
 

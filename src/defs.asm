@@ -61,18 +61,23 @@ COL_HAZARD   = 3
 ; Física en punto fijo 8.8 (píxeles por cuadro)
 WALK_MAX  = $0140
 RUN_MAX   = $0220
-ACCEL     = $18
+ACCEL     = $30
 DECEL     = $28
 TURN      = $40
 AIR_DECEL = $10
 GRAVITY   = $0038
+GRAV_FALL = $0058      ; cae mas deprisa de lo que sube
 JUMP_VEL  = $04E0
 JUMP_CUT  = $0120
-TERMINAL  = $0400
-RUN_DELAY = 36
+TERMINAL  = $0500
+RUN_DELAY = 14
+RUN_GRACE = 8         ; cuadros sin direccion que no pierden la carrera
 
 PW = 10               ; caja de colisión de Aria
 PH = 28
+SLIDE_VEL  = $0280    ; 2.5 px por cuadro, como Mega Man 3 y 4
+SLIDE_TIME = 26       ; 65 px
+DUCK_TOP   = 14       ; agachada, la caja pierde 14 px por arriba y cabe en huecos de 16
 PLAY_TOP = 32         ; el campo de juego empieza bajo el HUD
 MAX_HP      = 16
 START_LIVES = 3
@@ -219,6 +224,8 @@ mus_ptr:      .res 8
 sfx_ptr:      .res 4
 snd_ptr:      .res 2
 snd_tmp:      .res 2
+duck:         .res 1     ; 1 = caja baja
+slide_timer:  .res 1     ; cuadros de derrape que quedan
 .assert * <= $0100, "página cero llena"
 .ende
 

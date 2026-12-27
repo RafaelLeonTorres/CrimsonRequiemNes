@@ -103,11 +103,14 @@ def test_movement(g, states):
     x0 = g.e["px", 2]
     g.run(2, "RIGHT")
     check(0 < g.e["pvx", 2] < 0x140, "no hay aceleración")
-    g.run(20, "RIGHT")
+    g.run(10, "RIGHT")
     walk = g.e["pvx", 2]
-    g.run(40, "RIGHT")
+    g.run(18, "RIGHT")
     run = g.e["pvx", 2]
     check((walk, run) == (0x140, 0x220), f"velocidades andar/correr: {walk:#x}/{run:#x}")
+    g.run(1)
+    g.run(3, "RIGHT")
+    check(g.e["pvx", 2] == 0x220, "soltar la dirección un cuadro corta la carrera")
     g.run(3)
     check(0 < g.e["pvx", 2] < run, "no hay frenada gradual")
     g.run(40)
@@ -327,6 +330,124 @@ def test_boss(g, states):
     return note
 
 
+def hold(g, frames, *buttons):
+    """Mantiene los botones sin enemigos que estorben."""
+    for _ in range(frames):
+        g.clear_enemies()
+        g.run(1, *buttons)
+
+
+def stand_at(g, states, x):
+    """Deja a Aria quieta en el suelo en x, con la cámara ya colocada."""
+    e = g.e
+    e.load(states["start"])
+    cur = e["px", 2]
+    while cur != x:
+        cur = min(cur + 4, x) if cur < x else max(cur - 4, x)
+        e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2] = cur, 100, 0, 0
+        e["invuln"], e["hp"] = 60, 16
+        hold(g, 1)
+    hold(g, 60)
+    e["invuln"] = 0
+
+
+def test_crouch(g, states):
+    e = g.e
+    stand_at(g, states, 170)
+    hold(g, 5, "DOWN")
+    check(e["duck"] == 1 and e["p_frame"] == 18, "no se agacha o el frame del sprite no es 18")
+    x = e["px", 2]
+    hold(g, 30, "DOWN", "RIGHT")
+    check(e["px", 2] == x, "agachada camina")
+    hold(g, 3, "DOWN", "LEFT")
+    check(e["facing"] == 1, "agachada no puede girarse")
+    hold(g, 3)
+    check(e["duck"] == 0, "no se levanta al soltar DOWN")
+
+    stand_at(g, states, 170)
+    hold(g, 3, "DOWN")
+    hold(g, 1, "DOWN", "B")
+    y = e.ram[e.symbols["s_y"]]
+    check(y == 166, f"altura del disparo agachada: {y} (debe ser 166)")
+
+    hit = {}
+    for held in ((), ("DOWN",)):
+        stand_at(g, states, 170)
+        hold(g, 4, *held)
+        x = e["px", 2]
+        for name, value in (("e_type", 1), ("e_x", x & 255), ("e_xh", x >> 8), ("e_y", 152),
+                            ("e_vxl", 0), ("e_vxh", 0), ("e_vyl", 0), ("e_vyh", 0)):
+            e[e.symbols[name]] = value
+        e["invuln"] = 0
+        g.run(1, *held)
+        hit[held] = e["hp"] < 16
+    crouch_hit = hit[("DOWN",)]
+    check(hit[()] and not crouch_hit, f"bala a la altura del pecho: de pie {hit[()]}, agachada {crouch_hit}")
+
+
+def test_slide(g, states):
+    e = g.e
+    stand_at(g, states, 170)
+    x0 = e["px", 2]
+    hold(g, 2, "DOWN")
+    hold(g, 1, "DOWN", "A")
+    check(e["pvx", 2] == 0x280, f"velocidad de derrape: {e['pvx', 2]:#x} (debe ser 0x280)")
+    frames = 0
+    while e["slide_timer"] and frames < 80:
+        hold(g, 1, "DOWN")
+        frames += 1
+    dist = e["px", 2] - x0
+    check(60 <= dist <= 72, f"distancia del derrape: {dist} px (entre 60 y 72)")
+
+    stand_at(g, states, 170)
+    hold(g, 2, "DOWN")
+    hold(g, 1, "DOWN", "A")
+    hold(g, 6, "DOWN")
+    hold(g, 4, "A")
+    check(e["pvy", 2] >= 0x8000 and e["duck"] == 0, "el salto no cancela el derrape")
+
+    stand_at(g, states, 170)
+    hold(g, 2, "DOWN")
+    hold(g, 1, "DOWN", "A")
+    hold(g, 3, "DOWN")
+    x = e["px", 2]
+    for name, value in (("e_type", 1), ("e_x", (x + 4) & 255), ("e_xh", (x + 4) >> 8), ("e_y", 168),
+                        ("e_vxl", 0), ("e_vxh", 0), ("e_vyl", 0), ("e_vyh", 0)):
+        e[e.symbols[name]] = value
+    g.run(2)                  # la bala golpea en un cuadro y el derrape se corta en el siguiente
+    check(e["hp"] < 16 and e["slide_timer"] == 0, "el golpe no corta el derrape")
+    hold(g, 60)
+    check(e["duck"] == 0 and e["grounded"] == 1, "tras el golpe no vuelve a estar quieta en el suelo")
+    return f"derrape de {dist} px"
+
+
+def test_slide_tunnel(g, states):
+    e = g.e
+    stand_at(g, states, 300)
+    hold(g, 60, "RIGHT")
+    check(e["px", 2] <= 347, f"de pie atraviesa el túnel: px={e['px', 2]}")
+    hold(g, 2, "DOWN")
+    hold(g, 1, "DOWN", "A")
+    risen = False
+    for _ in range(75):
+        hold(g, 1)
+        if e["duck"] == 0:
+            risen = True
+            break
+    check(risen and 480 <= e["px", 2] <= 500, f"no se levanta al salir del túnel: px={e['px', 2]}")
+
+    stand_at(g, states, 300)
+    hold(g, 60, "RIGHT")
+    hold(g, 2, "DOWN")
+    hold(g, 1, "DOWN", "A")
+    hold(g, 22)
+    hold(g, 10, "A")
+    check(e["duck"] == 1 and e["py", 2] == 148 and 360 < e["px", 2] < 470,
+          f"bajo el techo se levanta o salta: duck={e['duck']}, py={e['py', 2]}, px={e['px', 2]}")
+    hold(g, 2, "LEFT")
+    check(e["facing"] == 1 and e["pvx", 2] >= 0x8000, "no puede dar la vuelta dentro del túnel")
+
+
 # ---------------------------------------------------------------- casos límite (hallados en QA)
 def arena(g, states):
     """La pelea, con el jefe ya en el suelo y sin atacar todavía."""
@@ -460,7 +581,8 @@ def main():
     g = Game(args.core, args.build, args.shots)
     states, failed = {}, 0
     for test in (test_title, test_start, test_movement, test_jump, test_shots, test_combat, test_items,
-                 test_pause, test_death_and_gameover, test_level_completable, test_boss,
+                 test_pause, test_crouch, test_slide, test_slide_tunnel,
+                 test_death_and_gameover, test_level_completable, test_boss,
                  test_double_ko, test_boss_left_edge, test_dying_boss_falls, test_surge_charge,
                  test_charge_sound, test_knockback, test_beacon_jump, test_bass):
         try:
