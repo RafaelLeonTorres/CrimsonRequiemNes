@@ -1,0 +1,4 @@
+# Lo generan build.py y las pruebas; la ROM sí se sube (el README la enlaza)
+build/*
+!build/crimson_requiem.nes
+__pycache__/

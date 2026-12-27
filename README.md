@@ -1,0 +1,103 @@
+# CRIMSON REQUIEM
+
+Demo original de plataformas y acción para NES. Aria atraviesa **The Automaton Forest**, un bosque antiguo lleno de maquinaria en ruinas, y se enfrenta a **The Crimson Sentinel**.
+
+ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 3 (CNROM) · 32 KB de PRG + 32 KB de CHR · NTSC
+
+## Cómo jugar
+
+Ábrela en cualquier emulador de NES que admita el mapper 3. Con el emulador de esta máquina:
+
+```powershell
+& "..\Emulador NES\NesEmu.exe" "build\crimson_requiem.nes"
+```
+
+| Botón (mando 1) | Acción |
+|---|---|
+| Izquierda / derecha | Andar. Si mantienes la dirección, Aria echa a correr |
+| A | Saltar. Cuanto más lo mantienes, más alto |
+| B | Disparo de energía (3 en pantalla como mucho) |
+| Mantener B y soltar | Disparo cargado (1 segundo): 4 de daño y atraviesa a los que destruye |
+| Start | Empezar y pausar |
+| Select | Sin uso |
+
+## Reglas
+
+- **Vida**: 8 corazones (16 puntos). **Vidas**: 3. Sin vidas, fin de la partida.
+- **Cristales**: 20 dan una vida extra (hay 23 en el nivel).
+- **Cápsula de corazón**: recupera 3 corazones.
+- **Surge** (rayo): unos 8 segundos de disparos carmesí con el doble de daño y carga en la mitad de tiempo.
+- **Vida extra**: hay una escondida en lo alto.
+- **Balizas**: son los 3 puntos de control. Basta con pasar por ellas; al morir reapareces en la última.
+- **Peligros**: púas y fosos.
+- Los enemigos destruidos vuelven cuando te alejas y regresas. Lo que recoges no vuelve.
+
+| Enemigo | Aguante | Qué hace |
+|---|---|---|
+| Andante mecánico | 2 | Camina hacia ti |
+| Dron | 2 | Vuela en onda |
+| Torreta | 4 | Fija; dispara cuando te tiene a tiro |
+| The Crimson Sentinel | 24 | Disparo directo, onda de choque por el suelo y embestida |
+
+El rayo normal quita 1, con Surge 2 y el cargado 4.
+
+Si Aria y el jefe caen a la vez, cuenta como victoria.
+
+**Consejos para el jefe**: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca.
+
+## Construir desde el código
+
+Solo hace falta Python 3 (sin paquetes). El ensamblador 6502 y los conversores de gráficos y música están en el proyecto.
+
+```powershell
+python build.py
+```
+
+Genera `build/crimson_requiem.nes` y `build/symbols.txt` (dirección de cada etiqueta y variable).
+
+## Estructura
+
+```
+build.py            construye la ROM
+src/
+  main.asm          orden de inclusión y vectores
+  defs.asm          registros, constantes y mapa de RAM
+  system.asm        arranque, NMI, paletas, mandos, textos
+  screens.asm       título, presentación, pausa, fin de juego y victoria
+  play.asm          bucle del nivel y cámara
+  level.asm         colisión y carga de columnas al desplazar
+  player.asm        física y estados de Aria
+  shots.asm         disparos, balas enemigas, efectos y choques
+  objects.asm       aparición, enemigos y objetos
+  boss.asm          The Crimson Sentinel
+  sprites.asm       armado de la OAM y reparto del parpadeo
+  hud.asm           marcador
+  audio.asm         motor de música y efectos
+assets/             gráficos y nivel en texto (ver docs/ASSETS.md)
+tools/              ensamblador, conversores y banco de pruebas
+tests/              pruebas del ensamblador y de la partida
+```
+
+### Cómo funciona
+
+- El **bucle principal** calcula un cuadro (física, enemigos, OAM, cambios pendientes de vídeo) y espera a la **NMI**, que los vuelca en el vblank: OAM por DMA, una columna del nivel, paleta, cola de VRAM y banco de CHR.
+- El **HUD** queda fijo gracias al impacto del sprite 0: el scroll cambia en la línea 31.
+- El **nivel** mide 192×13 metatiles de 16×16 y se carga columna a columna según avanza la cámara, en los dos sentidos.
+- **CHR**: 4 bancos de 8 KB (título, nivel, jefe y una copia del título). CNROM cambia el banco entero.
+- **Sprites** de 8×16. Aria tiene huecos fijos de OAM; el resto rota cada cuadro, así que con más de 8 en una línea parpadean en vez de desaparecer. Pasa sobre todo en la pelea final.
+
+## Pruebas
+
+```powershell
+python tests/playtest.py fceumm
+```
+
+Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo del nivel, el jefe y varios casos límite. Necesita Pillow solo para `--shots`.
+
+`tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia.
+
+## Límites conocidos
+
+- Un solo nivel. Sin guardado.
+- Probada en emuladores, no en una consola real.
+- Temporizada para NTSC: en PAL iría más lenta.

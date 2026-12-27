@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+"""Prueba la ROM construida en un núcleo libretro, leyendo y escribiendo la RAM de la NES.
+
+    python tests/playtest.py [fceumm|mesen|nestopia] [--shots CARPETA] [--build CARPETA]
+
+Las pruebas de recorrido usan estados guardados: si un movimiento falla, se vuelve atrás.
+"""
+import argparse
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from emu import Emu  # noqa: E402
+
+TITLE, INTRO, PLAY, PAUSE, GAMEOVER, VICTORY = range(6)
+WALKER, DRONE, TURRET, CRYSTAL = 1, 2, 3, 4
+B_INTRO = 1
+B_SHOOT, B_SHOCK, B_WARN, B_CHARGE, B_DYING = 3, 4, 5, 6, 7
+MAX_OBJ, EBULLETS = 8, 5
+
+
+class Game:
+    def __init__(self, core, build, shots):
+        self.e = Emu(core, build / "crimson_requiem.nes", build / "symbols.txt")
+        self.build, self.shots, self.max_line = build, shots, 0
+
+    def shot(self, name):
+        if self.shots:
+            self.e.screenshot(self.shots / f"{name}.png")
+
+    def run(self, frames, *buttons):
+        for _ in range(frames):
+            self.e.run(1, *buttons)
+            self.sample_sprites()
+
+    def sample_sprites(self):
+        if self.e["state"] != PLAY:
+            return
+        lines = [0] * 256
+        for i in range(1, 64):
+            y = self.e.ram[0x200 + i * 4]
+            if y < 239:
+                for line in range(y + 1, min(y + 17, 240)):
+                    lines[line] += 1
+        self.max_line = max(self.max_line, max(lines))
+
+    def objects(self, *kinds):
+        base = self.e.symbols["o_type"]
+        return [i for i in range(MAX_OBJ) if self.e.ram[base + i] in kinds]
+
+    def clear_enemies(self):
+        for i in self.objects(WALKER, DRONE, TURRET):
+            self.e[self.e.symbols["o_type"] + i] = 0
+        for i in range(EBULLETS):
+            self.e[self.e.symbols["e_type"] + i] = 0
+
+    def die(self, checkpoint=None):
+        """Manda a Aria al vacío y espera a que termine la derrota."""
+        if checkpoint is not None:
+            self.e["checkpoint"] = checkpoint
+        self.e["py", 2] = 220
+        for _ in range(400):
+            self.run(1)
+            if self.e["state"] == GAMEOVER or (self.e["state"] == PLAY and not self.e["dead_timer"]
+                                               and self.e["py", 2] < 200 and self.e["hp"] == 16):
+                return
+        raise AssertionError("Aria no reapareció")
+
+
+def check(cond, msg):
+    if not cond:
+        raise AssertionError(msg)
+
+
+# ---------------------------------------------------------------- pruebas
+def test_title(g, states):
+    g.run(90)
+    check(g.e["state"] == TITLE, "no arranca en el título")
+    check(g.e.audio_peak > 1000, "el título no suena")
+    g.shot("01_title")
+    states["title"] = g.e.save()
+
+
+def test_start(g, states):
+    g.e.press("START", 60)
+    check(g.e["state"] == INTRO, f"START no lleva a la presentación (estado {g.e['state']})")
+    g.shot("02_intro")
+    for _ in range(600):
+        g.run(1)
+        if g.e["state"] == PLAY:
+            break
+    g.run(90)                 # pasa la invulnerabilidad inicial
+    check(g.e["state"] == PLAY, "no se llega al nivel")
+    check((g.e["hp"], g.e["lives"], g.e["checkpoint"]) == (16, 3, 0), "vida o vidas iniciales mal")
+    g.shot("03_level")
+    states["start"] = g.e.save()
+
+
+def test_movement(g, states):
+    g.e.load(states["start"])
+    g.clear_enemies()
+    x0 = g.e["px", 2]
+    g.run(2, "RIGHT")
+    check(0 < g.e["pvx", 2] < 0x140, "no hay aceleración")
+    g.run(20, "RIGHT")
+    walk = g.e["pvx", 2]
+    g.run(40, "RIGHT")
+    run = g.e["pvx", 2]
+    check((walk, run) == (0x140, 0x220), f"velocidades andar/correr: {walk:#x}/{run:#x}")
+    g.run(3)
+    check(0 < g.e["pvx", 2] < run, "no hay frenada gradual")
+    g.run(40)
+    check(g.e["pvx", 2] == 0 and g.e["px", 2] > x0 + 60, "no se detiene")
+    g.run(10, "LEFT")
+    check(g.e["facing"] == 1, "no mira a la izquierda")
+
+
+def test_jump(g, states):
+    heights = []
+    for hold in (30, 3):
+        g.e.load(states["start"])
+        g.clear_enemies()
+        ground, top = g.e["py", 2], g.e["py", 2]
+        for frame in range(80):
+            g.run(1, *(["A"] if frame < hold else []))
+            top = min(top, g.e["py", 2])
+        check(g.e["py", 2] == ground and g.e["grounded"] == 1, "no aterriza donde saltó")
+        heights.append(ground - top)
+    check(heights[0] >= 48 and heights[0] - heights[1] >= 20, f"salto variable: {heights}")
+    return f"salto largo {heights[0]} px, corto {heights[1]} px"
+
+
+def test_shots(g, states):
+    g.e.load(states["start"])
+    g.clear_enemies()
+    base, most = g.e.symbols["s_type"], 0
+    for _ in range(6):
+        g.run(2, "B")
+        g.run(2)
+        most = max(most, sum(1 for i in range(3) if g.e.ram[base + i]))
+    check(most == 3, f"disparos normales simultáneos: {most} (debe ser 3)")
+    g.run(120)
+    g.run(75, "B")
+    g.shot("04_charging")
+    g.run(3)
+    check(g.e.ram[base + 3] == 3, "no sale el disparo cargado")
+    g.shot("05_charged_shot")
+
+
+def test_combat(g, states):
+    g.e.load(states["start"])
+    check(g.objects(WALKER), "no hay caminante al inicio")
+    for _ in range(60):
+        g.run(2, "B")
+        g.run(8)
+        if not g.objects(WALKER):
+            break
+    check(not g.objects(WALKER), "los disparos no destruyen al caminante")
+    check(g.e["hp"] == 16, "Aria recibió daño disparando de lejos")
+
+    g.e.load(states["start"])
+    for _ in range(600):
+        g.run(1)
+        if g.e["hp"] < 16:
+            break
+    hp = g.e["hp"]
+    check(hp < 16 and g.e["invuln"] > 0, "el contacto no hace daño o no da invulnerabilidad")
+    check(g.e["pvx", 2] != 0, "no hay retroceso")
+    g.shot("06_hurt")
+    g.run(40)
+    check(g.e["hp"] == hp, "daño durante la invulnerabilidad")
+
+
+def test_items(g, states):
+    g.e.load(states["start"])
+    g.clear_enemies()
+    g.run(70, "RIGHT")
+    check(g.e["crystals"] == 2, f"cristales recogidos: {g.e['crystals']}")
+
+
+def test_pause(g, states):
+    g.e.load(states["start"])
+    g.e.press("START", 10)
+    check(g.e["state"] == PAUSE, "START no pausa")
+    x = g.e["px", 2]
+    g.run(30, "RIGHT")
+    check(g.e["px", 2] == x, "el juego avanza en pausa")
+    g.shot("07_pause")
+    g.e.press("START", 10)
+    check(g.e["state"] == PLAY, "START no quita la pausa")
+
+
+def test_death_and_gameover(g, states):
+    g.e.load(states["start"])
+    g.die()
+    check((g.e["lives"], g.e["hp"], g.e["px", 2]) == (2, 16, 83), "reaparición al inicio mal")
+    g.run(60)
+    g.die(checkpoint=2)
+    check(g.e["lives"] == 1 and g.e["px", 2] > 2000, f"checkpoint 2: px={g.e['px', 2]}")
+    g.run(30)
+    g.shot("08_checkpoint2")
+    g.die()
+    check(g.e["state"] == GAMEOVER, f"sin vidas no hay GAME OVER (estado {g.e['state']})")
+    g.run(120)
+    g.shot("09_gameover")
+    g.e.press("START", 90)
+    check(g.e["state"] == TITLE, "GAME OVER no vuelve al título")
+
+
+# Movimientos del explorador: (botones, cuadros con ellos, botones después, cuadros)
+MOVES = [
+    (("RIGHT",), 12, (), 0),
+    (("RIGHT", "A"), 26, ("RIGHT",), 18),
+    (("RIGHT", "A"), 7, ("RIGHT",), 14),
+    (("A",), 16, ("RIGHT",), 24),
+    ((), 16, (), 0),
+    (("LEFT",), 10, (), 0),
+    (("LEFT", "A"), 24, ("LEFT",), 12),
+]
+
+
+def test_level_completable(g, states):
+    """Recorre el nivel sin enemigos: la geometría debe poder pasarse sin recibir daño."""
+    g.e.load(states["start"])
+    seen, tried, best = set(), 0, 0
+    stack = [(g.e.save(), 0)]
+    while stack:
+        state, move = stack.pop()
+        if move >= len(MOVES):
+            continue
+        stack.append((state, move + 1))
+        g.e.load(state)
+        hold, n, then, m = MOVES[move]
+        ok = True
+        for frame in range(n + m):
+            g.clear_enemies()
+            g.run(1, *(hold if frame < n else then))
+            if g.e["hp"] < 16 or g.e["dead_timer"]:
+                ok = False
+                break
+        tried += 1
+        check(tried < 60000, f"sin camino: lo más lejos fue x={best}")
+        if not ok:
+            continue
+        for _ in range(40):   # deja terminar el salto antes de puntuar
+            if g.e["grounded"]:
+                break
+            g.clear_enemies()
+            g.run(1)
+        if not g.e["grounded"] or g.e["hp"] < 16 or g.e["dead_timer"]:
+            continue
+        if g.e["boss_state"]:
+            check(g.e["checkpoint"] == 3, f"no se activaron los checkpoints: {g.e['checkpoint']}")
+            states["arena"] = g.e.save()
+            g.run(100)
+            g.shot("10_boss")
+            return f"{tried} movimientos probados, 3 checkpoints"
+        key = (g.e["px", 2] // 12, g.e["py", 2] // 8)
+        if key in seen:
+            continue
+        seen.add(key)
+        if g.e["px", 2] > best:
+            best = g.e["px", 2]
+        stack.append((g.e.save(), 0))
+    raise AssertionError(f"sin camino: lo más lejos fue x={best}")
+
+
+def fight(g, cheat):
+    """Bot sencillo: mantiene la distancia, dispara y salta los ataques. Devuelve los estados vistos."""
+    seen, sym = set(), g.e.symbols
+    jump = 0
+    for frame in range(9000):
+        if g.e["state"] != PLAY:
+            break
+        boss, x = g.e["boss_state"], g.e["px", 2]
+        seen.add(boss)
+        if cheat:
+            g.e["invuln"] = 60
+        dist = g.e["boss_x", 2] - x
+        danger = any(g.e.ram[sym["e_type"] + i]
+                     and abs((g.e.ram[sym["e_x"] + i] + 256 * g.e.ram[sym["e_xh"] + i]) - x) < 46
+                     for i in range(EBULLETS))
+        danger |= boss == B_CHARGE and abs(dist) < 80
+        if danger and g.e["grounded"] and not jump:
+            jump = 28
+        buttons = []
+        left_edge = g.e["cam_x", 2] + 24
+        if abs(dist) < 70 and x > left_edge and dist > 0:
+            buttons.append("LEFT")
+        elif abs(dist) > 120 or (g.e["facing"] == 1) != (dist < 0):
+            buttons.append("RIGHT" if dist > 0 else "LEFT")
+        if jump:
+            buttons.append("A")
+            jump -= 1
+        if frame % 10 < 2:
+            buttons.append("B")
+        g.run(1, *buttons)
+        if frame == 400:
+            g.shot("11_fight")
+        if boss == B_DYING and g.e["boss_timer"] == 60:
+            g.shot("12_boss_dying")
+    return seen
+
+
+def test_boss(g, states):
+    g.e.load(states["arena"])
+    seen = fight(g, cheat=False)
+    note = f"el bot gana sin trampas con {g.e['hp']}/16 de vida"
+    if g.e["state"] != VICTORY:
+        note = f"el bot sin trampas NO gana (jefe {g.e['boss_hp']}/24); con invulnerabilidad sí"
+        g.e.load(states["arena"])
+        seen = fight(g, cheat=True)
+    check(g.e["state"] == VICTORY, f"no hay victoria (estado {g.e['state']}, jefe {g.e['boss_hp']})")
+    check({B_SHOOT, B_SHOCK, B_CHARGE, B_DYING} <= seen, f"ataques vistos: {sorted(seen)}")
+    g.run(300)
+    g.shot("13_victory")
+    g.e.press("START", 90)
+    check(g.e["state"] == TITLE, "la victoria no vuelve al título")
+    g.e.press("START", 10)
+    for _ in range(600):
+        g.run(1)
+        if g.e["state"] == PLAY:
+            break
+    fresh = [g.e[k] for k in ("lives", "hp", "crystals", "checkpoint", "boss_state")]
+    check(fresh == [3, 16, 0, 0, 0], f"la partida tras la victoria no empieza de cero: {fresh}")
+    return note
+
+
+# ---------------------------------------------------------------- casos límite (hallados en QA)
+def arena(g, states):
+    """La pelea, con el jefe ya en el suelo y sin atacar todavía."""
+    g.e.load(states["arena"])
+    for _ in range(300):
+        if g.e["boss_state"] != B_INTRO:
+            return g.e
+        g.run(1)
+    raise AssertionError("el jefe no termina de entrar")
+
+
+def put_shot(e, slot, kind, x, y):
+    """Coloca un disparo de Aria que vuela hacia la derecha."""
+    for name, value in (("s_type", kind), ("s_x", x & 255), ("s_xh", x >> 8), ("s_y", y), ("s_dir", 0)):
+        e[e.symbols[name] + slot] = value
+
+
+def test_double_ko(g, states):
+    e = arena(g, states)
+    e["boss_hp"] = e["lives"] = 1
+    put_shot(e, 0, 1, e["boss_x", 2] - 16, e["boss_y", 2] + 16)
+    e["py", 2] = 220          # Aria cae con su disparo en vuelo
+    g.run(600)
+    check(e["state"] == VICTORY, f"doble KO: el jefe cae pero se pierde la victoria (estado {e['state']})")
+
+
+def test_boss_left_edge(g, states):
+    e = arena(g, states)
+    hits = 0
+    for _ in range(2000):
+        e["px", 2], e["py", 2] = e["cam_x", 2] + 4, 148
+        e["pvx", 2] = e["pvy", 2] = 0
+        e["invuln"] = e["hurt_timer"] = 0
+        e["hp"] = 16
+        for i in range(EBULLETS):
+            e[e.symbols["e_type"] + i] = 0
+        g.run(1)
+        hits += e["hp"] == 12          # el cuerpo quita 4; el disparo 2 y la onda 3
+    check(hits, "la embestida no alcanza el borde izquierdo: rincón seguro")
+
+
+def test_dying_boss_falls(g, states):
+    e = arena(g, states)
+    for _ in range(1500):
+        e["invuln"] = 60
+        g.run(1)
+        if e["boss_state"] == B_SHOCK and e["boss_y", 2] < 100:
+            break
+    e["boss_hp"] = 1
+    put_shot(e, 0, 1, e["boss_x", 2] + 6, e["boss_y", 2] + 16)
+    g.run(90)
+    check(e["boss_state"] == B_DYING and e["boss_y", 2] == 128, f"el jefe explota flotando en y={e['boss_y', 2]}")
+
+
+def test_surge_charge(g, states):
+    e = g.e
+    e.load(states["start"])
+    g.clear_enemies()
+    e["surge_timer", 2] = 0x200
+    put_shot(e, 3, 3, e["px", 2] + 20, 20)     # el cargado anterior sigue volando
+    g.run(32, "B")
+    for _ in range(90):
+        g.run(1)
+        if e[e.symbols["s_type"] + 3] == 3 and e[e.symbols["s_y"] + 3] > 100:
+            return
+    raise AssertionError("el disparo cargado se pierde si el anterior sigue en pantalla")
+
+
+def test_charge_sound(g, states):
+    e = g.e
+    e.load(states["start"])
+    g.clear_enemies()
+    g.run(26, "B")
+    check(e["sfx_on"] == 1, "no suena la carga")
+    g.run(3)
+    check(e["sfx_on"] == 0, "el sonido de carga sigue tras soltar antes de tiempo")
+
+
+def test_knockback(g, states):
+    rises = []
+    for held in ((), ("A",)):
+        e = g.e
+        e.load(states["start"])
+        g.clear_enemies()
+        x, ground = e["px", 2], e["py", 2]
+        for name, value in (("e_type", 1), ("e_x", x & 255), ("e_xh", x >> 8), ("e_y", ground + 8),
+                            ("e_vxl", 0), ("e_vxh", 0)):
+            e[e.symbols[name]] = value
+        g.run(1)
+        check(e["hp"] < 16, "la bala no golpea")
+        top = ground
+        for _ in range(30):
+            g.run(1, *held)
+            top = min(top, e["py", 2])
+        rises.append(ground - top)
+    check(rises[0] == rises[1], f"el retroceso cambia al mantener A: {rises} px")
+
+
+def test_beacon_jump(g, states):
+    e = g.e
+    e.load(states["start"])
+    e["px", 2] = 950
+    for _ in range(260):      # la cámara la alcanza
+        g.clear_enemies()
+        e["invuln"] = 2
+        g.run(1)
+    jumped = False
+    for _ in range(150):
+        g.clear_enemies()
+        jumped |= e["px", 2] >= 1008
+        g.run(1, *(["RIGHT", "A"] if jumped else ["RIGHT"]))
+        if e["px", 2] > 1100:
+            break
+    check(e["px", 2] > 1100 and e["checkpoint"] == 1, f"la baliza 1 se puede saltar (checkpoint {e['checkpoint']})")
+
+
+def test_bass(g, states):
+    rom = (g.build / "crimson_requiem.nes").read_bytes()
+    start = 16 + g.e.symbols["song_LEVEL_2"] - 0x8000
+    # instrumento 3 (bajo) y primera nota: E2 escrito -> E3 en la tabla (el triángulo baja una octava)
+    check(list(rom[start:start + 3]) == [0xF0, 3, 16], f"bajo del nivel: {list(rom[start:start + 3])}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("core", nargs="?", default="fceumm")
+    ap.add_argument("--build", type=Path, default=ROOT / "build")
+    ap.add_argument("--shots", type=Path)
+    args = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    g = Game(args.core, args.build, args.shots)
+    states, failed = {}, 0
+    for test in (test_title, test_start, test_movement, test_jump, test_shots, test_combat, test_items,
+                 test_pause, test_death_and_gameover, test_level_completable, test_boss,
+                 test_double_ko, test_boss_left_edge, test_dying_boss_falls, test_surge_charge,
+                 test_charge_sound, test_knockback, test_beacon_jump, test_bass):
+        try:
+            note = test(g, states)
+            print(f"  OK    {test.__name__[5:]}" + (f"  ({note})" if note else ""))
+        except (AssertionError, KeyError) as e:
+            failed += 1
+            print(f"  FALLO {test.__name__[5:]}: {e!r}")
+    lag = g.e["lag_count"]
+    print(f"  cuadros perdidos desde el último arranque de nivel: {lag}; "
+          f"máximo de sprites en una línea: {g.max_line}")
+    print(f"{args.core}: " + ("TODO OK" if not failed else f"{failed} pruebas fallan"))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

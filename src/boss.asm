@@ -1,0 +1,539 @@
+; The Crimson Sentinel: 32x48, tres ataques (disparo, onda de choque y embestida).
+
+BOSS_FLOOR   = 176                ; y del suelo de la arena
+BOSS_STAND   = BOSS_FLOOR - 48
+BOSS_MIN_X   = MAX_CAM + 4        ; la embestida llega hasta quien se pega al borde
+BOSS_MAX_X   = MAX_CAM + 240 - 32
+
+boss_pattern:
+    .byte B_SHOOT, B_SHOCK, B_WARN, B_SHOOT, B_WARN, B_SHOCK, B_SHOOT
+BOSS_PATTERN_LEN = 7
+
+boss_update:
+    lda boss_state
+    bne @run
+    lda cam_x             ; la pelea empieza cuando la cámara llega al final
+    cmp #<MAX_CAM
+    bne @done
+    lda cam_x+1
+    cmp #>MAX_CAM
+    bne @done
+    jmp boss_start
+@run:
+    lda boss_flash
+    beq @alive
+    dec boss_flash
+@alive:
+    lda boss_state
+    cmp #B_DYING
+    bcs @dispatch
+    jsr boss_contact
+@dispatch:
+    lda boss_state
+    asl a
+    tax
+    lda boss_table-1,x
+    pha
+    lda boss_table-2,x
+    pha
+    rts
+@done:
+    rts
+
+boss_table:
+    .word b_intro-1, b_idle-1, b_shoot-1, b_shock-1, b_warn-1, b_charge-1, b_dying-1, b_dead-1
+
+boss_start:
+    lda #$0C              ; la arena se oscurece (el color de fondo de las 8 paletas)
+    ldx #28
+@dark:
+    sta pal_target,x
+    sta pal_buf,x
+    dex
+    dex
+    dex
+    dex
+    bpl @dark
+    lda #1
+    sta pal_dirty
+    sta arena_locked
+    sta boss_dir
+    lda #<(BOSS_MAX_X-16)
+    sta boss_x
+    lda #>(BOSS_MAX_X-16)
+    sta boss_x+1
+    lda #<(-48)
+    sta boss_y
+    lda #>(-48)
+    sta boss_y+1
+    lda #0
+    sta boss_ysub
+    sta boss_vy
+    sta boss_vy+1
+    sta boss_attack
+    sta boss_flash
+    ldx #MAX_OBJ-1        ; fuera los enemigos: el banco del jefe no tiene sus sprites
+@clear:
+    lda o_type,x
+    cmp #OBJ_CRYSTAL
+    bcs @keep
+    lda #0
+    sta o_type,x
+@keep:
+    dex
+    bpl @clear
+    lda #BOSS_HP
+    sta boss_hp
+    lda #B_INTRO
+    sta boss_state
+    lda #90
+    sta boss_timer
+    lda #2                ; banco CHR del jefe
+    sta chr_bank
+    lda hud_dirty
+    ora #HUD_D_STATUS
+    sta hud_dirty
+    lda #MUS_BOSS
+    jmp play_music
+
+; Aplica gravedad; C=1 si está apoyado en el suelo.
+boss_gravity:
+    lda boss_vy
+    clc
+    adc #$40
+    sta boss_vy
+    lda boss_vy+1
+    adc #0
+    sta boss_vy+1
+    ldx #0
+    lda boss_vy+1
+    bpl @positive
+    dex
+@positive:
+    lda boss_ysub
+    clc
+    adc boss_vy
+    sta boss_ysub
+    lda boss_y
+    adc boss_vy+1
+    sta boss_y
+    txa
+    adc boss_y+1
+    sta boss_y+1
+    bmi @air
+    bne @land
+    lda boss_y
+    cmp #BOSS_STAND
+    bcc @air
+    lda boss_vy+1         ; solo aterriza si está cayendo
+    bmi @air
+@land:
+    lda #BOSS_STAND
+    sta boss_y
+    lda #0
+    sta boss_y+1
+    sta boss_ysub
+    sta boss_vy
+    sta boss_vy+1
+    sec
+    rts
+@air:
+    clc
+    rts
+
+boss_face:
+    lda boss_x
+    clc
+    adc #11
+    sta tmp
+    lda boss_x+1
+    adc #0
+    sta tmp+1
+    lda px
+    cmp tmp
+    lda px+1
+    sbc tmp+1
+    bcc @left
+    lda #0
+    sta boss_dir
+    rts
+@left:
+    lda #1
+    sta boss_dir
+    rts
+
+boss_idle_start:
+    lda #B_IDLE
+    sta boss_state
+    lda boss_hp
+    cmp #BOSS_HP/2
+    bcs @calm
+    lda #24               ; furioso: menos pausa
+    bne @set
+@calm:
+    lda #48
+@set:
+    sta boss_timer
+    rts
+
+b_intro:
+    jsr boss_gravity
+    bcc @done
+    lda boss_timer
+    cmp #90
+    bne @wait
+    lda #20
+    sta shake
+    lda #SFX_SLAM
+    jsr play_sfx
+@wait:
+    dec boss_timer
+    bne @done
+    jmp boss_idle_start
+@done:
+    rts
+
+b_idle:
+    jsr boss_face
+    dec boss_timer
+    bne @done
+    ldx boss_attack
+    lda boss_pattern,x
+    sta boss_state
+    inx
+    cpx #BOSS_PATTERN_LEN
+    bcc @keep
+    ldx #0
+@keep:
+    stx boss_attack
+    cmp #B_SHOOT
+    bne @shock
+    lda #96
+    sta boss_timer
+    rts
+@shock:
+    cmp #B_SHOCK
+    bne @warn
+    lda #0
+    sta boss_timer
+    lda #<(-$0500)
+    sta boss_vy
+    lda #>(-$0500)
+    sta boss_vy+1
+    rts
+@warn:
+    lda #40
+    sta boss_timer
+@done:
+    rts
+
+; Tres disparos: bajo (se salta), alto (no saltes) y bajo.
+b_shoot:
+    dec boss_timer
+    bne @fire
+    jmp boss_idle_start
+@fire:
+    lda boss_timer
+    cmp #72
+    beq @low
+    cmp #48
+    beq @high
+    cmp #24
+    beq @low
+    rts
+@low:
+    lda #36
+    bne @shot
+@high:
+    lda #8
+@shot:
+    clc
+    adc boss_y
+    sta cy
+    lda #$80              ; vx = 2.5
+    sta tmp
+    lda #2
+    sta tmp+1
+    lda #0
+    sta tmp+2
+    sta tmp+3
+    lda boss_dir
+    beq @right
+    lda #<(-$0280)
+    sta tmp
+    lda #>(-$0280)
+    sta tmp+1
+    lda boss_x
+    sec
+    sbc #6
+    sta cx
+    lda boss_x+1
+    sbc #0
+    sta cx+1
+    jmp @spawn
+@right:
+    lda boss_x
+    clc
+    adc #30
+    sta cx
+    lda boss_x+1
+    adc #0
+    sta cx+1
+@spawn:
+    lda #EB_ORB
+    jsr ebullet_spawn
+    lda #SFX_ENEMY_SHOT
+    jmp play_sfx
+
+b_shock:
+    jsr boss_gravity
+    bcc @done
+    lda boss_timer
+    bne @after
+    lda #16
+    sta shake
+    lda #SFX_SLAM
+    jsr play_sfx
+    lda #BOSS_FLOOR-16
+    sta cy
+    lda #0                ; onda izquierda
+    sta tmp
+    sta tmp+2
+    sta tmp+3
+    lda #<(-2)
+    sta tmp+1
+    lda boss_x
+    sec
+    sbc #8
+    sta cx
+    lda boss_x+1
+    sbc #0
+    sta cx+1
+    lda #EB_WAVE
+    jsr ebullet_spawn
+    lda #2                ; onda derecha
+    sta tmp+1
+    lda boss_x
+    clc
+    adc #24
+    sta cx
+    lda boss_x+1
+    adc #0
+    sta cx+1
+    lda #EB_WAVE
+    jsr ebullet_spawn
+    lda #36
+    sta boss_timer
+    rts
+@after:
+    dec boss_timer
+    bne @done
+    jmp boss_idle_start
+@done:
+    rts
+
+b_warn:
+    dec boss_timer
+    bne @done
+    lda #B_CHARGE
+    sta boss_state
+@done:
+    rts
+
+b_charge:
+    lda boss_dir
+    bne @left
+    lda boss_x
+    clc
+    adc #3
+    sta boss_x
+    lda boss_x+1
+    adc #0
+    sta boss_x+1
+    lda boss_x
+    cmp #<BOSS_MAX_X
+    lda boss_x+1
+    sbc #>BOSS_MAX_X
+    bcc @done
+    lda #<BOSS_MAX_X
+    sta boss_x
+    lda #>BOSS_MAX_X
+    sta boss_x+1
+    jmp @stop
+@left:
+    lda boss_x
+    sec
+    sbc #3
+    sta boss_x
+    lda boss_x+1
+    sbc #0
+    sta boss_x+1
+    lda boss_x
+    cmp #<BOSS_MIN_X
+    lda boss_x+1
+    sbc #>BOSS_MIN_X
+    bcs @done
+    lda #<BOSS_MIN_X
+    sta boss_x
+    lda #>BOSS_MIN_X
+    sta boss_x+1
+@stop:
+    lda #12
+    sta shake
+    jmp boss_idle_start
+@done:
+    rts
+
+b_dying:
+    jsr boss_gravity      ; si cae a mitad de salto, termina en el suelo
+    dec boss_timer
+    beq @gone
+    lda boss_timer
+    and #7
+    bne @done
+    jsr random
+    and #31
+    clc
+    adc boss_x
+    sta cx
+    lda boss_x+1
+    adc #0
+    sta cx+1
+    lda cx
+    sec
+    sbc #8
+    sta cx
+    lda cx+1
+    sbc #0
+    sta cx+1
+    jsr random
+    and #31
+    clc
+    adc boss_y
+    sta cy
+    lda #FX_BOOM
+    jsr fx_spawn
+    lda #8
+    sta shake
+    lda #SFX_EXPLODE
+    jmp play_sfx
+@gone:
+    lda #B_DEAD
+    sta boss_state
+    lda #100
+    sta boss_timer
+    lda #32
+    sta shake
+    lda #SFX_SLAM
+    jsr play_sfx
+    lda hud_dirty
+    ora #HUD_D_STATUS
+    sta hud_dirty
+@done:
+    rts
+
+b_dead:
+    dec boss_timer
+    bne @done
+    jsr fade_out
+    jmp victory_enter
+@done:
+    rts
+
+; b_ = caja del jefe; C=1 si puede recibir daño.
+boss_box:
+    lda boss_state
+    beq @no
+    cmp #B_INTRO
+    beq @no
+    cmp #B_DYING
+    bcs @no
+    lda boss_x
+    clc
+    adc #4
+    sta b_x
+    lda boss_x+1
+    adc #0
+    sta b_x+1
+    lda boss_y
+    clc
+    adc #4
+    sta b_y
+    lda boss_y+1
+    adc #0
+    sta b_y+1
+    lda #24
+    sta b_w
+    lda #44
+    sta b_h
+    sec
+    rts
+@no:
+    clc
+    rts
+
+boss_contact:
+    lda dead_timer
+    bne @done
+    lda boss_x
+    clc
+    adc #5
+    sta b_x
+    lda boss_x+1
+    adc #0
+    sta b_x+1
+    lda boss_y
+    clc
+    adc #8
+    sta b_y
+    lda boss_y+1
+    adc #0
+    sta b_y+1
+    lda #22
+    sta b_w
+    lda #40
+    sta b_h
+    jsr player_box
+    jsr boxes_overlap
+    bcc @done
+    lda #4
+    jmp player_damage
+@done:
+    rts
+
+; A = daño
+boss_damage:
+    ldx boss_flash
+    cpx #6                ; recién golpeado: invulnerable un instante
+    bcs @done
+    sta tmp+4
+    lda #12
+    sta boss_flash
+    lda hud_dirty
+    ora #HUD_D_STATUS
+    sta hud_dirty
+    lda boss_hp
+    sec
+    sbc tmp+4
+    beq @die
+    bcc @die
+    sta boss_hp
+    lda #SFX_HIT
+    jmp play_sfx
+@die:
+    lda #0
+    sta boss_hp
+    ldx #4
+@clear:
+    sta e_type,x          ; sin balas al caer
+    dex
+    bpl @clear
+    lda #B_DYING
+    sta boss_state
+    lda #180
+    sta boss_timer
+    jsr stop_music
+    lda #SFX_EXPLODE
+    jmp play_sfx
+@done:
+    rts

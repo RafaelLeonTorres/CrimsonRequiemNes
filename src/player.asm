@@ -1,0 +1,824 @@
+; Aria: movimiento, salto, colisiones, daño, disparo y animación.
+; (px, py) es la esquina superior izquierda de su caja de PW x PH.
+
+player_spawn:
+    ldx checkpoint
+    lda cp_x_lo,x
+    sta px
+    lda cp_x_hi,x
+    sta px+1
+    lda cp_y,x
+    sta py
+    lda #0
+    sta py+1
+    sta px_sub
+    sta py_sub
+    sta pvx
+    sta pvx+1
+    sta pvy
+    sta pvy+1
+    sta facing
+    sta hurt_timer
+    sta shoot_timer
+    sta charge
+    sta dead_timer
+    sta run_timer
+    sta jumpbuf
+    sta coyote
+    sta anim_timer
+    sta anim_frame
+    sta p_frame
+    lda #1
+    sta grounded
+    lda #MAX_HP
+    sta hp
+    lda #60
+    sta invuln
+    rts
+
+player_update:
+    lda dead_timer
+    beq @alive
+    jmp player_dying
+@alive:
+    lda invuln
+    beq @t1
+    dec invuln
+@t1:
+    lda hurt_timer
+    beq @t2
+    dec hurt_timer
+@t2:
+    lda shoot_timer
+    beq @t3
+    dec shoot_timer
+@t3:
+    jsr player_horizontal
+    jsr player_jump
+    jsr player_move_x
+    jsr player_move_y
+    lda dead_timer        ; pudo caer en un foso
+    bne @done
+    jsr player_hazards
+    lda dead_timer
+    bne @done
+    jsr player_shooting
+    jmp player_animate
+@done:
+    rts
+
+player_horizontal:
+    lda hurt_timer        ; durante el retroceso no hay control
+    bne @done
+    lda buttons
+    and #BTN_LEFT|BTN_RIGHT
+    cmp #BTN_RIGHT
+    beq @right
+    cmp #BTN_LEFT
+    beq @left
+    lda #0                ; sin dirección: frena
+    sta run_timer
+    sta tmp
+    sta tmp+1
+    ldx #DECEL
+    lda grounded
+    bne @go
+    ldx #AIR_DECEL
+    bne @go
+@right:
+    lda #0
+    sta facing
+    jsr max_speed
+    jmp @held
+@left:
+    lda #1
+    sta facing
+    jsr max_speed
+    lda #0
+    sec
+    sbc tmp
+    sta tmp
+    lda #0
+    sbc tmp+1
+    sta tmp+1
+@held:
+    ldx #ACCEL
+    lda pvx
+    ora pvx+1
+    beq @count
+    lda pvx+1
+    eor tmp+1
+    bpl @count
+    ldx #TURN             ; cambia de sentido: frena más fuerte
+    lda #0
+    sta run_timer
+@count:
+    lda grounded
+    beq @go
+    lda run_timer
+    cmp #200
+    bcs @go
+    inc run_timer
+@go:
+    stx tmp+2
+    jmp approach_vx
+@done:
+    rts
+
+; tmp = velocidad tope: andar, o correr tras RUN_DELAY cuadros seguidos.
+max_speed:
+    lda run_timer
+    cmp #RUN_DELAY
+    bcs @run
+    lda #<WALK_MAX
+    sta tmp
+    lda #>WALK_MAX
+    sta tmp+1
+    rts
+@run:
+    lda #<RUN_MAX
+    sta tmp
+    lda #>RUN_MAX
+    sta tmp+1
+    rts
+
+; Acerca pvx a tmp (con signo) en pasos de tmp+2.
+approach_vx:
+    lda pvx
+    cmp tmp
+    lda pvx+1
+    sbc tmp+1
+    bvc @c1
+    eor #$80
+@c1:
+    bmi @up
+    lda pvx
+    sec
+    sbc tmp+2
+    sta pvx
+    lda pvx+1
+    sbc #0
+    sta pvx+1
+    lda pvx
+    cmp tmp
+    lda pvx+1
+    sbc tmp+1
+    bvc @c2
+    eor #$80
+@c2:
+    bmi @snap
+    rts
+@up:
+    lda pvx
+    clc
+    adc tmp+2
+    sta pvx
+    lda pvx+1
+    adc #0
+    sta pvx+1
+    lda tmp
+    cmp pvx
+    lda tmp+1
+    sbc pvx+1
+    bvc @c3
+    eor #$80
+@c3:
+    bmi @snap
+    rts
+@snap:
+    lda tmp
+    sta pvx
+    lda tmp+1
+    sta pvx+1
+    rts
+
+player_jump:
+    lda pressed
+    and #BTN_A
+    beq @nobuffer
+    lda #6                ; el salto se recuerda 6 cuadros antes de tocar suelo
+    sta jumpbuf
+@nobuffer:
+    lda grounded
+    beq @nocoyote
+    lda #5                ; y se permite 5 cuadros después de salir del borde
+    sta coyote
+@nocoyote:
+    lda jumpbuf
+    beq @nojump
+    lda coyote
+    beq @nojump
+    lda hurt_timer
+    bne @nojump
+    lda #<(-JUMP_VEL)
+    sta pvy
+    lda #>(-JUMP_VEL)
+    sta pvy+1
+    lda #0
+    sta grounded
+    sta coyote
+    sta jumpbuf
+    lda #SFX_JUMP
+    jsr play_sfx
+@nojump:
+    lda jumpbuf
+    beq @c
+    dec jumpbuf
+@c:
+    lda coyote
+    beq @variable
+    dec coyote
+@variable:
+    lda hurt_timer        ; el retroceso no es un salto: soltar A no lo recorta
+    bne gravity
+    lda buttons           ; soltar A acorta el salto
+    and #BTN_A
+    bne gravity
+    lda pvy+1
+    bpl gravity
+    lda pvy
+    cmp #<(-JUMP_CUT)
+    lda pvy+1
+    sbc #>(-JUMP_CUT)
+    bpl gravity
+    lda #<(-JUMP_CUT)
+    sta pvy
+    lda #>(-JUMP_CUT)
+    sta pvy+1
+gravity:
+    lda pvy
+    clc
+    adc #<GRAVITY
+    sta pvy
+    lda pvy+1
+    adc #>GRAVITY
+    sta pvy+1
+    bmi @done
+    lda pvy
+    cmp #<TERMINAL
+    lda pvy+1
+    sbc #>TERMINAL
+    bmi @done
+    lda #<TERMINAL
+    sta pvy
+    lda #>TERMINAL
+    sta pvy+1
+@done:
+    rts
+
+probe_dy:
+    .byte 0, 13, PH-1
+
+player_move_x:
+    lda pvx
+    ora pvx+1
+    bne @move
+    jmp @clamp
+@move:
+    ldx #0
+    lda pvx+1
+    bpl @positive
+    dex
+@positive:
+    lda px_sub
+    clc
+    adc pvx
+    sta px_sub
+    lda px
+    adc pvx+1
+    sta px
+    txa
+    adc px+1
+    sta px+1
+    lda pvx+1
+    bmi @edge_left
+    lda px
+    clc
+    adc #PW-1
+    sta cx
+    lda px+1
+    adc #0
+    sta cx+1
+    jmp @probe
+@edge_left:
+    lda px
+    sta cx
+    lda px+1
+    sta cx+1
+@probe:
+    ldx #0
+@point:
+    stx tmp+3
+    lda py
+    clc
+    adc probe_dy,x
+    sta cy
+    lda py+1
+    adc #0
+    sta cy+1
+    jsr coll_at
+    cmp #COL_SOLID
+    beq @hit
+    ldx tmp+3
+    inx
+    cpx #3
+    bne @point
+    jmp @clamp
+@hit:
+    lda cx
+    and #$F0              ; borde izquierdo del tile que frena
+    sta cx
+    lda pvx+1
+    bmi @push_right
+    lda cx
+    sec
+    sbc #PW
+    sta px
+    lda cx+1
+    sbc #0
+    sta px+1
+    jmp @stop
+@push_right:
+    lda cx
+    clc
+    adc #16
+    sta px
+    lda cx+1
+    adc #0
+    sta px+1
+@stop:
+    lda #0
+    sta px_sub
+    sta pvx
+    sta pvx+1
+    sta run_timer
+@clamp:
+    lda px+1
+    bmi @min
+    lda arena_locked      ; en la arena no se puede salir por la izquierda
+    beq @right_limit
+    lda cam_x
+    clc
+    adc #4
+    sta tmp
+    lda cam_x+1
+    adc #0
+    sta tmp+1
+    lda px
+    cmp tmp
+    lda px+1
+    sbc tmp+1
+    bcs @right_limit
+    lda tmp
+    sta px
+    lda tmp+1
+    sta px+1
+    jmp @halt
+@min:
+    lda #0
+    sta px
+    sta px+1
+    jmp @halt
+@right_limit:
+    lda px
+    cmp #<(LEVEL_PX-PW-4)
+    lda px+1
+    sbc #>(LEVEL_PX-PW-4)
+    bcc @done
+    lda #<(LEVEL_PX-PW-4)
+    sta px
+    lda #>(LEVEL_PX-PW-4)
+    sta px+1
+@halt:
+    lda #0
+    sta pvx
+    sta pvx+1
+@done:
+    rts
+
+player_move_y:
+    lda py
+    sta old_py
+    lda py+1
+    sta old_py+1
+    ldx #0
+    lda pvy+1
+    bpl @positive
+    dex
+@positive:
+    lda py_sub
+    clc
+    adc pvy
+    sta py_sub
+    lda py
+    adc pvy+1
+    sta py
+    txa
+    adc py+1
+    sta py+1
+    lda pvy+1
+    bpl @falling
+    lda #0                ; subiendo: solo importa la cabeza
+    sta grounded
+    lda py
+    sta cy
+    lda py+1
+    sta cy+1
+    jsr probe_head
+    bcc @done
+    lda py
+    and #$F0
+    clc
+    adc #16
+    sta py
+    lda #0
+    sta py_sub
+    sta pvy
+    sta pvy+1
+@done:
+    rts
+@falling:
+    lda py
+    clc
+    adc #PH
+    sta cy
+    lda py+1
+    adc #0
+    sta cy+1
+    jsr probe_feet
+    bcc @air
+    lda cy
+    and #$F0
+    sec
+    sbc #PH
+    sta py
+    lda cy+1
+    sbc #0
+    sta py+1
+    lda #0
+    sta py_sub
+    sta pvy
+    sta pvy+1
+    lda #1
+    sta grounded
+    rts
+@air:
+    lda #0
+    sta grounded
+    lda py+1
+    bmi @done
+    bne @pit
+    lda py
+    cmp #212
+    bcc @done
+@pit:
+    jmp player_pit
+
+; cx = px + A
+probe_x:
+    clc
+    adc px
+    sta cx
+    lda px+1
+    adc #0
+    sta cx+1
+    rts
+
+; C=1 si la cabeza (cy) choca con algo sólido.
+probe_head:
+    lda #1
+    jsr probe_x
+    jsr coll_at
+    cmp #COL_SOLID
+    beq @yes
+    lda #PW-2
+    jsr probe_x
+    jsr coll_at
+    cmp #COL_SOLID
+    beq @yes
+    clc
+    rts
+@yes:
+    sec
+    rts
+
+; C=1 si hay suelo bajo los pies (cy).
+probe_feet:
+    lda #1
+    jsr probe_x
+    jsr coll_at
+    jsr floor_class
+    bcs @done
+    lda #PW-2
+    jsr probe_x
+    jsr coll_at
+    jsr floor_class
+@done:
+    rts
+
+floor_class:
+    cmp #COL_SOLID
+    beq @yes
+    cmp #COL_PLATFORM
+    bne @no
+    lda old_py            ; las plataformas solo sostienen a quien venía de arriba
+    clc
+    adc #PH
+    sta tmp+4
+    lda old_py+1
+    adc #0
+    sta tmp+5
+    lda cy
+    and #$F0
+    cmp tmp+4
+    lda cy+1
+    sbc tmp+5
+    bmi @no
+@yes:
+    sec
+    rts
+@no:
+    clc
+    rts
+
+player_pit:
+    lda dead_timer
+    bne @done
+    lda #0
+    sta hp
+    jsr player_die
+    lda #0                ; cae sin el salto de la derrota
+    sta pvy
+    sta pvy+1
+    lda #90
+    sta dead_timer
+    lda hud_dirty
+    ora #HUD_D_HP
+    sta hud_dirty
+@done:
+    rts
+
+player_hazards:
+    lda py
+    clc
+    adc #PH-1
+    sta cy
+    lda py+1
+    adc #0
+    sta cy+1
+    lda cy
+    and #$0F
+    cmp #8                ; las púas ocupan la mitad inferior del metatile
+    bcc @done
+    lda #2
+    jsr probe_x
+    jsr coll_at
+    cmp #COL_HAZARD
+    beq @hurt
+    lda #PW-3
+    jsr probe_x
+    jsr coll_at
+    cmp #COL_HAZARD
+    bne @done
+@hurt:
+    lda #4
+    jmp player_damage
+@done:
+    rts
+
+; A = puntos de vida que quita
+player_damage:
+    ldx dead_timer
+    bne @done
+    ldx invuln
+    bne @done
+    sta tmp+6
+    lda hud_dirty
+    ora #HUD_D_HP
+    sta hud_dirty
+    lda hp
+    sec
+    sbc tmp+6
+    bcs @store
+    lda #0
+@store:
+    sta hp
+    cmp #0
+    beq player_die
+    lda #24
+    sta hurt_timer
+    lda #90
+    sta invuln
+    lda #<(-$0100)        ; retroceso hacia atrás y arriba
+    sta pvx
+    lda #>(-$0100)
+    sta pvx+1
+    lda facing
+    beq @kick
+    lda #0
+    sta pvx
+    lda #1
+    sta pvx+1
+@kick:
+    lda #<(-$0200)
+    sta pvy
+    lda #>(-$0200)
+    sta pvy+1
+    lda #0
+    sta grounded
+    sta charge
+    sta run_timer
+    lda #15
+    sta p_frame
+    lda #SFX_HURT
+    jmp play_sfx
+@done:
+    rts
+
+player_die:
+    lda #150
+    sta dead_timer
+    lda #0
+    sta pvx
+    sta pvx+1
+    sta charge
+    sta hurt_timer
+    sta shoot_timer
+    sta grounded
+    lda #<(-$0300)
+    sta pvy
+    lda #>(-$0300)
+    sta pvy+1
+    jsr stop_music
+    lda #SFX_DEATH
+    jmp play_sfx
+
+player_dying:
+    dec dead_timer
+    beq @finish
+    lda dead_timer
+    cmp #50
+    bne @physics
+    jsr death_sparks
+@physics:
+    jsr gravity
+    jsr player_move_y
+    lda #16               ; de rodillas y después tendida
+    ldx dead_timer
+    cpx #80
+    bcs @pose
+    lda #17
+@pose:
+    sta p_frame
+    rts
+@finish:
+    lda boss_state
+    cmp #B_DYING
+    bcc @respawn
+    inc dead_timer        ; doble KO: el jefe también cae, Aria sigue tendida hasta la victoria
+    rts
+@respawn:
+    lda #1
+    sta respawn_flag
+    rts
+
+player_shooting:
+    lda hurt_timer
+    bne @reset
+    lda pressed
+    and #BTN_B
+    beq @hold
+    jsr fire_shot
+@hold:
+    lda buttons
+    and #BTN_B
+    beq @release
+    lda charge
+    cmp #CHARGE_FULL
+    bcs @done
+    inc charge
+    lda surge_timer       ; con Surge carga el doble de rápido
+    ora surge_timer+1
+    beq @cue
+    inc charge
+@cue:
+    lda charge
+    cmp #CHARGE_SOUND
+    beq @charging
+    cmp #CHARGE_SOUND+1
+    beq @charging
+    cmp #CHARGE_FULL
+    bcc @done
+    lda #SFX_READY
+    jmp play_sfx
+@charging:
+    lda #SFX_CHARGE
+    jmp play_sfx
+@release:
+    lda charge
+    cmp #CHARGE_FULL
+    bcc @early
+    lda s_type+3          ; el cargado anterior sigue en pantalla: se guarda la carga
+    bne @done
+    jsr fire_charged
+@reset:
+    lda #0
+    sta charge
+@done:
+    rts
+@early:
+    cmp #CHARGE_SOUND     ; soltó a medias: que la carga no siga sonando
+    bcc @reset
+    jsr stop_charge_sfx
+    jmp @reset
+
+player_animate:
+    lda hurt_timer
+    beq @notHurt
+    lda #15
+    jmp @set
+@notHurt:
+    lda shoot_timer
+    beq @noShot
+    lda grounded
+    beq @airShot
+    lda #12
+    bne @set
+@airShot:
+    lda #13
+    bne @set
+@noShot:
+    lda grounded
+    bne @ground
+    lda pvy+1
+    bmi @jump
+    lda #11
+    bne @set
+@jump:
+    lda #10
+    bne @set
+@ground:
+    lda pvx
+    sta tmp
+    lda pvx+1
+    sta tmp+1
+    bpl @abs
+    lda #0
+    sec
+    sbc tmp
+    sta tmp
+    lda #0
+    sbc tmp+1
+    sta tmp+1
+@abs:
+    lda tmp+1
+    bne @fast
+    lda tmp
+    cmp #$30
+    bcs @walk
+    lda charge
+    cmp #CHARGE_SOUND
+    bcc @idle
+    lda #14
+    bne @set
+@fast:
+    cmp #2
+    bcs @run
+    lda tmp
+    cmp #$80
+    bcs @run
+@walk:
+    lda #7
+    jsr tick_anim
+    and #3
+    clc
+    adc #2
+    bne @set
+@run:
+    lda #5
+    jsr tick_anim
+    and #3
+    clc
+    adc #6
+    bne @set
+@idle:
+    lda #32
+    jsr tick_anim
+    and #1
+@set:
+    sta p_frame
+    rts
+
+; A = cuadros por paso; devuelve el número de paso.
+tick_anim:
+    sta tmp+2
+    inc anim_timer
+    lda anim_timer
+    cmp tmp+2
+    bcc @same
+    lda #0
+    sta anim_timer
+    inc anim_frame
+@same:
+    lda anim_frame
+    rts

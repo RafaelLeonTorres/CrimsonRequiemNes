@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Ejecuta la ROM sin ventana en un núcleo libretro de NES, con acceso a la RAM por nombre de símbolo.
+
+    emu = Emu("fceumm", rom, symbols)
+    emu.run(60); emu.run(30, "RIGHT", "A"); emu["px", 2]; emu.screenshot("x.png")
+
+Los núcleos se buscan en la variable NES_CORES o en las instalaciones habituales de RetroArch.
+"""
+import ctypes as ct
+import os
+from pathlib import Path
+
+CORE_DIRS = [os.environ.get("NES_CORES", ""),
+             os.path.expandvars(r"%APPDATA%\EmuDeck\Emulators\RetroArch\cores"),
+             r"C:\Program Files (x86)\Steam\steamapps\common\RetroArch\cores",
+             r"C:\RetroArch-Win64\cores"]
+BUTTONS = {"B": 0, "SELECT": 2, "START": 3, "UP": 4, "DOWN": 5, "LEFT": 6, "RIGHT": 7, "A": 8}
+
+
+def find_core(name):
+    for d in CORE_DIRS:
+        p = Path(d) / f"{name}_libretro.dll" if d else None
+        if p and p.exists():
+            return p
+    return None
+
+
+class GameInfo(ct.Structure):
+    _fields_ = [("path", ct.c_char_p), ("data", ct.c_void_p), ("size", ct.c_size_t), ("meta", ct.c_char_p)]
+
+
+ENV = ct.CFUNCTYPE(ct.c_bool, ct.c_uint, ct.c_void_p)
+VIDEO = ct.CFUNCTYPE(None, ct.c_void_p, ct.c_uint, ct.c_uint, ct.c_size_t)
+AUDIO = ct.CFUNCTYPE(None, ct.c_int16, ct.c_int16)
+BATCH = ct.CFUNCTYPE(ct.c_size_t, ct.POINTER(ct.c_int16), ct.c_size_t)
+POLL = ct.CFUNCTYPE(None)
+STATE = ct.CFUNCTYPE(ct.c_int16, ct.c_uint, ct.c_uint, ct.c_uint, ct.c_uint)
+
+
+class Emu:
+    def __init__(self, core, rom, symbols=None):
+        path = find_core(core)
+        if path is None:
+            raise FileNotFoundError(f"no encuentro el núcleo {core}_libretro.dll")
+        self.held, self.frame, self.pixel_format, self.raw = set(), None, 0, None
+        self.audio_peak = 0
+        self.symbols = {}
+        if symbols:
+            for line in Path(symbols).read_text().splitlines():
+                name, value = line.split()
+                self.symbols[name] = int(value)
+        self.dir = ct.c_char_p(str(Path(rom).parent).encode())
+        self.lib = lib = ct.CDLL(str(path))
+        lib.retro_get_memory_data.restype = ct.c_void_p
+        lib.retro_get_memory_size.restype = ct.c_size_t
+        lib.retro_load_game.restype = ct.c_bool
+        lib.retro_serialize_size.restype = ct.c_size_t
+        lib.retro_serialize.argtypes = lib.retro_unserialize.argtypes = [ct.c_void_p, ct.c_size_t]
+        self.callbacks = (ENV(self._environment), VIDEO(self._video), AUDIO(lambda l, r: None),
+                          BATCH(self._batch), POLL(lambda: None), STATE(self._input))
+        lib.retro_set_environment(self.callbacks[0])
+        lib.retro_init()          # Mesen exige iniciar antes de registrar el resto (como RetroArch)
+        for setter, cb in zip(("video_refresh", "audio_sample", "audio_sample_batch",
+                               "input_poll", "input_state"), self.callbacks[1:]):
+            getattr(lib, f"retro_set_{setter}")(cb)
+        data = Path(rom).read_bytes()
+        self.rom_buffer = ct.create_string_buffer(data, len(data))
+        info = GameInfo(str(rom).encode(), ct.cast(self.rom_buffer, ct.c_void_p), len(data), None)
+        if not lib.retro_load_game(ct.byref(info)):
+            raise RuntimeError(f"{core} no pudo cargar {rom}")
+        assert lib.retro_get_memory_size(2) >= 2048
+        self.ram = (ct.c_uint8 * 2048).from_address(lib.retro_get_memory_data(2))
+
+    def _environment(self, cmd, data):
+        if cmd == 3:                      # GET_CAN_DUPE
+            ct.cast(data, ct.POINTER(ct.c_bool))[0] = True
+        elif cmd in (9, 31):              # directorios
+            ct.cast(data, ct.POINTER(ct.c_char_p))[0] = self.dir
+        elif cmd == 10:                   # SET_PIXEL_FORMAT
+            self.pixel_format = ct.cast(data, ct.POINTER(ct.c_int))[0]
+        elif cmd == 17:                   # GET_VARIABLE_UPDATE
+            ct.cast(data, ct.POINTER(ct.c_bool))[0] = False
+        else:
+            return False
+        return True
+
+    def _video(self, data, width, height, pitch):
+        if data:
+            self.raw = (ct.string_at(data, pitch * height), width, height, pitch)
+
+    def _batch(self, data, frames):
+        if frames:
+            self.audio_peak = max(self.audio_peak, max(data[i] for i in range(0, frames * 2, 16)))
+        return frames
+
+    def _input(self, port, device, index, button):
+        return 1 if port == 0 and button in self.held else 0
+
+    def run(self, frames, *buttons):
+        self.held = {BUTTONS[b] for b in buttons}
+        for _ in range(frames):
+            self.lib.retro_run()
+
+    def press(self, button, after=4):
+        self.run(3, button)
+        self.run(after)
+
+    def save(self):
+        buf = ct.create_string_buffer(self.lib.retro_serialize_size())
+        assert self.lib.retro_serialize(buf, len(buf))
+        return buf
+
+    def load(self, state):
+        assert self.lib.retro_unserialize(state, len(state))
+
+    def __getitem__(self, key):
+        name, size = key if isinstance(key, tuple) else (key, 1)
+        addr = self.symbols[name] if isinstance(name, str) else name
+        return sum(self.ram[addr + i] << (8 * i) for i in range(size))
+
+    def __setitem__(self, key, value):
+        name, size = key if isinstance(key, tuple) else (key, 1)
+        addr = self.symbols[name] if isinstance(name, str) else name
+        for i in range(size):
+            self.ram[addr + i] = (value >> (8 * i)) & 255
+
+    def image(self):
+        from PIL import Image
+        data, w, h, pitch = self.raw
+        mode = {1: "BGRX", 2: "BGR;16", 0: "BGR;15"}[self.pixel_format]
+        return Image.frombuffer("RGB", (w, h), data, "raw", mode, pitch, 1)
+
+    def screenshot(self, path, scale=2):
+        from PIL import Image
+        img = self.image()
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        img.resize((img.width * scale, img.height * scale), Image.NEAREST).save(path)
