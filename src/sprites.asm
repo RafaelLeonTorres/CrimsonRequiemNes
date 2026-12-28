@@ -368,11 +368,14 @@ draw_boss:
 boss_frames:
     .word ms_boss_idle, ms_boss_shoot, ms_boss_slam, ms_boss_charge
 
-; Cuadros A/B por tipo: andante, dron, torreta, cristal, cápsula, surge, vida, baliza.
+; Cuadros A/B por tipo: andante, dron, torreta, guardián, cristal, cápsula, surge, vida, baliza.
 obj_frames:
     .word ms_walker0, ms_walker1, ms_drone0, ms_drone1, ms_turret0, ms_turret1
+    .word ms_guard0, ms_guard1
     .word ms_crystal0, ms_crystal1, ms_health, ms_health, ms_surge, ms_surge
     .word ms_oneup, ms_oneup, ms_beacon_off, ms_beacon_on
+guard_bare_frames:
+    .word ms_guard_bare0, ms_guard_bare1
 
 draw_objects:
     lda frame
@@ -397,8 +400,14 @@ draw_objects:
 draw_object:
     lda o_type,x
     beq @hidden
-    lda o_flash,x
-    and #2                ; enemigo recién golpeado: parpadea
+    lda o_spawn,x         ; botín a punto de irse: parpadea
+    cmp #$FF
+    bne @visible
+    lda o_timer,x
+    cmp #60
+    bcs @visible
+    lda frame
+    and #4
     beq @visible
 @hidden:
     rts
@@ -413,6 +422,27 @@ draw_object:
     sta cy+1
     stx obj_draw
     jsr screen_pos
+    lda o_flash,x
+    and #2
+    beq @noflash
+    lda #1                ; golpeado: destello, ya no desaparece
+    sta spr_pal
+@noflash:
+    lda o_type,x
+    cmp #OBJ_DRONE        ; el dron avisa antes de bajar
+    bne @orient
+    lda o_state,x
+    cmp #1
+    bne @orient
+    lda #3
+    sta spr_pal
+    lda frame
+    and #2
+    beq @orient
+    inc spr_x
+    bne @orient
+    inc spr_x+1
+@orient:
     lda o_type,x
     cmp #OBJ_CRYSTAL
     bcs @pick
@@ -436,12 +466,24 @@ draw_object:
     jmp @bit
 @turret:
     cmp #OBJ_TURRET
-    bne @crystal
-    lda o_timer,x
-    cmp #96
-    bcc @frame
+    bne @guard
+    lda o_timer,x         ; recién disparado o apuntando: cuadro B
+    cmp #82
+    bcs @aim
+    lda o_xsub,x
+    beq @frame
+    lda frame
+    and #4
+    jmp @bit
+@aim:
     iny
     bne @frame
+@guard:
+    cmp #OBJ_GUARD
+    bne @crystal
+    lda o_x,x             ; los pies siguen al movimiento
+    and #4
+    jmp @bit
 @crystal:
     cmp #OBJ_CRYSTAL
     bne @beacon
@@ -462,6 +504,20 @@ draw_object:
 @frame:
     sty tmp
     lda o_type,x
+    cmp #OBJ_GUARD
+    bne @idx
+    lda o_state,x
+    bne @idx
+    lda tmp               ; guardián sin escudo: cuadro del cuerpo
+    asl a
+    tay
+    lda guard_bare_frames,y
+    sta ptr
+    lda guard_bare_frames+1,y
+    sta ptr+1
+    jmp @draw
+@idx:
+    lda o_type,x
     asl a
     sec
     sbc #2
@@ -472,6 +528,7 @@ draw_object:
     sta ptr
     lda obj_frames+1,y
     sta ptr+1
+@draw:
     jsr draw_metasprite
     ldx obj_draw
     rts

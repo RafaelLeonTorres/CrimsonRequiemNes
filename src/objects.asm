@@ -1,11 +1,11 @@
 ; Aparición por columnas, enemigos (andante, dron, torreta) y objetos recogibles.
 ; (o_x, o_y) es la esquina superior izquierda del sprite.
 
-;                walker drone turret crystal health surge oneup beacon
-box_ox: .byte      2,     2,    1,     0,      2,     2,    2,    0
-box_oy: .byte      3,     3,    2,     0,      2,     2,    2,    0
-box_w:  .byte     12,    12,   14,     8,     12,    12,   12,   16
-box_h:  .byte     13,    10,   14,    16,     12,    12,   12,   32
+;                walker drone turret guard crystal health surge oneup beacon
+box_ox: .byte      2,     2,    1,     4,      0,      2,     2,    2,    0
+box_oy: .byte      3,     3,    2,     2,      0,      2,     2,    2,    0
+box_w:  .byte     12,    12,   14,    16,      8,     12,    12,   12,   16
+box_h:  .byte     13,    10,   14,    30,     16,     12,    12,   12,   32
 
 sine:
     .byte 0, 2, 5, 7, 8, 10, 11, 12, 12, 12, 11, 10, 8, 7, 5, 2
@@ -108,13 +108,25 @@ spawn_object:
     sta o_y,y
     txa
     sta o_spawn,y
+    sec
+    lda px
+    sbc o_x,y             ; Aria a la derecha: 0, a la izquierda: 1
+    lda px+1
+    sbc o_xh,y
+    bcs @face_right
     lda #1
+    bne @face
+@face_right:
+    lda #0
+@face:
     sta o_dir,y
+    lda #1
     sta spawn_state,x
     lda #0
     sta o_xsub,y
     sta o_timer,y
     sta o_flash,y
+    sta o_state,y
     lda spawn_param,x     ; vida del enemigo o número de checkpoint
     sta o_hp,y
     lda o_type,y
@@ -127,11 +139,21 @@ spawn_object:
     jmp @base
 @beacon:
     cmp #OBJ_BEACON
-    bne @base
+    bne @guard
     lda o_y,y
     sec
     sbc #16
     sta o_y,y
+    jmp @base
+@guard:
+    cmp #OBJ_GUARD
+    bne @base
+    lda o_y,y
+    sec
+    sbc #16                 ; mide 32 de alto: sube 16 como la baliza
+    sta o_y,y
+    lda #1
+    sta o_state,y           ; nace con escudo
 @base:
     lda o_y,y
     sta o_base,y
@@ -201,8 +223,8 @@ object_step:
     rts
 
 update_table:
-    .word upd_walker-1, upd_drone-1, upd_turret-1, upd_item-1
-    .word upd_item-1, upd_item-1, upd_item-1, upd_beacon-1
+    .word upd_walker-1, upd_drone-1, upd_turret-1, upd_guard-1
+    .word upd_item-1, upd_item-1, upd_item-1, upd_item-1, upd_beacon-1
 
 object_touch:
     jsr player_box
@@ -394,6 +416,16 @@ upd_walker:
 
 upd_drone:
     ldx obj_i
+    lda o_state,x
+    beq @patrol
+    jmp @other            ; la patrulla es larga: las ramas no llegarían
+@patrol:
+    lda o_xsub,x          ; 0 descanso, 1 avisa, 2 baja, 3 sube
+    beq @try_dive
+    sec
+    sbc #1
+    sta o_xsub,x
+@patrol_code:
     inc o_timer,x
     lda o_timer,x
     lsr a
@@ -435,6 +467,141 @@ upd_drone:
     dec o_x,x
 @done:
     rts
+@try_dive:
+    lda px
+    sec
+    sbc o_x,x             ; dx = px - o_x entre -47 y 47
+    sta tmp
+    lda px+1
+    sbc o_xh,x
+    bne @dx_neg
+    lda tmp
+    cmp #48
+    bcs @keep
+    jmp @vert
+@dx_neg:
+    cmp #$FF
+    bne @keep
+    lda tmp
+    cmp #$D1
+    bcc @keep
+@vert:
+    lda py+1
+    bne @keep
+    lda o_y,x
+    clc
+    adc #8
+    sta tmp+1
+    lda py
+    cmp tmp+1             ; Aria por debajo del dron
+    bcc @keep
+    lda #1
+    sta o_state,x
+    lda #20
+    sta o_xsub,x
+    lda #SFX_ALERT
+    jsr play_sfx
+    rts
+@keep:
+    jmp @patrol_code
+@other:
+    cmp #1
+    beq @warn
+    cmp #2
+    beq @down
+    jmp @up
+@warn:
+    lda o_xsub,x
+    sec
+    sbc #1
+    sta o_xsub,x
+    bne @wait
+    lda py+1
+    bne @abort
+    lda py
+    clc
+    adc #12               ; altura de destino
+    cmp o_y,x
+    bcc @abort            ; ya está por debajo: cancela
+    sta o_xsub,x
+    lda #2
+    sta o_state,x
+    rts
+@abort:
+    lda #0
+    sta o_state,x
+    lda #60
+    sta o_xsub,x
+@wait:
+    rts
+@down:
+    lda o_y,x
+    clc
+    adc #3
+    sta o_y,x
+    lda o_dir,x           ; 0 derecha, 1 izquierda
+    bne @down_left
+    inc o_x,x
+    bne @down_chk
+    inc o_xh,x
+    jmp @down_chk
+@down_left:
+    lda o_x,x
+    bne @ddec
+    dec o_xh,x
+@ddec:
+    dec o_x,x
+@down_chk:
+    lda o_y,x
+    cmp o_xsub,x
+    bcs @clamp
+    lda o_x,x
+    clc
+    adc #8                ; punto (o_x + 8, o_y + 14)
+    sta cx
+    lda o_xh,x
+    adc #0
+    sta cx+1
+    lda o_y,x
+    clc
+    adc #14
+    sta cy
+    lda #0
+    sta cy+1
+    jsr coll_at
+    ldx obj_i
+    cmp #COL_AIR
+    bne @solid
+@drone_done:
+    rts
+@solid:
+    cmp #COL_SOLID
+    bne @drone_done
+    lda #3
+    sta o_state,x
+    rts
+@clamp:
+    lda o_xsub,x
+    sta o_y,x
+    lda #3
+    sta o_state,x
+    rts
+@up:
+    dec o_y,x
+    lda o_y,x
+    cmp o_base,x
+    beq @land
+    bcc @land             ; o_y <= o_base: vuelve a patrullar
+    rts
+@land:
+    lda o_base,x
+    sta o_y,x
+    lda #0
+    sta o_state,x
+    sta o_timer,x
+    lda #60
+    sta o_xsub,x
+    rts
 
 upd_turret:
     ldx obj_i
@@ -452,6 +619,14 @@ upd_turret:
     lda #1
 @face:
     sta o_dir,x
+    lda o_xsub,x          ; avisa antes de disparar: al acabar el apunte dispara
+    beq @cooldown
+    sec
+    sbc #1
+    sta o_xsub,x
+    beq @fire
+    rts
+@cooldown:
     lda o_timer,x
     beq @ready
     dec o_timer,x
@@ -470,7 +645,11 @@ upd_turret:
 @close:
     lda tmp
     cmp #112              ; siempre dentro de pantalla
-    bcc @fire
+    bcc @aiming
+    rts
+@aiming:
+    lda #20
+    sta o_xsub,x          ; en vez de disparar empieza el apunte
     rts
 @fire:
     lda #0                ; vy = 0 y vx = 2.0, o diagonal según la altura de Aria
@@ -537,7 +716,7 @@ upd_turret:
     clc
     adc #3
     sta cy
-    lda #110
+    lda #90               ; recarga + apunte = el ritmo de antes
     sta o_timer,x
     lda #EB_ORB
     jsr ebullet_spawn
@@ -546,15 +725,143 @@ upd_turret:
 @done:
     rts
 
+upd_guard:
+    ldx obj_i
+    lda o_x,x
+    clc
+    adc #7
+    sta tmp
+    lda o_xh,x
+    adc #0
+    sta tmp+1
+    lda px
+    sec
+    sbc tmp                 ; lado de Aria: 0 derecha, 1 izquierda
+    lda px+1
+    sbc tmp+1
+    bcs @side_right
+    lda #1
+    jmp @side_set
+@side_right:
+    lda #0
+@side_set:
+    cmp o_dir,x
+    beq @walk
+    inc o_timer,x           ; tarda 30 cuadros en girarse, y no camina
+    lda o_timer,x
+    cmp #30
+    bne @guard_done
+    lda #0
+    sta o_timer,x
+    lda o_dir,x
+    eor #1
+    sta o_dir,x
+@guard_done:
+    rts
+@walk:
+    lda #0
+    sta o_timer,x
+    lda o_state,x           ; con escudo avanza más despacio
+    beq @no_shield
+    lda #$60
+    bne @sub
+@no_shield:
+    lda #$C0
+@sub:
+    clc
+    adc o_xsub,x
+    sta o_xsub,x
+    bcc @guard_done         ; aún no le toca dar el paso
+    lda o_dir,x
+    bne @probe_left
+    lda #20
+    bne @probe
+@probe_left:
+    lda #3
+@probe:
+    clc
+    adc o_x,x
+    sta cx
+    lda o_xh,x
+    adc #0
+    sta cx+1
+    lda o_y,x
+    clc
+    adc #24                 ; altura del pecho: tiene que estar despejada
+    sta cy
+    lda #0
+    sta cy+1
+    jsr coll_at
+    ldx obj_i
+    cmp #COL_AIR
+    bne @guard_done
+    lda o_y,x
+    clc
+    adc #32                 ; tiene suelo delante: no se tira a los fosos
+    sta cy
+    lda #0
+    sta cy+1
+    jsr coll_at
+    ldx obj_i
+    cmp #COL_AIR
+    beq @guard_done
+    cmp #COL_SOLID
+    beq @step
+    cmp #COL_PLATFORM
+    bne @guard_done
+@step:
+    lda o_dir,x
+    bne @left
+    inc o_x,x
+    bne @guard_done
+    inc o_xh,x
+    rts
+@left:
+    lda o_x,x
+    bne @dec
+    dec o_xh,x
+@dec:
+    dec o_x,x
+    rts
+
 upd_item:
     ldx obj_i
     lda o_spawn,x
     cmp #$FF              ; el botín desaparece a los 4 segundos
     bne upd_beacon
     dec o_timer,x
-    bne upd_beacon
+    beq @gone
+    lda o_x,x
+    clc
+    adc #4                ; mira debajo del botín: si no hay nada, cae
+    sta cx
+    lda o_xh,x
+    adc #0
+    sta cx+1
+    lda o_y,x
+    clc
+    adc #16
+    sta cy
+    lda #0
+    sta cy+1
+    jsr coll_at
+    ldx obj_i
+    cmp #COL_AIR
+    bne @floor
+    lda o_y,x
+    clc
+    adc #2
+    sta o_y,x
+    cmp #200              ; se fue del suelo del mundo
+    bcc upd_beacon
+@gone:
     lda #0
     sta o_type,x
+    rts
+@floor:
+    lda o_y,x
+    and #$F0              ; apoyado en su celda de 16
+    sta o_y,x
 upd_beacon:
     rts
 
@@ -582,6 +889,21 @@ obj_damage:
     sta cy
     lda #0
     sta cy+1
+    lda o_type,y          ; el guardián mide 30 de alto: centra la explosión
+    cmp #OBJ_GUARD
+    bne @center_done
+    lda cx
+    clc
+    adc #4
+    sta cx
+    lda cx+1
+    adc #0
+    sta cx+1
+    lda cy
+    clc
+    adc #8
+    sta cy
+@center_done:
     ldx o_spawn,y
     bmi @free
     lda #2

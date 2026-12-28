@@ -46,12 +46,13 @@ ST_VICTORY  = 5
 OBJ_WALKER  = 1
 OBJ_DRONE   = 2
 OBJ_TURRET  = 3
-OBJ_CRYSTAL = 4       ; del 4 en adelante son objetos recogibles
-OBJ_HEALTH  = 5
-OBJ_SURGE   = 6
-OBJ_ONEUP   = 7
-OBJ_BEACON  = 8
-MAX_OBJ     = 8
+OBJ_GUARD   = 4       ; con escudo: solo lo rompe el disparo cargado
+OBJ_CRYSTAL = 5       ; del 5 en adelante son objetos recogibles
+OBJ_HEALTH  = 6
+OBJ_SURGE   = 7
+OBJ_ONEUP   = 8
+OBJ_BEACON  = 9
+MAX_OBJ     = 10
 
 COL_AIR      = 0
 COL_SOLID    = 1
@@ -254,6 +255,7 @@ o_timer: .res MAX_OBJ
 o_flash: .res MAX_OBJ
 o_spawn: .res MAX_OBJ
 o_base:  .res MAX_OBJ
+o_state: .res MAX_OBJ    ; dron: 0 patrulla, 1 avisa, 2 baja, 3 sube; guardián: 1 con escudo
 s_type:  .res 4          ; disparos de Aria: 0-2 normales, 3 cargado
 s_x:     .res 4
 s_xh:    .res 4

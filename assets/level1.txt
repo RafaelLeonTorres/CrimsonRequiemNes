@@ -1,6 +1,6 @@
 ; LEVEL 01: THE AUTOMATON FOREST. Tramos de 16x13 metatiles que se unen de izquierda a derecha.
 ; Los caracteres de terreno son los de tiles.txt. Objetos:
-;   P inicio  W andante  D dron  T torreta  C cristal  H cápsula  U surge  L vida  K checkpoint
+;   P inicio  W andante  D dron  T torreta  E guardián  C cristal  H cápsula  U surge  L vida  K checkpoint
 ; Salto máximo: 3 metatiles de alto. Fosos cómodos: hasta 3 de ancho.
 
 ; 0 - inicio
@@ -117,7 +117,7 @@ chunk
 .....i..........
 ..T..I......T...
 .MMM.I...o.MMM.x
-.MMM.I..W......W
+.MMM.I..W......E
 MMMMMMMMMMMMMMMM
 MMMMMMMMMMMMMMMM
 end
@@ -151,7 +151,7 @@ chunk
 ................
 ...===.......D..
 AAAAAAAAAAAAAAAA
-aKaaaaWaaaaaaaTa
+aKaaaaaaEaaaaaTa
 GGGGGGGGGGGGGGGG
 gggggggggggggggg
 end

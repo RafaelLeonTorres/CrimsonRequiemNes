@@ -14,10 +14,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 from emu import Emu  # noqa: E402
 
 TITLE, INTRO, PLAY, PAUSE, GAMEOVER, VICTORY = range(6)
-WALKER, DRONE, TURRET, CRYSTAL = 1, 2, 3, 4
+WALKER, DRONE, TURRET, GUARD, CRYSTAL = 1, 2, 3, 4, 5
 B_INTRO = 1
 B_SHOOT, B_SHOCK, B_WARN, B_CHARGE, B_DYING = 3, 4, 5, 6, 7
-MAX_OBJ, EBULLETS = 8, 5
+MAX_OBJ, EBULLETS = 10, 5
 
 
 class Game:
@@ -50,7 +50,7 @@ class Game:
         return [i for i in range(MAX_OBJ) if self.e.ram[base + i] in kinds]
 
     def clear_enemies(self):
-        for i in self.objects(WALKER, DRONE, TURRET):
+        for i in self.objects(WALKER, DRONE, TURRET, GUARD):
             self.e[self.e.symbols["o_type"] + i] = 0
         for i in range(EBULLETS):
             self.e[self.e.symbols["e_type"] + i] = 0
@@ -351,6 +351,134 @@ def stand_at(g, states, x):
     e["invuln"] = 0
 
 
+def put_enemy(g, kind, x, y, hp=2, direction=1, **extra):
+    """Coloca un objeto en el hueco 0 y devuelve una función que lee sus campos por nombre."""
+    e = g.e
+    fields = dict(o_type=kind, o_x=x & 255, o_xh=x >> 8, o_xsub=0, o_y=y, o_base=y, o_hp=hp, o_dir=direction,
+                  o_timer=0, o_flash=0, o_spawn=0xFF, o_state=0)
+    fields.update(extra)
+    for name, value in fields.items():
+        e[e.symbols[name]] = value
+    return lambda name: e.ram[e.symbols[name]]
+
+
+def test_drone_dive(g, states):
+    e = g.e
+    stand_at(g, states, 170)
+    read = put_enemy(g, DRONE, 185, 100)
+    n = 0
+    for _ in range(60):
+        g.run(1)
+        if read("o_state") == 1:
+            n += 1
+        elif n:
+            break
+    check(18 <= n <= 21, f"el aviso del dron dura {n} cuadros (entre 18 y 21)")
+    hit = False
+    for _ in range(60):
+        g.run(1)
+        if e["hp"] < 16:
+            hit = True
+            break
+    check(hit, "el dron en picado no hace daño")
+    dived = False
+    for _ in range(200):
+        e["invuln"] = 60
+        g.run(1)
+        if read("o_state") == 0 and 86 <= read("o_y") <= 114:
+            dived = True
+            break
+    check(dived, "el dron no vuelve a patrullar por arriba")
+    return f"aviso de {n} cuadros"
+
+
+def test_turret_warning(g, states):
+    e = g.e
+    stand_at(g, states, 170)
+    read = put_enemy(g, TURRET, 250, 160, hp=4)
+    n, fired = 0, False
+    for _ in range(60):
+        e["invuln"] = 60
+        g.run(1)
+        if read("o_xsub") > 0:
+            n += 1
+        if any(e.ram[e.symbols["e_type"] + i] for i in range(EBULLETS)):
+            fired = True
+            break
+    check(fired, "la torreta no dispara")
+    check(18 <= n <= 21, f"el aviso de la torreta dura {n} cuadros (entre 18 y 21)")
+
+
+def test_walker_direction(g, states):
+    e = g.e
+    e.load(states["start"])
+    walkers = g.objects(WALKER)
+    check(walkers and e.ram[e.symbols["o_dir"] + walkers[0]] == 1, "el andante inicial no mira a Aria")
+    stand_at(g, states, 760)
+    for i in range(e.symbols["SPAWN_COUNT"]):
+        e[e.symbols["spawn_state"] + i] = 0
+    while not g.objects(WALKER) and e["px", 2] > 420:
+        e["px", 2] -= 4
+        e["py", 2], e["pvx", 2], e["pvy", 2] = 60, 0, 0
+        e["invuln"] = 60
+        g.run(1)
+    walkers = g.objects(WALKER)
+    check(walkers, "no aparece ningún andante al acercarse")
+    check(e.ram[e.symbols["o_dir"] + walkers[0]] == 0, "el andante no camina hacia Aria")
+
+
+def test_guard_shield(g, states):
+    e = g.e
+
+    def guard_read(direction):
+        return put_enemy(g, GUARD, 250, 144, hp=3, direction=direction, o_state=1)
+
+    stand_at(g, states, 170)
+    read = guard_read(1)
+    g.run(2, "B")
+    for _ in range(30):
+        e["invuln"] = 60
+        g.run(1)
+    check(read("o_hp") == 3 and read("o_state") == 1, "el disparo normal atraviesa el escudo del guardián")
+    check(not any(e.ram[e.symbols["s_type"] + i] for i in range(4)), "quedan disparos vivos tras el escudo")
+
+    stand_at(g, states, 170)
+    read = guard_read(1)
+    g.run(75, "B")
+    for _ in range(30):
+        e["invuln"] = 60
+        g.run(1)
+    check(read("o_state") == 0 and read("o_hp") == 3, "el cargado no rompe el escudo sin quitar vida")
+
+    g.run(2, "B")
+    for _ in range(30):
+        e["invuln"] = 60
+        g.run(1)
+    check(read("o_hp") == 2, "sin escudo el disparo normal no daña")
+
+    stand_at(g, states, 170)
+    read = guard_read(0)
+    g.run(2, "B")
+    for _ in range(22):
+        e["invuln"] = 60
+        g.run(1)
+    check(read("o_hp") == 2 and read("o_state") == 1, "por la espalda no hace daño o rompe el escudo")
+
+
+def test_loot_falls(g, states):
+    e = g.e
+    stand_at(g, states, 170)
+    read = put_enemy(g, CRYSTAL, 230, 60, hp=0, o_timer=240)
+    for _ in range(90):
+        e["invuln"] = 60
+        g.run(1)
+    check(read("o_y") == 160, f"el cristal no apoya en el suelo: y={read('o_y')}")
+    for _ in range(160):
+        e["invuln"] = 60
+        g.run(1)
+    check(read("o_type") == 0, "el cristal no desaparece a los 4 segundos")
+
+
 def test_crouch(g, states):
     e = g.e
     stand_at(g, states, 170)
@@ -581,7 +709,8 @@ def main():
     g = Game(args.core, args.build, args.shots)
     states, failed = {}, 0
     for test in (test_title, test_start, test_movement, test_jump, test_shots, test_combat, test_items,
-                 test_pause, test_crouch, test_slide, test_slide_tunnel,
+                 test_drone_dive, test_turret_warning, test_walker_direction, test_guard_shield,
+                 test_loot_falls, test_pause, test_crouch, test_slide, test_slide_tunnel,
                  test_death_and_gameover, test_level_completable, test_boss,
                  test_double_ko, test_boss_left_edge, test_dying_boss_falls, test_surge_charge,
                  test_charge_sound, test_knockback, test_beacon_jump, test_bass):

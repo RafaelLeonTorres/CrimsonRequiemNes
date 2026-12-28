@@ -33,12 +33,14 @@ ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 3 (CNROM) 
 - **Balizas**: son los 3 puntos de control. Basta con pasar por ellas; al morir reapareces en la última.
 - **Peligros**: púas y fosos.
 - Los enemigos destruidos vuelven cuando te alejas y regresas. Lo que recoges no vuelve.
+- Lo que sueltan los enemigos cae al suelo, parpadea en el último segundo y desaparece a los 4 segundos.
 
 | Enemigo | Aguante | Qué hace |
 |---|---|---|
-| Andante mecánico | 2 | Camina hacia ti |
-| Dron | 2 | Vuela en onda |
-| Torreta | 4 | Fija; solo dispara cuando ya se la ve en pantalla |
+| Andante mecánico | 2 | Aparece mirando hacia Aria y camina hacia ella |
+| Dron | 2 | Vuela en onda. Si tiene a Aria debajo, se pone rojo un instante y baja en picado; al subir es lento y es buen momento para darle |
+| Torreta | 4 | Fija; solo dispara cuando ya se la ve en pantalla. Parpadea un instante (20 cuadros) antes de cada disparo |
+| Guardián | 3 | Su escudo para los disparos normales de frente. Se rompe con el disparo cargado, o se le da por la espalda: tarda medio segundo en girarse |
 | The Crimson Sentinel | 24 | Disparo directo, onda de choque por el suelo y embestida |
 
 El rayo normal quita 1, con Surge 2 y el cargado 4.
@@ -94,7 +96,7 @@ tests/              pruebas del ensamblador y de la partida
 python tests/playtest.py fceumm
 ```
 
-Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo del nivel, el jefe y varios casos límite. Necesita Pillow solo para `--shots`.
+Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo del nivel, el jefe, el picado del dron, el aviso de la torreta, el escudo del guardián, la caída del botín y varios casos límite. Necesita Pillow solo para `--shots`.
 
 `tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia.
 

@@ -10,11 +10,19 @@ COMMON = ["aria_idle0", "aria_idle1", "aria_walk0", "aria_walk1", "aria_walk2", 
           "shot", "charged0", "charged1", "orb", "wave0", "wave1", "spark0", "spark1", "boom0", "boom1",
           "crystal0", "crystal1", "health", "surge", "oneup"]
 LEVEL_ONLY = ["walker0", "walker1", "drone0", "drone1", "turret0", "turret1", "beacon_off", "beacon_on"]
+# metasprites armados con varios dibujos: nombre -> (ancho, [(dibujo, dx)])
+COMPOSED = {
+    "guard0": (24, [("guard_shield", 0), ("guard_body0", 8)]),
+    "guard1": (24, [("guard_shield", 0), ("guard_body1", 8)]),
+    "guard_bare0": (24, [("guard_body0", 8)]),
+    "guard_bare1": (24, [("guard_body1", 8)]),
+}
 BOSS_ONLY = ["boss_idle", "boss_shoot", "boss_slam", "boss_charge"]
 HUD_TILES = ["hud_black", "hud_line", "hud_hp_full", "hud_hp_half", "hud_hp_empty",
              "hud_boss_full", "hud_boss_half", "hud_surge", "hud_head", "hud_crystal"]
 # carácter del nivel -> (OBJ_*, parámetro: vida del enemigo)
-OBJECTS = {"W": (1, 2), "D": (2, 2), "T": (3, 4), "C": (4, 0), "H": (5, 0), "U": (6, 0), "L": (7, 0), "K": (8, 0)}
+OBJECTS = {"W": (1, 2), "D": (2, 2), "T": (3, 4), "E": (4, 3), "C": (5, 0), "H": (6, 0), "U": (7, 0),
+           "L": (8, 0), "K": (9, 0)}
 ROWS, PLAYER_H = 13, 28
 
 
@@ -194,7 +202,7 @@ def read_level(path, metatiles):
                 fail(f"nivel: carácter desconocido '{ch}' en columna {c}, fila {r}")
     starts, spawns = [], []
     for c, r, ch in objects:
-        if ch in "PKWT":
+        if ch in "PKWTE":
             below = metatiles[grid[r + 1][c]].args[1]
             if below not in ("solid", "platform"):
                 fail(f"nivel: '{ch}' en columna {c}, fila {r} no tiene suelo debajo")
@@ -244,7 +252,8 @@ def generate(root, out):
 
     # --- sprites
     sprites = {b.name: b for b in spr_blocks if b.kind == "sprite"}
-    missing = [n for n in COMMON + LEVEL_ONLY + BOSS_ONLY if n not in sprites]
+    pieces = [piece for _, parts in COMPOSED.values() for piece, _ in parts]
+    missing = [n for n in COMMON + LEVEL_ONLY + BOSS_ONLY + pieces if n not in sprites]
     if missing:
         fail("faltan sprites: " + ", ".join(missing))
     common = SpriteTable()
@@ -253,21 +262,23 @@ def generate(root, out):
     metasprites = {}
 
     def cut(table, name):
-        b = sprites[name]
-        data = [b.width]
-        pal = int(b.args[0][-1])
-        for y in range(0, b.height, 16):
-            for x in range(0, b.width, 8):
-                cell = crop(b.rows, x, y, 8, 16)
-                if any(any(row) for row in cell):
-                    tile, flip = table.add(cell)
-                    data += [x, y, tile, pal | flip]
+        width, parts = COMPOSED.get(name) or (sprites[name].width, [(name, 0)])
+        data = [width]
+        for piece, dx in parts:
+            b = sprites[piece]
+            pal = int(b.args[0][-1])
+            for y in range(0, b.height, 16):
+                for x in range(0, b.width, 8):
+                    cell = crop(b.rows, x, y, 8, 16)
+                    if any(any(row) for row in cell):
+                        tile, flip = table.add(cell)
+                        data += [dx + x, y, tile, pal | flip]
         metasprites[name] = data + [0x80]
 
     for name in COMMON:
         cut(common, name)
     level_spr, boss_spr = SpriteTable(common), SpriteTable(common)
-    for name in LEVEL_ONLY:
+    for name in LEVEL_ONLY + list(COMPOSED):
         cut(level_spr, name)
     for name in BOSS_ONLY:
         cut(boss_spr, name)

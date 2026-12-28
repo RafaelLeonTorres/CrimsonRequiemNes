@@ -172,6 +172,8 @@ SFX = {
     "SLAM": (1, 7, noise([(14 - (i % 2), max(1, 15 - i // 2)) for i in range(24)])),
     "START": (0, 9, pulse(2, notes("B5 E6 B6 B6", 5, 10))),
     "PAUSE": (0, 9, pulse(2, notes("E6 C6 E6 C6", 4, 8))),
+    "CLINK": (0, 5, pulse(1, [(2900, 9), (2200, 8), (2900, 6), (2200, 5), (2900, 3), (2200, 2)])),
+    "ALERT": (0, 3, pulse(1, notes("E6 A5 E6", 3, 7))),
 }
 
 

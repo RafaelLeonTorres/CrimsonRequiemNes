@@ -203,6 +203,16 @@ shot_hits:
     jsr boxes_overlap
     bcc @skip
     ldx shot_i
+    lda o_type,y
+    cmp #OBJ_GUARD
+    bne @hit
+    lda o_state,y             ; el escudo solo vale mientras está puesto
+    beq @hit
+    lda s_dir,x
+    cmp o_dir,y               ; solo frena al disparo que llega de frente
+    beq @hit
+    jmp @shield
+@hit:
     lda s_type,x
     tax
     lda shot_dmg-1,x
@@ -237,6 +247,40 @@ shot_hits:
     lda #0
     sta s_type,x
 @done:
+    rts
+@shield:
+    lda s_type,x
+    cmp #SHOT_CHARGE
+    beq @break
+    lda #SFX_CLINK
+    jsr play_sfx              ; clink: el disparo se gasta, el guardián no pierde vida
+    jsr shot_poof
+    lda #0
+    sta s_type,x
+    rts
+@break:
+    lda #0
+    sta o_state,y             ; el cargado rompe el escudo
+    lda #8
+    sta o_flash,y
+    lda o_x,y
+    sta cx
+    lda o_xh,y
+    sta cx+1
+    lda o_y,y
+    clc
+    adc #8
+    sta cy
+    lda #0
+    sta cy+1
+    lda #FX_BOOM
+    jsr fx_spawn              ; fx_spawn cambia X
+    lda #SFX_EXPLODE
+    jsr play_sfx
+    ldx shot_i
+    jsr shot_poof
+    lda #0
+    sta s_type,x
     rts
 
 ; X = disparo (se conserva)
