@@ -181,14 +181,14 @@ hud_update:
     adc #CHAR_0+HUD_FONT_OFS
     jmp vram_put
 
-; 22 tiles en la fila 2, columna 2
+; 25 tiles en la fila 2, columna 2
 hud_status:
     lda hud_dirty
     and #~HUD_D_STATUS
     sta hud_dirty
     lda #$20
     ldx #$42
-    ldy #22
+    ldy #25
     jsr vram_open
     lda state
     cmp #ST_PAUSE
@@ -201,7 +201,7 @@ hud_status:
     lda surge_timer
     ora surge_timer+1
     bne @surge
-    ldx #22
+    ldx #25
     jmp blanks
 @pause:
     ldx #8
@@ -214,7 +214,7 @@ hud_status:
     inx
     cpx #5
     bne @p
-    ldx #9
+    ldx #12
     jmp blanks
 @boss:
     ldx #0
@@ -227,14 +227,14 @@ hud_status:
     bne @s
     lda boss_hp
     sta tmp
-    ldx #12               ; 2 puntos por celda
+    ldx #16               ; 3 puntos por celda
 @b:
     lda tmp
     beq @b_empty
-    cmp #2
+    cmp #3
     bcc @b_half
     sec
-    sbc #2
+    sbc #3
     sta tmp
     lda #HUD_BOSS_FULL
     bne @b_put
@@ -249,8 +249,7 @@ hud_status:
     jsr vram_put
     dex
     bne @b
-    ldx #1
-    jmp blanks
+    rts                   ; 9 letras + 16 celdas = 25 justos
 @surge:
     ldx #0
 @u:
@@ -285,7 +284,7 @@ hud_status:
     jsr vram_put
     dex
     bne @c
-    ldx #8
+    ldx #11
 ; X = número de tiles negros
 blanks:
     lda #HUD_BLACK

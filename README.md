@@ -43,11 +43,11 @@ El rayo normal quita 1, con Surge 2 y el cargado 4.
 | Dron | 2 | Vuela en onda. Si tiene a Aria debajo, se pone rojo un instante y baja en picado; al subir es lento y es buen momento para darle |
 | Torreta | 4 | Fija; solo dispara cuando ya se la ve en pantalla. Parpadea un instante (20 cuadros) antes de cada disparo |
 | Guardián | 3 | Su escudo para los disparos normales de frente. Se rompe con el disparo cargado, o se le da por la espalda: tarda medio segundo en girarse |
-| The Crimson Sentinel | 24 | Disparo directo, onda de choque por el suelo y embestida |
+| The Crimson Sentinel | 48 | Disparo a tres alturas, onda de choque por el suelo y embestida. A media vida se enfurece: el cielo se vuelve rojo, ataca con menos pausa y salta hacia Aria |
 
 Si Aria y el jefe caen a la vez, cuenta como victoria.
 
-**Consejos para el jefe**: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca. Tras cada golpe el jefe es invulnerable un instante (16 cuadros), así que rinde más el disparo cargado que pulsar rápido.
+**Consejos para el jefe**: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca. El disparo a media altura se esquiva agachándose y el salto se esquiva derrapando por debajo. Tras cada golpe el jefe es invulnerable un instante (16 cuadros), así que rinde más el disparo cargado que pulsar rápido.
 
 ## El nivel
 

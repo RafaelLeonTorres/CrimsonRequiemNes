@@ -300,14 +300,16 @@ draw_player:
 
 draw_boss:
     lda boss_state
-    beq @done
+    beq @hidden
     cmp #B_DEAD
-    beq @done
+    beq @hidden
     cmp #B_DYING
     bne @visible
     lda boss_timer
     and #2
-    bne @done
+    beq @visible
+@hidden:
+    rts
 @visible:
     lda boss_x
     sta cx
@@ -340,16 +342,36 @@ draw_boss:
     ldx #2
 @warn:
     cmp #B_WARN
-    bne @charge
+    bne @leap
     ldx #3
-    lda frame             ; tiembla antes de embestir
-    and #2
-    beq @charge
-    inc spr_x
+    bne @shake
+@leap:
+    cmp #B_LEAP
+    bne @rage
+    ldx #2
+    lda boss_timer
+    cmp #24
+    bcc @frame
+    bne @shake
+    inx                   ; en el aire
+    bne @frame
+@rage:
+    cmp #B_RAGE
     bne @charge
+    ldx #2
+    lda frame
+    and #8
+    beq @shake
+    dex
+@shake:
+    lda frame             ; tiembla cuando avisa
+    and #2
+    beq @frame
+    inc spr_x
+    bne @frame
     inc spr_x+1
+    jmp @frame
 @charge:
-    lda boss_state
     cmp #B_CHARGE
     bne @frame
     ldx #3
@@ -361,9 +383,7 @@ draw_boss:
     sta ptr
     lda boss_frames+1,x
     sta ptr+1
-    jsr draw_metasprite
-@done:
-    rts
+    jmp draw_metasprite
 
 boss_frames:
     .word ms_boss_idle, ms_boss_shoot, ms_boss_slam, ms_boss_charge

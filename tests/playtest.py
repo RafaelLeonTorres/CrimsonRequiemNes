@@ -15,8 +15,8 @@ from emu import Emu  # noqa: E402
 
 TITLE, INTRO, PLAY, PAUSE, GAMEOVER, VICTORY = range(6)
 WALKER, DRONE, TURRET, GUARD, CRYSTAL = 1, 2, 3, 4, 5
-B_INTRO = 1
-B_SHOOT, B_SHOCK, B_WARN, B_CHARGE, B_DYING = 3, 4, 5, 6, 7
+B_INTRO, B_IDLE = 1, 2
+B_SHOOT, B_SHOCK, B_WARN, B_CHARGE, B_LEAP, B_RAGE, B_DYING = 3, 4, 5, 6, 7, 8, 9
 MAX_OBJ, EBULLETS = 10, 5
 
 
@@ -312,11 +312,11 @@ def test_boss(g, states):
     seen = fight(g, cheat=False)
     note = f"el bot gana sin trampas con {g.e['hp']}/16 de vida"
     if g.e["state"] != VICTORY:
-        note = f"el bot sin trampas NO gana (jefe {g.e['boss_hp']}/24); con invulnerabilidad sí"
+        note = f"el bot sin trampas NO gana (jefe {g.e['boss_hp']}/48); con invulnerabilidad sí"
         g.e.load(states["arena"])
         seen = fight(g, cheat=True)
     check(g.e["state"] == VICTORY, f"no hay victoria (estado {g.e['state']}, jefe {g.e['boss_hp']})")
-    check({B_SHOOT, B_SHOCK, B_CHARGE, B_DYING} <= seen, f"ataques vistos: {sorted(seen)}")
+    check({B_SHOOT, B_SHOCK, B_CHARGE, B_LEAP, B_RAGE, B_DYING} <= seen, f"ataques vistos: {sorted(seen)}")
     g.run(300)
     g.shot("13_victory")
     g.e.press("START", 90)
@@ -663,6 +663,90 @@ def test_boss_left_edge(g, states):
     check(hits, "la embestida no alcanza el borde izquierdo: rincón seguro")
 
 
+def test_boss_rage(g, states):
+    e = arena(g, states)
+    e["boss_hp"] = 25
+    put_shot(e, 0, 1, e["boss_x", 2] + 6, e["boss_y", 2] + 16)
+    g.run(3)
+    check(e["boss_state"] == B_RAGE and e["boss_rage"] == 1 and e["boss_hp"] == 24,
+          f"a media vida no se enfurece: estado {e['boss_state']}, furia {e['boss_rage']}, vida {e['boss_hp']}")
+    e["boss_flash"] = 0       # sin la gracia del golpe anterior: solo protege la furia
+    put_shot(e, 0, 1, e["boss_x", 2] + 6, e["boss_y", 2] + 16)
+    g.run(3)
+    check(e["boss_hp"] == 24, "la furia no protege del daño")
+    g.run(70)
+    check(e["boss_state"] != B_RAGE and e.ram[e.symbols["pal_buf"]] == 6,
+          f"no sale de la furia con el cielo rojo: estado {e['boss_state']}, paleta {e.ram[e.symbols['pal_buf']]}")
+    leaps = False
+    for _ in range(60):
+        e["hp"] = 16
+        g.run(1)
+        if e["boss_state"] == B_LEAP:
+            leaps = True
+            break
+    check(leaps, "el primer ataque de la furia no es el salto")
+
+
+def leap(g, states, distance):
+    """Prepara el salto con Aria en el suelo a distance px a la izquierda del jefe."""
+    e = arena(g, states)
+    e["boss_rage"], e["boss_attack"] = 1, 0
+    e["boss_state"], e["boss_timer"] = B_IDLE, 1
+    e["boss_x", 2] = 2990
+    e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2] = 2990 - distance, 148, 0, 0
+    e["facing"], e["invuln"], e["hp"] = 0, 0, 16
+    for _ in range(60):
+        if e["boss_state"] == B_LEAP and e["boss_timer"] == 24:
+            break
+        e["hp"], e["invuln"] = 16, 0
+        g.run(1)
+    return e
+
+
+def test_boss_leap(g, states):
+    e = leap(g, states, 100)
+    hit = False
+    for _ in range(70):
+        g.run(1)
+        if e["hp"] < 16:
+            hit = True
+            break
+    check(hit, "el salto no golpea a Aria quieta")
+
+    e = leap(g, states, 100)
+    n = 0
+    while e["boss_y", 2] >= 100 and n < 30:
+        e["hp"] = 16
+        g.run(1)
+        n += 1
+    check(e["boss_y", 2] < 100, "el jefe no llega a ponerse por encima de Aria")
+    g.run(2, "DOWN")
+    g.run(1, "DOWN", "A")
+    for _ in range(40):
+        g.run(1)
+    check(e["hp"] == 16 and e["px", 2] > e["boss_x", 2],
+          f"derrapando no pasa por debajo del salto: hp={e['hp']}, px={e['px', 2]}, jefe {e['boss_x', 2]}")
+
+
+def test_boss_volley(g, states):
+    results = {}
+    for held in ((), ("DOWN",)):
+        e = arena(g, states)
+        for i in range(EBULLETS):
+            e[e.symbols["e_type"] + i] = 0
+        e["px", 2], e["py", 2] = 2850, 148
+        e["hp"], e["invuln"] = 16, 0
+        e["boss_state"], e["boss_timer"] = B_IDLE, 250
+        g.run(10, *held)
+        for name, value in (("e_type", 1), ("e_x", 2900 & 255), ("e_xh", 2900 >> 8), ("e_y", 150),
+                            ("e_vxl", 0), ("e_vxh", 254)):
+            e[e.symbols[name]] = value
+        g.run(40, *held)
+        results[held] = e["hp"]
+    check(results[()] < 16 and results[("DOWN",)] == 16,
+          f"bala a media altura: de pie {results[()]}, agachada {results[('DOWN',)]}")
+
+
 def test_dying_boss_falls(g, states):
     e = arena(g, states)
     for _ in range(1500):
@@ -674,6 +758,13 @@ def test_dying_boss_falls(g, states):
     put_shot(e, 0, 1, e["boss_x", 2] + 6, e["boss_y", 2] + 16)
     g.run(90)
     check(e["boss_state"] == B_DYING and e["boss_y", 2] == 128, f"el jefe explota flotando en y={e['boss_y', 2]}")
+    rom = (g.build / "crimson_requiem.nes").read_bytes()
+    tile = rom[16 + e.symbols["ms_boss_idle"] - 0x8000 + 3]
+    seen = 0
+    for _ in range(8):
+        g.run(1)
+        seen += any(e.ram[i] < 239 and e.ram[i + 1] == tile for i in range(0x200, 0x300, 4))
+    check(0 < seen < 8, f"vencido debe parpadear: se ve en {seen} de 8 cuadros")
 
 
 def test_surge_charge(g, states):
@@ -759,7 +850,8 @@ def main():
                  test_loot_falls, test_pause, test_crouch, test_slide, test_slide_tunnel,
                  test_slide_gate, test_spikes, test_capsule_returns,
                  test_death_and_gameover, test_level_completable, test_boss,
-                 test_double_ko, test_boss_left_edge, test_dying_boss_falls, test_surge_charge,
+                 test_double_ko, test_boss_left_edge, test_boss_rage, test_boss_leap, test_boss_volley,
+                 test_dying_boss_falls, test_surge_charge,
                  test_charge_sound, test_knockback, test_beacon_jump, test_bass):
         try:
             note = test(g, states)

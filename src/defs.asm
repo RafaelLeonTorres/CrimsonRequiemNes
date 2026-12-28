@@ -86,15 +86,17 @@ CHARGE_SOUND = 18
 CHARGE_FULL  = 60
 SURGE_TIME   = $0200
 
-BOSS_HP = 24
+BOSS_HP = 48
 B_INTRO  = 1
 B_IDLE   = 2
 B_SHOOT  = 3
 B_SHOCK  = 4
 B_WARN   = 5
 B_CHARGE = 6
-B_DYING  = 7
-B_DEAD   = 8
+B_LEAP   = 7          ; salto hacia Aria: se pasa por debajo derrapando
+B_RAGE   = 8          ; cambio de fase, a media vida; desde aquí no recibe daño
+B_DYING  = 9
+B_DEAD   = 10
 
 HUD_D_HP       = 1
 HUD_D_LIVES    = 2
@@ -227,6 +229,9 @@ snd_ptr:      .res 2
 snd_tmp:      .res 2
 duck:         .res 1     ; 1 = caja baja
 slide_timer:  .res 1     ; cuadros de derrape que quedan
+boss_rage:    .res 1     ; 1 = segunda fase
+boss_xsub:    .res 1
+boss_vx:      .res 2     ; velocidad del salto (8.8, con signo)
 .assert * <= $0100, "página cero llena"
 .ende
 

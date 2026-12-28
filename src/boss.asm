@@ -1,4 +1,4 @@
-; The Crimson Sentinel: 32x48, tres ataques (disparo, onda de choque y embestida).
+; The Crimson Sentinel: 32x48, cuatro ataques (disparo, onda de choque, embestida y salto); a media vida se enfurece.
 
 BOSS_FLOOR   = 176                ; y del suelo de la arena
 BOSS_STAND   = BOSS_FLOOR - 48
@@ -6,8 +6,13 @@ BOSS_MIN_X   = MAX_CAM + 4        ; la embestida llega hasta quien se pega al bo
 BOSS_MAX_X   = MAX_CAM + 240 - 32
 
 boss_pattern:
-    .byte B_SHOOT, B_SHOCK, B_WARN, B_SHOOT, B_WARN, B_SHOCK, B_SHOOT
-BOSS_PATTERN_LEN = 7
+    .byte B_SHOOT, B_SHOCK, B_WARN, B_SHOOT, B_WARN, B_SHOCK, B_SHOOT, B_SHOCK
+    .byte B_LEAP, B_SHOOT, B_LEAP, B_WARN, B_SHOCK, B_LEAP, B_SHOOT, B_WARN
+BOSS_PATTERN_LEN = 8
+; alturas sobre boss_y: 36 bajo (se salta), 8 alto (no saltes), 22 medio (agáchate)
+volley:
+    .byte 36, 8, 36
+    .byte 22, 36, 22
 
 boss_update:
     lda boss_state
@@ -41,10 +46,10 @@ boss_update:
     rts
 
 boss_table:
-    .word b_intro-1, b_idle-1, b_shoot-1, b_shock-1, b_warn-1, b_charge-1, b_dying-1, b_dead-1
+    .word b_intro-1, b_idle-1, b_shoot-1, b_shock-1, b_warn-1, b_charge-1, b_leap-1, b_rage-1, b_dying-1, b_dead-1
 
-boss_start:
-    lda #$0C              ; la arena se oscurece (el color de fondo de las 8 paletas)
+; A = color de fondo de las 8 paletas
+boss_sky:
     ldx #28
 @dark:
     sta pal_target,x
@@ -56,6 +61,12 @@ boss_start:
     bpl @dark
     lda #1
     sta pal_dirty
+    rts
+
+boss_start:
+    lda #$0C              ; la arena se oscurece
+    jsr boss_sky
+    lda #1
     sta arena_locked
     sta boss_dir
     lda #<(BOSS_MAX_X-16)
@@ -72,6 +83,10 @@ boss_start:
     sta boss_vy+1
     sta boss_attack
     sta boss_flash
+    sta boss_rage
+    sta boss_xsub
+    sta boss_vx
+    sta boss_vx+1
     ldx #MAX_OBJ-1        ; fuera los enemigos: el banco del jefe no tiene sus sprites
 @clear:
     lda o_type,x
@@ -165,9 +180,8 @@ boss_face:
 boss_idle_start:
     lda #B_IDLE
     sta boss_state
-    lda boss_hp
-    cmp #BOSS_HP/2
-    bcs @calm
+    lda boss_rage
+    beq @calm
     lda #24               ; furioso: menos pausa
     bne @set
 @calm:
@@ -197,15 +211,19 @@ b_idle:
     jsr boss_face
     dec boss_timer
     bne @done
-    ldx boss_attack
+    lda boss_rage         ; la segunda fila es la de la furia
+    asl a
+    asl a
+    asl a
+    ora boss_attack
+    tax
+    lda boss_attack
+    clc
+    adc #1
+    and #BOSS_PATTERN_LEN-1
+    sta boss_attack
     lda boss_pattern,x
     sta boss_state
-    inx
-    cpx #BOSS_PATTERN_LEN
-    bcc @keep
-    ldx #0
-@keep:
-    stx boss_attack
     cmp #B_SHOOT
     bne @shock
     lda #96
@@ -222,31 +240,43 @@ b_idle:
     sta boss_vy+1
     rts
 @warn:
+    cmp #B_LEAP           ; el salto avisa un poco más
+    beq @leapwarn
     lda #40
+    bne @setwarn
+@leapwarn:
+    lda #44
+@setwarn:
     sta boss_timer
 @done:
     rts
 
-; Tres disparos: bajo (se salta), alto (no saltes) y bajo.
+; Tres disparos, con las alturas de volley.
 b_shoot:
     dec boss_timer
     bne @fire
     jmp boss_idle_start
 @fire:
+    ldx #0
     lda boss_timer
     cmp #72
-    beq @low
+    beq @shot
+    inx
     cmp #48
-    beq @high
+    beq @shot
+    inx
     cmp #24
-    beq @low
+    beq @shot
     rts
-@low:
-    lda #36
-    bne @shot
-@high:
-    lda #8
 @shot:
+    lda boss_attack       ; las dos series se alternan
+    lsr a
+    bcc @first
+    inx
+    inx
+    inx
+@first:
+    lda volley,x
     clc
     adc boss_y
     sta cy
@@ -296,22 +326,13 @@ b_shock:
     jsr play_sfx
     lda #BOSS_FLOOR-16
     sta cy
-    lda #0                ; onda izquierda
+    lda #0                ; solo la onda que va hacia Aria
     sta tmp
     sta tmp+2
     sta tmp+3
-    lda #<(-2)
-    sta tmp+1
-    lda boss_x
-    sec
-    sbc #8
-    sta cx
-    lda boss_x+1
-    sbc #0
-    sta cx+1
-    lda #EB_WAVE
-    jsr ebullet_spawn
-    lda #2                ; onda derecha
+    lda boss_dir
+    bne @left
+    lda #2                ; derecha
     sta tmp+1
     lda boss_x
     clc
@@ -320,6 +341,18 @@ b_shock:
     lda boss_x+1
     adc #0
     sta cx+1
+    jmp @wave
+@left:
+    lda #<(-2)            ; izquierda
+    sta tmp+1
+    lda boss_x
+    sec
+    sbc #8
+    sta cx
+    lda boss_x+1
+    sbc #0
+    sta cx+1
+@wave:
     lda #EB_WAVE
     jsr ebullet_spawn
     lda #36
@@ -384,6 +417,147 @@ b_charge:
 @done:
     rts
 
+; 44..24 avisa agachado, 24 en el aire, 23..0 descansa.
+b_leap:
+    lda boss_timer
+    cmp #24
+    beq @air
+    dec boss_timer
+    bne @landed
+    jmp boss_idle_start
+@landed:
+    lda boss_timer
+    cmp #24
+    bne @done
+    jsr boss_face
+    lda #<(-$0500)
+    sta boss_vy
+    lda #>(-$0500)
+    sta boss_vy+1
+    lda #0
+    sta boss_xsub
+    lda px                ; tmp = centro de Aria - centro del jefe
+    sec
+    sbc boss_x
+    sta tmp
+    lda px+1
+    sbc boss_x+1
+    sta tmp+1
+    lda tmp
+    sec
+    sbc #11
+    sta tmp
+    bcs @sign
+    dec tmp+1
+@sign:
+    lda boss_dir
+    beq @range
+    lda #0
+    sec
+    sbc tmp
+    sta tmp
+    lda #0
+    sbc tmp+1
+    sta tmp+1
+@range:
+    lda tmp+1
+    bne @cap
+    lda tmp
+    cmp #128
+    bcc @speed
+@cap:
+    lda #128
+@speed:                   ; vx = distancia * 6 / 256: cae donde estaba Aria
+    sta tmp
+    lda #0
+    sta tmp+1
+    asl tmp
+    rol tmp+1
+    lda tmp
+    ldx tmp+1
+    asl a
+    rol tmp+1
+    clc
+    adc tmp
+    sta boss_vx
+    txa
+    adc tmp+1
+    sta boss_vx+1
+    lda boss_dir
+    beq @done
+    lda #0
+    sec
+    sbc boss_vx
+    sta boss_vx
+    lda #0
+    sbc boss_vx+1
+    sta boss_vx+1
+@done:
+    rts
+@air:
+    ldx #0
+    lda boss_vx+1
+    bpl @move
+    dex
+@move:
+    lda boss_xsub
+    clc
+    adc boss_vx
+    sta boss_xsub
+    lda boss_x
+    adc boss_vx+1
+    sta boss_x
+    txa
+    adc boss_x+1
+    sta boss_x+1
+    lda boss_x
+    cmp #<BOSS_MIN_X
+    lda boss_x+1
+    sbc #>BOSS_MIN_X
+    bcs @max
+    lda #<BOSS_MIN_X
+    sta boss_x
+    lda #>BOSS_MIN_X
+    sta boss_x+1
+@max:
+    lda boss_x
+    cmp #<BOSS_MAX_X
+    lda boss_x+1
+    sbc #>BOSS_MAX_X
+    bcc @fall
+    lda #<BOSS_MAX_X
+    sta boss_x
+    lda #>BOSS_MAX_X
+    sta boss_x+1
+@fall:
+    jsr boss_gravity
+    bcc @done
+    lda #12
+    sta shake
+    lda #23
+    sta boss_timer
+    lda #SFX_SLAM
+    jmp play_sfx
+
+b_rage:
+    jsr boss_gravity      ; puede empezar en el aire
+    lda #2
+    sta shake
+    dec boss_timer
+    beq @over
+    ldy #$0C
+    lda boss_timer
+    and #4
+    beq @sky
+    ldy #$06
+@sky:
+    tya
+    jmp boss_sky
+@over:
+    lda #$06              ; el cielo se queda rojo
+    jsr boss_sky
+    jmp boss_idle_start
+
 b_dying:
     jsr boss_gravity      ; si cae a mitad de salto, termina en el suelo
     dec boss_timer
@@ -446,7 +620,7 @@ boss_box:
     beq @no
     cmp #B_INTRO
     beq @no
-    cmp #B_DYING
+    cmp #B_RAGE
     bcs @no
     lda boss_x
     clc
@@ -518,16 +692,26 @@ boss_damage:
     beq @die
     bcc @die
     sta boss_hp
+    ldx boss_rage
+    bne @hit
+    cmp #BOSS_HP/2+1
+    bcs @hit
+    inc boss_rage         ; a media vida se enfurece
+    stx boss_attack
+    jsr clear_ebullets
+    lda #B_RAGE
+    sta boss_state
+    lda #60
+    sta boss_timer
+    lda #SFX_BLAST
+    jmp play_sfx
+@hit:
     lda #SFX_HIT
     jmp play_sfx
 @die:
     lda #0
     sta boss_hp
-    ldx #4
-@clear:
-    sta e_type,x          ; sin balas al caer
-    dex
-    bpl @clear
+    jsr clear_ebullets    ; sin balas al caer
     lda #B_DYING
     sta boss_state
     lda #180
@@ -536,4 +720,13 @@ boss_damage:
     lda #SFX_EXPLODE
     jmp play_sfx
 @done:
+    rts
+
+clear_ebullets:
+    lda #0
+    ldx #4
+@clear:
+    sta e_type,x
+    dex
+    bpl @clear
     rts
