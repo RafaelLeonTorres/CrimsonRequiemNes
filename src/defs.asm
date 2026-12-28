@@ -232,6 +232,13 @@ snd_tmp:      .res 2
 duck:         .res 1     ; 1 = caja baja
 slide_timer:  .res 1     ; cuadros de derrape que quedan
 boss_rage:    .res 1     ; 1 = segunda fase
+world:        .res 1     ; 0 bosque, 1 catedral
+map_lo:       .res 2     ; mapa del mundo: un puntero a col_pool por columna
+map_hi:       .res 2
+spawn_first:  .res 1     ; tramo de la lista de objetos que es de este mundo
+spawn_end:    .res 1
+col_ptr:      .res 2     ; columnas que se están preparando
+col_ptr2:     .res 2
 boss_xsub:    .res 1
 boss_vx:      .res 2     ; velocidad del salto (8.8, con signo)
 .assert * <= $0100, "página cero llena"

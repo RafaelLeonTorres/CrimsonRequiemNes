@@ -1,13 +1,17 @@
 ; Acceso al nivel, colisiones y subida de columnas a las nametables.
-; level_data: 13 filas de 256 bytes (id de metatile), alineado a página.
+; Cada mundo es un mapa de punteros a columnas de 13 metatiles.
 
 ; X = fila (0..12), Y = columna -> A = metatile. No toca X ni Y.
 mt_at:
-    txa
-    clc
-    adc #>level_data
+    lda (map_lo),y
+    sta lvl_ptr
+    lda (map_hi),y
     sta lvl_ptr+1
+    sty ov_t+1
+    txa
+    tay
     lda (lvl_ptr),y
+    ldy ov_t+1
     rts
 
 ; Clase de colisión del punto (cx, cy) en coordenadas del nivel. Cambia X e Y.
@@ -64,14 +68,17 @@ prepare_column:
     lsr a
     ora #$20
     sta col_addr_hi
-    ldx #0
-    stx pc_i
-@rows:
     ldy pc_col
-    jsr mt_at
-    tay
+    lda (map_lo),y
+    sta col_ptr
+    lda (map_hi),y
+    sta col_ptr+1
+    ldx #0                ; X = fila de tiles, pc_row = fila de metatiles
     stx pc_row
-    ldx pc_i
+@rows:
+    ldy pc_row
+    lda (col_ptr),y
+    tay
     lda mt_tl,y
     sta col_buf_l,x
     lda mt_tr,y
@@ -82,10 +89,8 @@ prepare_column:
     lda mt_br,y
     sta col_buf_r,x
     inx
-    stx pc_i
-    ldx pc_row
-    inx
-    cpx #13
+    inc pc_row
+    cpx #26
     bne @rows
     lda pc_col
     and #$0F
@@ -101,56 +106,59 @@ prepare_column:
     sta col_attr_hi
     lda pc_col
     and #$FE
-    sta pc_col            ; columna izquierda del bloque de 32 px
-    lda #0
-    sta pc_i              ; atributo 0..6
+    tay                   ; las dos columnas del bloque de 32 px
+    lda (map_lo),y
+    sta col_ptr
+    lda (map_hi),y
+    sta col_ptr+1
+    iny
+    lda (map_lo),y
+    sta col_ptr2
+    lda (map_hi),y
+    sta col_ptr2+1
+    ldx #0                ; atributo 0..6
 @attr:
-    lda pc_i
+    txa
     asl a
-    tax                   ; fila superior de metatiles
-    inx
-    ldy pc_col
+    sta pc_row            ; fila superior del bloque
+    lda #0
+    cpx #6                ; el último bloque solo tiene fila superior
+    beq @upper
+    ldy pc_row
     iny
-    jsr pal_at            ; inferior derecha
-    asl a
-    asl a
-    sta pc_row
-    dey
-    jsr pal_at            ; inferior izquierda
-    ora pc_row
-    asl a
-    asl a
-    sta pc_row
-    dex
-    iny
-    jsr pal_at            ; superior derecha
-    ora pc_row
-    asl a
-    asl a
-    sta pc_row
-    dey
-    jsr pal_at            ; superior izquierda
-    ora pc_row
-    ldx pc_i
-    sta col_attr,x
-    inc pc_i
-    lda pc_i
-    cmp #7
-    bne @attr
-    rts
-
-; X = fila, Y = columna -> A = paleta del metatile (0 fuera del nivel). Conserva X e Y.
-pal_at:
-    cpx #13
-    bcs @out
-    jsr mt_at
-    sty ov_t
+    lda (col_ptr2),y      ; inferior derecha
     tay
     lda mt_pal,y
-    ldy ov_t
-    rts
-@out:
-    lda #0
+    asl a
+    asl a
+    sta pc_i
+    ldy pc_row
+    iny
+    lda (col_ptr),y       ; inferior izquierda
+    tay
+    lda mt_pal,y
+    ora pc_i
+    asl a
+    asl a
+@upper:
+    sta pc_i
+    ldy pc_row
+    lda (col_ptr2),y      ; superior derecha
+    tay
+    lda mt_pal,y
+    ora pc_i
+    asl a
+    asl a
+    sta pc_i
+    ldy pc_row
+    lda (col_ptr),y       ; superior izquierda
+    tay
+    lda mt_pal,y
+    ora pc_i
+    sta col_attr,x
+    inx
+    cpx #7
+    bne @attr
     rts
 
 ; Dibuja las 32 columnas alrededor de la cámara (pantalla apagada).

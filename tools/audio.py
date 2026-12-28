@@ -41,6 +41,7 @@ AM, F, C, G = "A3 C4 E4 A4", "F3 A3 C4 F4", "C3 E3 G3 C4", "G3 B3 D4 G4"
 DM, E, EM, D = "D3 F3 A3 D4", "E3 G#3 B3 E4", "E4 G4 B4 E5", "D4 F#4 A4 D5"
 CH, BM, AMH = "C4 E4 G4 C5", "B3 D#4 F#4 B4", "A3 C4 E4 A4"
 GH, BB, AH = "G3 B3 D4 G4", "A#3 D4 F4 A#4", "A3 C#4 E4 A4"
+GM, FH = "G3 A#3 D4 G4", "A3 C4 F4 A4"
 
 DRUM_BAR = "k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2"
 
@@ -65,6 +66,20 @@ SONGS = {
         p2=("arp", arp([EM, EM, CH, D, EM, EM, CH, BM, GH, D, AMH, EM, GH, D, CH, BM])),
         tri=("bass", bass("E2 E2 C3 D3 E2 E2 C3 B2 G2 D3 A2 E2 G2 D3 C3 B2".split())),
         noise=("hat", " | ".join([DRUM_BAR] * 16)),
+    ),
+    "CATHEDRAL": dict(
+        tempo=7, loop=True,
+        p1=("lead", """D5:4 A4:2 D5:2 F5:4 E5:2 D5:2 | D5:2 F5:2 A#5:4 A5:2 G5:2 F5:4 |
+                       G5:4 A#5:2 A5:2 G5:2 F5:2 E5:2 D5:2 | E5:6 F5:2 E5:4 C#5:4 |
+                       D5:2 F5:2 A5:2 D6:2 C6:4 A5:4 | A5:2 G5:2 F5:2 G5:2 A5:4 C6:4 |
+                       G5:4 E5:2 G5:2 C6:4 A#5:2 G5:2 | A5:8 G5:4 E5:4 |
+                       F5:2 D5:2 A#4:2 D5:2 F5:4 A#5:4 | G5:2 E5:2 C5:2 E5:2 G5:4 C6:4 |
+                       A5:6 G5:2 F5:4 E5:4 | D5:4 F5:4 A5:8 |
+                       A#5:4 A5:2 G5:2 D6:4 A#5:4 | A5:4 F5:2 E5:2 D5:4 F5:4 |
+                       G5:2 F5:2 E5:2 D5:2 A#4:4 D5:4 | C#5:4 E5:4 A5:4 G5:2 E5:2"""),
+        p2=("arp", arp([DM, BB, GM, AH, DM, FH, CH, AH, BB, CH, DM, DM, GM, DM, GM, AH], (0, 2, 1, 2, 3, 2, 1, 2))),
+        tri=("bass", bass("D2 A#2 G2 A2 D2 F2 C3 A2 A#2 C3 D2 D2 G2 D2 G2 A2".split(), (0, 0, 0, 12, 0, 7, 0, 12))),
+        noise=("hat", " | ".join(["k:4 h:2 h:2 s:4 h:2 k:2"] * 16)),
     ),
     "BOSS": dict(
         tempo=5, loop=True,

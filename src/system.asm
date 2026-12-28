@@ -30,8 +30,6 @@ reset:
 @vb2:
     bit PPUSTATUS
     bpl @vb2
-    lda #<level_data      ; 0: el nivel está alineado a página
-    sta lvl_ptr
     lda #1
     sta rng_seed
     jsr audio_init

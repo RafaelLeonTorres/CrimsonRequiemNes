@@ -2,7 +2,11 @@
 ; (px, py) es la esquina superior izquierda de su caja de PW x PH.
 
 player_spawn:
-    ldx checkpoint
+    lda world             ; 4 puntos por mundo: la salida y 3 balizas
+    asl a
+    asl a
+    ora checkpoint
+    tax
     lda cp_x_lo,x
     sta px
     lda cp_x_hi,x

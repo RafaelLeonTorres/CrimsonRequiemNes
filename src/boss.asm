@@ -1,4 +1,4 @@
-; The Crimson Sentinel: 32x48, cuatro ataques (disparo, onda de choque, embestida y salto); a media vida se enfurece.
+; El centinela: 32x48, cuatro ataques (disparo, onda de choque, embestida y salto); a media vida se enfurece, el segundo ya lo está.
 
 BOSS_FLOOR   = 176                ; y del suelo de la arena
 BOSS_STAND   = BOSS_FLOOR - 48
@@ -8,6 +8,7 @@ BOSS_MAX_X   = MAX_CAM + 240 - 32
 boss_pattern:
     .byte B_SHOOT, B_SHOCK, B_WARN, B_SHOOT, B_WARN, B_SHOCK, B_SHOOT, B_SHOCK
     .byte B_LEAP, B_SHOOT, B_LEAP, B_WARN, B_SHOCK, B_LEAP, B_SHOOT, B_WARN
+    .byte B_LEAP, B_SHOOT, B_LEAP, B_SHOCK, B_WARN, B_LEAP, B_SHOOT, B_WARN
 BOSS_PATTERN_LEN = 8
 ; alturas sobre boss_y: 36 bajo (se salta), 8 alto (no saltes), 22 medio (agáchate)
 volley:
@@ -64,8 +65,20 @@ boss_sky:
     rts
 
 boss_start:
-    lda #$0C              ; la arena se oscurece
+    lda world             ; la arena se oscurece; en la catedral, más aún
+    beq @sky
+    lda #$06
+    bne @paint
+@sky:
+    lda #$0C
+@paint:
     jsr boss_sky
+    lda world
+    beq @vars
+    lda #$00              ; su rojo pasa a gris
+    sta pal_target+30
+    sta pal_buf+30
+@vars:
     lda #1
     sta arena_locked
     sta boss_dir
@@ -83,10 +96,11 @@ boss_start:
     sta boss_vy+1
     sta boss_attack
     sta boss_flash
-    sta boss_rage
     sta boss_xsub
     sta boss_vx
     sta boss_vx+1
+    lda world             ; el centinela negro ya está furioso
+    sta boss_rage
     ldx #MAX_OBJ-1        ; fuera los enemigos: el banco del jefe no tiene sus sprites
 @clear:
     lda o_type,x
@@ -211,7 +225,9 @@ b_idle:
     jsr boss_face
     dec boss_timer
     bne @done
-    lda boss_rage         ; la segunda fila es la de la furia
+    lda boss_rage         ; la fila depende de la furia y del mundo
+    clc
+    adc world
     asl a
     asl a
     asl a

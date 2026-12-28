@@ -18,17 +18,37 @@ intro_text:
     .byte $21, $A6
     .text "THE AUTOMATON FOREST", $FF
     .byte 0
+intro_text2:
+    .byte $21, $4C
+    .text "LEVEL 02", $FF
+    .byte $21, $A7
+    .text "THE IRON CATHEDRAL", $FF
+    .byte 0
 gameover_text:
     .byte $21, $8C
     .text "GAME OVER", $FF
-    .byte $22, $4B
+    .byte $22, $48
+    .text "START  CONTINUE", $FF
+    .byte $22, $88
+    .text "SELECT TITLE", $FF
+    .byte 0
+clear_text:
+    .byte $20, $AA
+    .text "LEVEL CLEAR", $FF
+    .byte $21, $07
+    .text "THE IRON CATHEDRAL", $FF
+    .byte $21, $4D
+    .text "AWAITS", $FF
+    .byte $22, $4A
+    .text "CRYSTALS", $FF
+    .byte $23, $2B
     .text "PRESS START", $FF
     .byte 0
 victory_text:
     .byte $20, $AC
     .text "VICTORY!", $FF
-    .byte $21, $06
-    .text "THE CRIMSON SENTINEL", $FF
+    .byte $21, $07
+    .text "THE BLACK SENTINEL", $FF
     .byte $21, $4B
     .text "HAS FALLEN", $FF
     .byte $22, $4A
@@ -131,10 +151,15 @@ str_press:
 
 intro_enter:
     jsr screen_begin
-    lda #<intro_text
-    sta ptr
-    lda #>intro_text
-    sta ptr+1
+    ldx #<intro_text
+    ldy #>intro_text
+    lda world
+    beq @draw
+    ldx #<intro_text2     ; el nombre del mundo actual
+    ldy #>intro_text2
+@draw:
+    stx ptr
+    sty ptr+1
     jsr draw_strings
     lda #$22              ; "x n" vidas
     ldx #$30
@@ -205,10 +230,15 @@ gameover_enter:
 
 victory_enter:
     jsr screen_begin
-    lda #<victory_text
-    sta ptr
-    lda #>victory_text
-    sta ptr+1
+    ldx #<clear_text      ; el primer mundo anuncia la catedral; el segundo, el final
+    ldy #>clear_text
+    lda world
+    beq @draw
+    ldx #<victory_text
+    ldy #>victory_text
+@draw:
+    stx ptr
+    sty ptr+1
     jsr draw_strings
     lda #$22              ; cristales recogidos en toda la partida
     ldx #$53
@@ -251,7 +281,7 @@ two_digits:
 @done:
     rts
 
-; Fin de juego y victoria: tras un momento, Start vuelve al título.
+; Fin de juego y victoria: Start continúa o pasa de mundo; Select vuelve al título.
 end_update:
     lda state_timer
     beq @wait
@@ -260,9 +290,33 @@ end_update:
 @wait:
     lda pressed
     and #BTN_START
-    beq @done
+    beq @select
+    lda state
+    cmp #ST_VICTORY
+    beq @victory
+    lda #START_LIVES      ; continuar: solo se pierden vidas y cristales del intento
+    sta lives
+    lda #0
+    sta crystals
+    jsr fade_out
+    jmp intro_enter
+@victory:
+    lda world
+    bne @title
+    inc world             ; el siguiente mundo empieza desde su principio
+    sta checkpoint
+    jsr fade_out
+    jmp intro_enter
+@title:
     jsr fade_out
     jmp title_enter
+@select:
+    lda state
+    cmp #ST_GAMEOVER      ; Select solo tiene efecto en GAME OVER
+    bne @done
+    lda pressed
+    and #BTN_SELECT
+    bne @title
 @done:
     rts
 

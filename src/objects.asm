@@ -66,9 +66,9 @@ spawn_update:
     sta spawn_state,x
 @next:
     inx
-    cpx #SPAWN_COUNT
+    cpx spawn_end         ; la lista da la vuelta dentro de su mundo
     bcc @ok
-    ldx #0
+    ldx spawn_first
 @ok:
     dey
     bne @loop

@@ -24,6 +24,9 @@ HUD_TILES = ["hud_black", "hud_line", "hud_hp_full", "hud_hp_half", "hud_hp_empt
 OBJECTS = {"W": (1, 2), "D": (2, 2), "T": (3, 4), "E": (4, 3), "C": (5, 0), "H": (6, 0), "U": (7, 0),
            "L": (8, 0), "K": (9, 0)}
 ROWS, PLAYER_H = 13, 28
+WORLDS = (("tiles.txt", "level1.txt"), ("tiles2.txt", "level2.txt"))
+# la arena del jefe se dibuja con el banco 2 en los dos mundos: sus tiles van primero para que coincidan
+SHARED = ("sky", "lamp", "core_floor", "core_wall")
 
 
 def fail(msg):
@@ -215,9 +218,9 @@ def read_level(path, metatiles):
             starts.append((c, r))
         spawns.append((c, r, kind, param))
     if [o[2] for o in objects].count("P") != 1:
-        fail("el nivel necesita exactamente una P")
-    if len(spawns) > 128:
-        fail(f"demasiados objetos: {len(spawns)} (máximo 128)")
+        fail(f"{path.name}: necesita exactamente una P")
+    if len(starts) != 4:
+        fail(f"{path.name}: necesita 3 checkpoints, tiene {len(starts) - 1}")
     return width, grid, spawns, starts
 
 
@@ -226,29 +229,36 @@ def generate(root, out):
     out.mkdir(parents=True, exist_ok=True)
     art_dir = root / "assets" / "art"
     spr_pals, _, spr_blocks = art.parse(art_dir / "sprites.txt")
-    bg_pals, bg_backdrop, bg_blocks = art.parse(art_dir / "tiles.txt")
+    terrain = [art.parse(art_dir / tiles) for tiles, _ in WORLDS]
     title_pals, title_backdrop, title_blocks = art.parse(art_dir / "title.txt")
     hud_pals, _, hud_blocks = art.parse(art_dir / "hud.txt")
     glyphs = read_font(art_dir / "font.txt")
 
-    # --- fondo: título (banco 0) y nivel (bancos 1 y 2)
-    title_bg, level_bg = BgTable(), BgTable()
+    # --- fondo: título (banco 0), primer mundo y arena (bancos 1 y 2), segundo mundo (banco 3)
+    title_bg = BgTable()
     charmap = add_font(title_bg, glyphs)
-    assert add_font(level_bg, glyphs) == charmap
-    hud_font = add_font(level_bg, glyphs, background=1)
-    hud_font_ofs = hud_font["A"] - charmap["A"]
     hud = {b.name: b for b in hud_blocks}
-    hud_ids = {name: level_bg.add(hud[name].rows) for name in HUD_TILES}
-
-    metatiles = [b for b in bg_blocks if b.kind == "metatile"]
-    if metatiles[0].args[2] != ".":
-        fail("el primer metatile de tiles.txt debe ser el cielo '.'")
+    first = {b.name: b for b in terrain[0][2] if b.kind == "metatile"}
+    shared = [first[name] for name in SHARED]
     mt = {k: [] for k in ("tl", "tr", "bl", "br", "pal", "coll")}
-    for m in metatiles:
-        for key, x, y in (("tl", 0, 0), ("tr", 8, 0), ("bl", 0, 8), ("br", 8, 8)):
-            mt[key].append(level_bg.add(crop(m.rows, x, y, 8, 8)))
-        mt["pal"].append(int(m.args[0][-1]))
-        mt["coll"].append(art.COLLISIONS.index(m.args[1]))
+    corners = (("tl", 0, 0), ("tr", 8, 0), ("bl", 0, 8), ("br", 8, 8))
+    level_bgs, metatiles, bases = [], [], []
+    for _, _, blocks in terrain:
+        table = BgTable()
+        assert add_font(table, glyphs) == charmap
+        hud_font_ofs = add_font(table, glyphs, background=1)["A"] - charmap["A"]
+        hud_ids = {name: table.add(hud[name].rows) for name in HUD_TILES}
+        world = shared + [b for b in blocks if b.kind == "metatile" and b.name not in SHARED]
+        bases.append(len(mt["tl"]))
+        for m in world:
+            for key, x, y in corners:
+                mt[key].append(table.add(crop(m.rows, x, y, 8, 8)))
+            mt["pal"].append(int(m.args[0][-1]))
+            mt["coll"].append(art.COLLISIONS.index(m.args[1]))
+        level_bgs.append(table)
+        metatiles.append(world)
+    if len(mt["tl"]) > 256:
+        fail(f"demasiados metatiles: {len(mt['tl'])} (máximo 256)")
 
     # --- sprites
     sprites = {b.name: b for b in spr_blocks if b.kind == "sprite"}
@@ -283,14 +293,21 @@ def generate(root, out):
     for name in BOSS_ONLY:
         cut(boss_spr, name)
 
-    # --- pantallas, paletas y nivel
+    # --- pantallas, paletas y niveles
     images = {b.name: b for b in title_blocks if b.kind == "image"}
     nametable = title_screen(images, charmap, title_bg)
-    width, grid, spawns, starts = read_level(root / "assets" / "level1.txt", metatiles)
+    levels = [read_level(root / "assets" / name, m) for (_, name), m in zip(WORLDS, metatiles)]
+    width = levels[0][0]
+    if any(lv[0] != width for lv in levels):
+        fail("los niveles deben medir lo mismo")
+    spawns = [s for lv in levels for s in lv[2]]
+    if len(spawns) > 128:
+        fail(f"demasiados objetos: {len(spawns)} entre todos los niveles (máximo 128)")
 
     bank0 = title_bg.chr("de título") + common.chr("común")
-    chr_rom = bank0 + level_bg.chr("de nivel") + level_spr.chr("de nivel") \
-        + level_bg.chr("de nivel") + boss_spr.chr("del jefe") + bank0
+    bgs = [t.chr(f"del mundo {i}") for i, t in enumerate(level_bgs, 1)]
+    chr_rom = bank0 + bgs[0] + level_spr.chr("de nivel") + bgs[0] + boss_spr.chr("del jefe") \
+        + bgs[1] + level_spr.chr("de nivel")
 
     music_consts, music_data = audio.generate()
     consts = [f"LEVEL_WIDTH = {width}", f"LEVEL_PX = {width * 16}", f"MAX_CAM = {(width - 16) * 16}",
@@ -301,12 +318,14 @@ def generate(root, out):
 
     data = byte_lines("pal_title", palette(title_backdrop, title_pals, spr_pals))
     data += byte_lines("pal_text", palette(0x0F, title_pals, spr_pals))
-    data += byte_lines("pal_level", palette(bg_backdrop, bg_pals, spr_pals))
+    for i, (pals, backdrop, _) in enumerate(terrain, 1):
+        data += byte_lines(f"pal_level{i}", palette(backdrop, pals, spr_pals))
     data += byte_lines("title_nametable", nametable)
     for name, values in metasprites.items():
         data += byte_lines(f"ms_{name}", values)
     for key, values in mt.items():
         data += byte_lines(f"mt_{key}", values)
+    starts = [s for lv in levels for s in lv[3]]      # 4 por mundo: la P y sus 3 balizas
     cp_x = [c * 16 + 3 for c, _ in starts]
     data += byte_lines("cp_x_lo", [x & 255 for x in cp_x]) + byte_lines("cp_x_hi", [x >> 8 for x in cp_x])
     data += byte_lines("cp_y", [(r + 1) * 16 - PLAYER_H for _, r in starts])
@@ -315,10 +334,21 @@ def generate(root, out):
 
     level = "".join(byte_lines(label, [s[i] for s in spawns])
                     for i, label in enumerate(("spawn_col", "spawn_row", "spawn_type", "spawn_param")))
-    level += "    .align 256\n" + byte_lines("level_data", [t for row in grid for t in row])
+    counts = [len(lv[2]) for lv in levels]
+    level += byte_lines("world_spawn", [sum(counts[:i]) for i in range(len(counts) + 1)])
+    # cada columna distinta se guarda una vez; el mapa de cada nivel son punteros a ellas
+    pool, maps = {}, ""
+    for i, (lv, base) in enumerate(zip(levels, bases), 1):
+        cols = [tuple(base + lv[1][r][c] for r in range(ROWS)) for c in range(width)]
+        ids = [pool.setdefault(col, len(pool)) for col in cols]
+        for half, op in (("lo", "<"), ("hi", ">")):
+            maps += f"map{i}_{half}:\n" + "".join(
+                "    .byte " + ",".join(f"{op}(col_pool+{n * ROWS})" for n in ids[k:k + 8]) + "\n"
+                for k in range(0, width, 8))
+    level += byte_lines("col_pool", [t for col in pool for t in col]) + maps + "data_end:\n"
     (out / "level_data.asm").write_text(level, encoding="utf-8")
 
-    summary = (f"fondo título {len(title_bg.tiles)}/256, fondo nivel {len(level_bg.tiles)}/256, "
+    summary = (f"fondo título {len(title_bg.tiles)}/256, mundos {'/256, '.join(str(len(t.tiles)) for t in level_bgs)}/256, "
                f"sprites común {len(common.cells)}/128, nivel {len(level_spr.cells)}/128, jefe {len(boss_spr.cells)}/128\n"
-               f"nivel {width} columnas, {len(spawns)} objetos, {len(starts) - 1} checkpoints")
+               f"{len(levels)} niveles de {width} columnas ({len(pool)} distintas), {len(spawns)}/128 objetos")
     return charmap, chr_rom, summary

@@ -7,6 +7,7 @@ new_game:
     sta crystals
     sta total_crystals
     sta checkpoint
+    sta world
     ldx #0
 @loop:
     sta spawn_state,x
@@ -17,8 +18,7 @@ new_game:
 
 level_enter:
     jsr screen_off
-    lda #1
-    sta chr_bank
+    jsr world_setup
     jsr reset_actors
     jsr player_spawn
     jsr camera_snap
@@ -26,9 +26,12 @@ level_enter:
     jsr draw_level_full
     jsr hide_oam
     jsr hud_init
-    lda #<pal_level
+    lda world
+    asl a
+    tax
+    lda world_pal,x
     sta ptr
-    lda #>pal_level
+    lda world_pal+1,x
     sta ptr+1
     jsr load_palette
     lda #8                ; 8 x 16 entradas: puebla todo lo visible
@@ -40,11 +43,39 @@ level_enter:
     jsr draw_all
     lda #ST_PLAY
     sta state
-    lda #MUS_LEVEL
+    ldx world
+    lda world_song,x
     jsr play_music
     lda #1
     sta split_on
     jmp show_faded
+
+; Banco gráfico, mapa y objetos del mundo actual.
+world_setup:
+    ldx world
+    lda world_bank,x
+    sta chr_bank
+    lda world_spawn,x
+    sta spawn_first
+    lda world_spawn+1,x
+    sta spawn_end
+    txa
+    asl a
+    asl a
+    tax
+    lda world_map,x
+    sta map_lo
+    lda world_map+1,x
+    sta map_lo+1
+    lda world_map+2,x
+    sta map_hi
+    lda world_map+3,x
+    sta map_hi+1
+    rts
+world_bank: .byte 1, 3
+world_song: .byte MUS_LEVEL, MUS_CATHEDRAL
+world_map:  .word map1_lo, map1_hi, map2_lo, map2_hi
+world_pal:  .word pal_level1, pal_level2
 
 reset_actors:
     lda #0
@@ -74,6 +105,7 @@ reset_actors:
     sta surge_timer
     sta surge_timer+1
     sta respawn_flag
+    lda spawn_first       ; la lista da la vuelta dentro del mundo
     sta spawn_cursor
     lda #$FF
     ldx #31

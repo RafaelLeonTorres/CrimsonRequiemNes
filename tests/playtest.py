@@ -45,6 +45,11 @@ class Game:
                     lines[line] += 1
         self.max_line = max(self.max_line, max(lines))
 
+    def rom(self, label, count):
+        """Los primeros bytes de la ROM a partir de una etiqueta."""
+        at = 16 + self.e.symbols[label] - 0x8000
+        return (self.build / "crimson_requiem.nes").read_bytes()[at:at + count]
+
     def objects(self, *kinds):
         base = self.e.symbols["o_type"]
         return [i for i in range(MAX_OBJ) if self.e.ram[base + i] in kinds]
@@ -136,8 +141,7 @@ def test_jump(g, states):
 
 def drawn(g, metasprite):
     """Dice si el primer tile de ese metasprite está ahora en pantalla."""
-    rom = (g.build / "crimson_requiem.nes").read_bytes()
-    tile = rom[16 + g.e.symbols[metasprite] - 0x8000 + 3]
+    tile = g.rom(metasprite, 4)[3]
     return any(g.e.ram[i] < 239 and g.e.ram[i + 1] == tile for i in range(0x200, 0x300, 4))
 
 
@@ -245,8 +249,15 @@ def test_death_and_gameover(g, states):
     check(g.e["state"] == GAMEOVER, f"sin vidas no hay GAME OVER (estado {g.e['state']})")
     g.run(120)
     g.shot("09_gameover")
-    g.e.press("START", 90)
-    check(g.e["state"] == TITLE, "GAME OVER no vuelve al título")
+    saved = g.e.save()
+    g.e["crystals"] = 7
+    g.e.press("START", 10)
+    wait_play(g)
+    got = [g.e[k] for k in ("lives", "crystals", "checkpoint")]
+    check(got == [3, 0, 2] and g.e["px", 2] > 2000, f"continuar tras GAME OVER: {got}, px={g.e['px', 2]}")
+    g.e.load(saved)
+    g.e.press("SELECT", 90)
+    check(g.e["state"] == TITLE, "SELECT no vuelve al título desde GAME OVER")
 
 
 # Movimientos del explorador: (botones, cuadros con ellos, botones después, cuadros)
@@ -262,9 +273,19 @@ MOVES = [
 ]
 
 
-def test_level_completable(g, states):
-    """Recorre el nivel sin enemigos: la geometría debe poder pasarse sin recibir daño."""
-    g.e.load(states["start"])
+def wait_play(g):
+    """Pasa la tarjeta de nivel y deja a Aria lista para jugar."""
+    for _ in range(600):
+        g.run(1)
+        if g.e["state"] == PLAY:
+            return
+    raise AssertionError(f"no empieza el nivel (estado {g.e['state']})")
+
+
+def explore(g, start):
+    """Recorre un nivel sin enemigos hasta el jefe. Devuelve la partida guardada allí y los movimientos probados."""
+    g.e.load(start)
+    first, end = g.rom("world_spawn", 3)[g.e["world"]:][:2]
     seen, tried, best = set(), 0, 0
     stack = [(g.e.save(), 0)]
     while stack:
@@ -294,18 +315,25 @@ def test_level_completable(g, states):
             continue
         if g.e["boss_state"]:
             check(g.e["checkpoint"] == 3, f"no se activaron los checkpoints: {g.e['checkpoint']}")
-            states["arena"] = g.e.save()
-            g.run(100)
-            g.shot("10_boss")
-            return f"{tried} movimientos probados, 3 checkpoints"
+            return g.e.save(), tried
         key = (g.e["px", 2] // 12, g.e["py", 2] // 8)
         if key in seen:
             continue
         seen.add(key)
+        spawns = [g.e.ram[g.e.symbols["o_spawn"] + i] for i in g.objects(*range(1, 256))]
+        check(all(first <= s < end or s == 255 for s in spawns), f"hay objetos del otro mundo: {spawns}")
         if g.e["px", 2] > best:
             best = g.e["px", 2]
         stack.append((g.e.save(), 0))
     raise AssertionError(f"sin camino: lo más lejos fue x={best}")
+
+
+def test_level_completable(g, states):
+    """Recorre el nivel sin enemigos: la geometría debe poder pasarse sin recibir daño."""
+    states["arena"], tried = explore(g, states["start"])
+    g.run(100)
+    g.shot("10_boss")
+    return f"{tried} movimientos probados, 3 checkpoints"
 
 
 def fight(g, cheat):
@@ -330,6 +358,8 @@ def fight(g, cheat):
         left_edge = g.e["cam_x", 2] + 24
         if abs(dist) < 70 and x > left_edge and dist > 0:
             buttons.append("LEFT")
+        elif -24 < dist <= 0:     # encima del jefe: en el borde, los disparos nacen fuera de la pantalla
+            buttons.append("RIGHT")
         elif abs(dist) > 120 or (g.e["facing"] == 1) != (dist < 0):
             buttons.append("RIGHT" if dist > 0 else "LEFT")
         if jump:
@@ -357,16 +387,63 @@ def test_boss(g, states):
     check({B_SHOOT, B_SHOCK, B_CHARGE, B_LEAP, B_RAGE, B_DYING} <= seen, f"ataques vistos: {sorted(seen)}")
     g.run(300)
     g.shot("13_victory")
+    g.e["lives"] = 5
+    g.e["crystals"] = 7
     g.e.press("START", 90)
-    check(g.e["state"] == TITLE, "la victoria no vuelve al título")
-    g.e.press("START", 10)
-    for _ in range(600):
-        g.run(1)
-        if g.e["state"] == PLAY:
-            break
-    fresh = [g.e[k] for k in ("lives", "hp", "crystals", "checkpoint", "boss_state")]
-    check(fresh == [3, 16, 0, 0, 0], f"la partida tras la victoria no empieza de cero: {fresh}")
+    wait_play(g)
+    got = [g.e[k] for k in ("world", "checkpoint", "chr_bank", "boss_state", "lives", "crystals")]
+    check(got == [1, 0, 3, 0, 5, 7], f"la victoria del primer mundo no lleva al segundo: {got}")
+    g.run(60)                 # deja terminar el fundido
+    pal, song = g.e.symbols["pal_buf"], g.e.symbols["mus_start"]
+    check(bytes(g.e.ram[pal:pal + 32]) == g.rom("pal_level2", 32), "la catedral no usa su paleta")
+    check(bytes(g.e.ram[song:song + 8]) == g.rom("song_CATHEDRAL", 9)[1:], "la catedral no usa su música")
+    states["world2"] = g.e.save()
+    g.shot("14_world2")
     return note
+
+
+def test_second_world(g, states):
+    """Recorre la catedral sin enemigos: la geometría debe poder pasarse sin recibir daño."""
+    states["arena2"], tried = explore(g, states["world2"])
+    g.run(100)
+    check(g.e["chr_bank"] == 2, f"la arena usa el banco de gráficos {g.e['chr_bank']} (debe ser 2)")
+    g.shot("15_boss2")
+    return f"{tried} movimientos probados, 3 checkpoints"
+
+
+def test_second_world_retry(g, states):
+    """En la catedral se reaparece y se continúa en su propia baliza."""
+    e = g.e
+    e.load(states["world2"])
+    e["lives"] = 2
+    g.die(checkpoint=2)
+    x = e["px", 2]
+    check(e["world"] == 1 and e["lives"] == 1 and 1500 < x < 1600, f"baliza 2: mundo {e['world']}, px={x}")
+    hold(g, 40)
+    check(e["grounded"] == 1 and e["hp"] == 16, "la baliza 2 no deja a Aria a salvo en el suelo")
+    g.die()
+    check(e["state"] == GAMEOVER, f"sin vidas no hay GAME OVER (estado {e['state']})")
+    g.run(120)
+    e.press("START", 10)
+    wait_play(g)
+    got = [e[k] for k in ("world", "checkpoint", "lives")]
+    check(got == [1, 2, 3] and e["px", 2] == x, f"continuar en la catedral: {got}, px={e['px', 2]}")
+
+
+def test_ending(g, states):
+    """El jefe de la catedral cae y Start vuelve al título con la partida limpia."""
+    g.e.load(states["arena2"])
+    check(g.e["boss_rage"] == 1, "el centinela negro no empieza enfurecido")
+    fight(g, cheat=True)
+    check(g.e["state"] == VICTORY, f"no hay victoria final (estado {g.e['state']})")
+    g.run(300)
+    g.shot("16_ending")
+    g.e.press("START", 90)
+    check(g.e["state"] == TITLE, "el final no vuelve al título")
+    g.e.press("START", 10)
+    wait_play(g)
+    fresh = [g.e[k] for k in ("world", "lives", "hp", "crystals", "checkpoint", "boss_state")]
+    check(fresh == [0, 3, 16, 0, 0, 0], f"la partida tras el final no empieza de cero: {fresh}")
 
 
 def hold(g, frames, *buttons):
@@ -644,10 +721,8 @@ def test_spikes(g, states):
 def test_capsule_returns(g, states):
     e = g.e
     e.load(states["start"])
-    rom = (g.build / "crimson_requiem.nes").read_bytes()
-    start = 16 + e.symbols["spawn_type"] - 0x8000
     n = e.symbols["SPAWN_COUNT"]
-    types = list(rom[start:start + n])
+    types = g.rom("spawn_type", n)
     check(6 in types, "el nivel no tiene ninguna cápsula de corazón")
     for i in range(n):
         e[e.symbols["spawn_state"] + i] = 3
@@ -883,10 +958,9 @@ def test_beacon_jump(g, states):
 
 
 def test_bass(g, states):
-    rom = (g.build / "crimson_requiem.nes").read_bytes()
-    start = 16 + g.e.symbols["song_LEVEL_2"] - 0x8000
+    bass = list(g.rom("song_LEVEL_2", 3))
     # instrumento 3 (bajo) y primera nota: E2 escrito -> E3 en la tabla (el triángulo baja una octava)
-    check(list(rom[start:start + 3]) == [0xF0, 3, 16], f"bajo del nivel: {list(rom[start:start + 3])}")
+    check(bass == [0xF0, 3, 16], f"bajo del nivel: {bass}")
 
 
 def main():
@@ -903,6 +977,7 @@ def main():
                  test_loot_falls, test_pause, test_crouch, test_slide, test_slide_tunnel,
                  test_slide_gate, test_spikes, test_capsule_returns,
                  test_death_and_gameover, test_level_completable, test_boss,
+                 test_second_world, test_second_world_retry, test_ending,
                  test_double_ko, test_boss_left_edge, test_shake, test_boss_rage,
                  test_boss_leap, test_boss_volley, test_dying_boss_falls, test_surge_charge,
                  test_charge_sound, test_knockback, test_beacon_jump, test_bass):

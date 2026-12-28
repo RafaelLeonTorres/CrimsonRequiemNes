@@ -25,9 +25,8 @@ def main():
     rom.write_bytes(HEADER + prg + chr_rom)
     (ROOT / "build" / "symbols.txt").write_text(
         "".join(f"{name} {value}\n" for name, value in sorted(symbols.items())), encoding="utf-8")
-    code_end = max(v for n, v in symbols.items() if n == "level_data") + 3328
     print(summary)
-    print(f"PRG usada: {code_end - 0x8000} de 32768 bytes")
+    print(f"PRG usada: {symbols['data_end'] - 0x8000} de 32768 bytes")
     print(f"{rom} ({rom.stat().st_size} bytes)")
 
 
