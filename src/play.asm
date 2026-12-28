@@ -218,25 +218,27 @@ camera_scroll:
     ora cam_col
     sta cam_col
     lda cam_x
-    sta scroll_x
+    sta view_x
     lda cam_x+1
-    and #1
-    sta scroll_nt
+    sta view_x+1
     lda shake
     beq @done
     dec shake
     lda frame
     and #2
     beq @done
-    lda scroll_x          ; temblor: 3 px hacia la izquierda
+    lda view_x            ; temblor: 3 px hacia la izquierda
     sec
     sbc #3
-    sta scroll_x
+    sta view_x
     bcs @done
-    lda scroll_nt
-    eor #1
-    sta scroll_nt
+    dec view_x+1
 @done:
+    lda view_x
+    sta scroll_x
+    lda view_x+1
+    and #1
+    sta scroll_nt
     rts
 
 camera_clamp:

@@ -566,6 +566,23 @@ player_move_y:
     sta cy+1
     jsr probe_feet
     bcc @air
+    lda grounded
+    ora dead_timer
+    ora arena_locked      ; en la arena la línea del suelo ya va llena de sprites
+    bne @rest
+    lda pvy+1             ; solo las caídas fuertes levantan polvo
+    cmp #4
+    bcc @rest
+    lda cy
+    pha
+    lda cy+1
+    pha
+    jsr land_dust
+    pla
+    sta cy+1
+    pla
+    sta cy
+@rest:
     lda cy
     and #$F0
     sec
@@ -592,6 +609,29 @@ player_move_y:
     bcc @done
 @pit:
     jmp player_pit
+
+; Dos nubes de polvo a los lados y un golpe sordo.
+land_dust:
+    lda cy
+    and #$F0
+    sec
+    sbc #16
+    sta cy
+    lda px
+    sec
+    sbc #6
+    sta cx
+    lda px+1
+    sbc #0
+    sta cx+1
+    lda #FX_DUST
+    jsr fx_spawn
+    lda #8
+    jsr probe_x
+    lda #FX_DUST
+    jsr fx_spawn
+    lda #SFX_LAND
+    jmp play_sfx
 
 ; cx = px + A
 probe_x:
@@ -829,16 +869,17 @@ player_shooting:
     inc charge
 @cue:
     lda charge
-    cmp #CHARGE_SOUND
-    beq @charging
-    cmp #CHARGE_SOUND+1
-    beq @charging
     cmp #CHARGE_FULL
+    bcs @full
+    cmp #CHARGE_SOUND
     bcc @done
-    lda #SFX_READY
-    jmp play_sfx
-@charging:
+    and #$0E              ; 20, 36 y 52: entre medias se oye la música
+    cmp #4
+    bne @done
     lda #SFX_CHARGE
+    jmp play_sfx
+@full:
+    lda #SFX_READY
     jmp play_sfx
 @release:
     lda charge

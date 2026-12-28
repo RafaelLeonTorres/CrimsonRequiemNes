@@ -156,8 +156,9 @@ def notes(names, each, vol):
 # nombre: (canal 0 pulso / 1 ruido, prioridad, datos)
 SFX = {
     "JUMP": (0, 3, pulse(2, sweep(220, 620, 10, 8, 3))),
-    "SHOOT": (0, 4, pulse(1, sweep(1400, 420, 8, 9, 3))),
-    "CHARGE": (0, 2, pulse(2, [(hz * (1.06 if i % 2 else 1), v) for i, (hz, v) in enumerate(sweep(260, 900, 40, 3, 6))])),
+    "LAND": (1, 1, noise([(12, 6), (13, 4), (14, 2)])),
+    "SHOOT": (0, 4, pulse(1, sweep(1400, 520, 4, 9, 4))),
+    "CHARGE": (0, 2, pulse(2, sweep(300, 520, 6, 5, 3))),
     "READY": (0, 5, pulse(2, notes("E6 A6", 4, 8))),
     "BLAST": (0, 6, pulse(2, [(hz * (1.2 if i % 2 else 1), v) for i, (hz, v) in enumerate(sweep(900, 160, 18, 13, 3))])),
     "HIT": (1, 3, noise([(4, 10), (6, 9), (5, 7), (7, 5), (7, 3), (8, 2)])),

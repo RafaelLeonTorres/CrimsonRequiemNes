@@ -7,7 +7,7 @@ COMMON = ["aria_idle0", "aria_idle1", "aria_walk0", "aria_walk1", "aria_walk2", 
           "aria_run0", "aria_run1", "aria_run2", "aria_run3", "aria_jump", "aria_fall",
           "aria_shoot", "aria_shoot_air", "aria_charge", "aria_hurt", "aria_dead0", "aria_dead1", "aria_crouch", "aria_slide",
           "aria_walk_shoot0", "aria_walk_shoot1", "aria_walk_shoot2", "aria_walk_shoot3", "aria_run_shoot0", "aria_run_shoot1", "aria_run_shoot2", "aria_run_shoot3",
-          "shot", "charged0", "charged1", "orb", "wave0", "wave1", "spark0", "spark1", "boom0", "boom1",
+          "shot", "charged0", "charged1", "orb", "wave0", "wave1", "spark0", "spark1", "boom0", "boom1", "dust0", "dust1",
           "crystal0", "crystal1", "health", "surge", "oneup"]
 LEVEL_ONLY = ["walker0", "walker1", "drone0", "drone1", "turret0", "turret1", "beacon_off", "beacon_on"]
 # metasprites armados con varios dibujos: nombre -> (ancho, [(dibujo, dx)])

@@ -134,6 +134,44 @@ def test_jump(g, states):
     return f"salto largo {heights[0]} px, corto {heights[1]} px"
 
 
+def drawn(g, metasprite):
+    """Dice si el primer tile de ese metasprite está ahora en pantalla."""
+    rom = (g.build / "crimson_requiem.nes").read_bytes()
+    tile = rom[16 + g.e.symbols[metasprite] - 0x8000 + 3]
+    return any(g.e.ram[i] < 239 and g.e.ram[i + 1] == tile for i in range(0x200, 0x300, 4))
+
+
+def test_landing(g, states):
+    e = g.e
+    stand_at(g, states, 170)
+    base = e.symbols["f_type"]
+    check(all(e.ram[base + i] == 0 for i in range(6)), "en reposo hay efectos")
+
+    hold(g, 20, "A")
+    frames = 0
+    while not e["grounded"] and frames < 60:
+        hold(g, 1)
+        frames += 1
+    check(e["grounded"] == 1, "no aterriza tras el salto")
+    types = [e.ram[base + i] for i in range(6)]
+    check(types.count(4) == 2 and all(t in (0, 4) for t in types),
+          f"efectos de la caída: {types} (deben ser justo 2 de polvo)")
+    check(e.ram[e.symbols["sfx_on"] + 1] == 1, "la caída no suena en el canal de ruido")
+    g.run(1)
+    check(drawn(g, "ms_dust0") or drawn(g, "ms_dust1"), "el polvo no se dibuja")
+    hold(g, 30)
+    check(all(e.ram[base + i] == 0 for i in range(6)), "el polvo de la caída no desaparece")
+
+    e["py", 2], e["pvy", 2], e["grounded"] = 140, 0, 0
+    noisy = False
+    for _ in range(12):
+        hold(g, 1)
+        noisy |= e.ram[e.symbols["sfx_on"] + 1] == 1
+    check(not noisy, "un escalón bajo suena como una caída")
+    check(e["grounded"] == 1 and all(e.ram[base + i] == 0 for i in range(6)),
+          "el escalón bajo deja efectos o no aterriza")
+
+
 def test_shots(g, states):
     g.e.load(states["start"])
     g.clear_enemies()
@@ -663,6 +701,20 @@ def test_boss_left_edge(g, states):
     check(hits, "la embestida no alcanza el borde izquierdo: rincón seguro")
 
 
+def test_shake(g, states):
+    e = arena(g, states)
+    e["shake"] = 20
+    groups = {}
+    for _ in range(8):
+        e["invuln"], e["hp"] = 0, 16
+        g.run(1)
+        groups.setdefault(e["scroll_x"], set()).add(e.ram[0x200 + 4 + 3])
+    check(set(groups) == {0, 253}, f"valores de scroll_x con temblor: {sorted(groups)}")
+    check(all(len(v) == 1 for v in groups.values()), "el sprite no tiembla una sola cantidad fija")
+    check(next(iter(groups[253])) == next(iter(groups[0])) + 3,
+          "el temblor no desplaza el sprite 3 px a la izquierda")
+
+
 def test_boss_rage(g, states):
     e = arena(g, states)
     e["boss_hp"] = 25
@@ -758,12 +810,10 @@ def test_dying_boss_falls(g, states):
     put_shot(e, 0, 1, e["boss_x", 2] + 6, e["boss_y", 2] + 16)
     g.run(90)
     check(e["boss_state"] == B_DYING and e["boss_y", 2] == 128, f"el jefe explota flotando en y={e['boss_y', 2]}")
-    rom = (g.build / "crimson_requiem.nes").read_bytes()
-    tile = rom[16 + e.symbols["ms_boss_idle"] - 0x8000 + 3]
     seen = 0
     for _ in range(8):
         g.run(1)
-        seen += any(e.ram[i] < 239 and e.ram[i + 1] == tile for i in range(0x200, 0x300, 4))
+        seen += drawn(g, "ms_boss_idle")
     check(0 < seen < 8, f"vencido debe parpadear: se ve en {seen} de 8 cuadros")
 
 
@@ -785,10 +835,13 @@ def test_charge_sound(g, states):
     e = g.e
     e.load(states["start"])
     g.clear_enemies()
-    g.run(26, "B")
-    check(e["sfx_on"] == 1, "no suena la carga")
-    g.run(3)
-    check(e["sfx_on"] == 0, "el sonido de carga sigue tras soltar antes de tiempo")
+    on = []
+    for _ in range(50):
+        hold(g, 1, "B")
+        on.append(e["sfx_on"])
+    starts = [i for i in range(10, 50) if on[i] == 1 and on[i - 1] == 0]
+    check(len(starts) == 2, f"arranques del sonido de carga: {starts} (deben ser 2)")
+    check(on[starts[0]:starts[1]].count(0) >= 5, f"la carga no calla entre los dos arranques: {on}")
 
 
 def test_knockback(g, states):
@@ -845,13 +898,13 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     g = Game(args.core, args.build, args.shots)
     states, failed = {}, 0
-    for test in (test_title, test_start, test_movement, test_jump, test_shots, test_combat, test_items,
-                 test_drone_dive, test_turret_warning, test_walker_direction, test_guard_shield,
+    for test in (test_title, test_start, test_movement, test_jump, test_landing, test_shots,
+                 test_combat, test_items, test_drone_dive, test_turret_warning, test_walker_direction, test_guard_shield,
                  test_loot_falls, test_pause, test_crouch, test_slide, test_slide_tunnel,
                  test_slide_gate, test_spikes, test_capsule_returns,
                  test_death_and_gameover, test_level_completable, test_boss,
-                 test_double_ko, test_boss_left_edge, test_boss_rage, test_boss_leap, test_boss_volley,
-                 test_dying_boss_falls, test_surge_charge,
+                 test_double_ko, test_boss_left_edge, test_shake, test_boss_rage,
+                 test_boss_leap, test_boss_volley, test_dying_boss_falls, test_surge_charge,
                  test_charge_sound, test_knockback, test_beacon_jump, test_bass):
         try:
             note = test(g, states)

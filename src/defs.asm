@@ -112,6 +112,7 @@ EB_WAVE = 2
 FX_BOOM  = 1
 FX_POOF  = 2
 FX_SPARK = 3
+FX_DUST  = 4
 
 ; ---------------------------------------------------------------- página cero
 .enum $0000
@@ -139,6 +140,7 @@ state:        .res 1
 state_timer:  .res 1
 cam_x:        .res 2
 cam_col:      .res 1
+view_x:       .res 2     ; la cámara que se ve: cam_x con el temblor
 chr_bank:     .res 1
 pal_dirty:    .res 1
 fade_lvl:     .res 1

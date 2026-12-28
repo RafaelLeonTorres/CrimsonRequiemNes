@@ -139,14 +139,15 @@ oam_fixed:
     sta oam_left
     rts
 
-; (cx, cy) en el nivel -> spr_x, spr_y en pantalla. Deja spr_flip = 0 y spr_pal = $FF.
+; (cx, cy) en el nivel -> spr_x, spr_y en pantalla. Usa view_x (cámara con el
+; temblor) para que los sprites tiemblen con el fondo. Deja spr_flip = 0 y spr_pal = $FF.
 screen_pos:
     lda cx
     sec
-    sbc cam_x
+    sbc view_x
     sta spr_x
     lda cx+1
-    sbc cam_x+1
+    sbc view_x+1
     sta spr_x+1
     lda cy
     clc
@@ -217,6 +218,24 @@ draw_player:
     lda py+1
     sbc #0
     sta cy+1
+    lda p_frame           ; al andar y correr el cuerpo sube 1 px en los pasos impares
+    lsr a
+    bcc @flat
+    cmp #1                ; mitad del cuadro: 1 a 4 (cuadros 2 a 9) y 10 a 13 (20 a 27)
+    bcc @flat
+    cmp #5
+    bcc @bob
+    cmp #10
+    bcc @flat
+    cmp #14
+    bcs @flat
+@bob:
+    lda cy
+    bne @low
+    dec cy+1
+@low:
+    dec cy
+@flat:
     jsr screen_pos
     lda facing
     beq @palette
@@ -669,6 +688,10 @@ draw_projectiles:
 @effect:
     lda f_type,x
     beq @next_effect
+    txa                   ; en cuadros alternos: el parpadeo se lo llevan los efectos
+    eor frame
+    lsr a
+    bcs @next_effect
     stx obj_draw
     lda f_x,x
     sta cx
@@ -687,9 +710,17 @@ draw_projectiles:
     lda f_type,x
     cmp #FX_BOOM
     beq @boom
+    cmp #FX_DUST
+    beq @dust
     lda spark_frames,y
     sta ptr
     lda spark_frames+1,y
+    sta ptr+1
+    jmp @draw_effect
+@dust:
+    lda dust_frames,y
+    sta ptr
+    lda dust_frames+1,y
     sta ptr+1
     jmp @draw_effect
 @boom:
@@ -707,3 +738,4 @@ draw_projectiles:
 
 spark_frames: .word ms_spark0, ms_spark1
 boom_frames:  .word ms_boom0, ms_boom1
+dust_frames:  .word ms_dust0, ms_dust1

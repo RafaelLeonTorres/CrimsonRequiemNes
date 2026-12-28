@@ -98,7 +98,7 @@ tests/              pruebas del ensamblador y de la partida
 - El **HUD** queda fijo gracias al impacto del sprite 0: el scroll cambia en la línea 31.
 - El **nivel** mide 192×13 metatiles de 16×16 y se carga columna a columna según avanza la cámara, en los dos sentidos.
 - **CHR**: 4 bancos de 8 KB (título, nivel, jefe y una copia del título). CNROM cambia el banco entero.
-- **Sprites** de 8×16. Aria tiene huecos fijos de OAM; el resto rota cada cuadro, así que con más de 8 en una línea parpadean en vez de desaparecer. Pasa sobre todo en la pelea final.
+- **Sprites** de 8×16. Aria tiene huecos fijos de OAM; el resto rota cada cuadro, así que con más de 8 en una línea parpadean en vez de desaparecer. Pasa sobre todo en la pelea final. Chispas, explosiones y polvo se dibujan en cuadros alternos para dejar sitio a lo demás.
 
 ## Pruebas
 

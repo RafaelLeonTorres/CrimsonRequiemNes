@@ -7,7 +7,7 @@ Todo el arte, el nivel, la música y los efectos se crearon para este proyecto. 
 | Archivo | Contenido |
 |---|---|
 | `sprites.txt` | Aria (28 poses de 24×32; la del derrape mide 32×32), andante, dron, torreta, guardián, jefe (32×48, 4 poses), objetos, disparos y efectos |
-| `tiles.txt` | 26 metatiles de 16×16 del nivel, con su paleta y colisión |
+| `tiles.txt` | 54 metatiles de 16×16 del nivel, con su paleta y colisión, incluidos la luna, el castillo y el bosque lejano |
 | `title.txt` | Logotipo y escena del título |
 | `font.txt` | Fuente propia de 5×7: una línea por carácter, 7 filas en hexadecimal |
 | `hud.txt` | Corazones, barra del jefe, Surge e iconos del marcador |
@@ -32,7 +32,7 @@ python tools/art.py preview assets/art/sprites.txt build/preview_sprites.png
 
 Algunos sprites se arman con varios dibujos (el guardián son su escudo y su cuerpo, con paletas distintas). Se declaran en `COMPOSED`, en `tools/assets.py`: nombre, ancho y lista de dibujos con su desplazamiento en x.
 
-Paletas: 4 de fondo y 4 de sprites, con 3 colores cada una más el transparente. Cada metatile usa una sola paleta de fondo (la tabla de atributos de la NES trabaja en bloques de 16×16).
+Paletas: 4 de fondo y 4 de sprites, con 3 colores cada una más el transparente. Cada metatile usa una sola paleta de fondo (la tabla de atributos de la NES trabaja en bloques de 16×16). La paleta `bg2` es cielo: negro para siluetas, bosque y nubes, y luna.
 
 ## Nivel (`assets/level1.txt`)
 
@@ -44,7 +44,7 @@ El salto llega a 3 metatiles. Agachada mide 14 px de alto, así que derrapando p
 
 ## Música y efectos (`tools/audio.py`)
 
-Cinco temas (título, nivel, jefe, victoria, fin de juego) en cuatro canales: dos pulsos, triángulo y ruido. Se escriben como `NOTA:duración`, con `|` entre compases de 16 pasos; el conversor comprueba que cada compás cuadre. Los 19 efectos usan el segundo pulso o el ruido, con prioridad para que no se pisen.
+Cinco temas (título, nivel, jefe, victoria, fin de juego) en cuatro canales: dos pulsos, triángulo y ruido. Se escriben como `NOTA:duración`, con `|` entre compases de 16 pasos; el conversor comprueba que cada compás cuadre. Los 20 efectos usan el segundo pulso o el ruido, con prioridad para que no se pisen.
 
 ## Presupuesto de CHR
 
