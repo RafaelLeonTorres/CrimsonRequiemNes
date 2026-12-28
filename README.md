@@ -152,6 +152,8 @@ Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`
 
 `python tests/nivel.py 2` comprueba un nivel entero: un robot lo cruza con las voces que se tienen al llegar, cada enemigo avisa y hace el daño del plan, el jefe se puede ganar y nada pasa de los límites de la consola. Deja fotos de sus doce tramos en `build/nivel2/`. `python tests/escena.py intro1` hace lo mismo con una escena, en `build/escenas/`.
 
+`tests/rompe.py` prueba las pruebas: cambia el código a propósito, en copias temporales, y dice qué cambios no nota ninguna.
+
 `tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia.
 
 ## Límites conocidos

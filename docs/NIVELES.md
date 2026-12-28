@@ -10,6 +10,8 @@ Un nivel N son ocho archivos, y nadie toca los de otro:
 | Enemigos | `src/world{N}.asm`, `assets/art/sprites{N}.txt`, `tests/world{N}.py` |
 | Jefe | `src/boss{N}.asm`, `assets/art/boss{N}.txt`, `tests/boss{N}.py` |
 
+Los crea, menos los de pruebas, `python tools/andamio.py N`, que además da de alta el nivel en `tools/assets.py` y `src/main.asm`. Salen de los bocetos de `docs/plan/bocetos/`: un nivel llano, con los enemigos en su tramo sin hacer nada y un jefe que no ataca, que ya construye y se juega. Cada uno sustituye lo suyo.
+
 Se construye con `python build.py`. Se comprueba con `python tests/nivel.py N --mapa`, `--enemigos` o `--jefe`, que construye antes. Las pruebas sueltas, con `python tests/playtest.py fceumm --only world{N}`. No ejecutes dos de estas órdenes a la vez: las dos escriben en `build/`.
 
 ## Ensamblador
@@ -163,7 +165,7 @@ Los de los niveles 1 y 2, en `tests/world1.py` y `tests/world2.py`, son un buen 
 | `g.objects(kind("N"))`, `put_bullet(...)` | huecos con ese enemigo; una bala enemiga |
 | `g.shot("nombre")` | captura, si las pruebas se lanzan con `--shots carpeta` |
 
-De cada enemigo se prueba: que avisa los cuadros del plan, que hace su daño y se puede esquivar como dice el plan, que muere, y que recibe el doble de su debilidad y nada de su elemento. Y los bordes: un píxel más allá de donde se activa no se activa, y si anda, da la vuelta en los muros y en los fosos. Después alguien cambiará tus números a propósito para ver si tus pruebas lo notan.
+De cada enemigo se prueba: que avisa los cuadros del plan, que hace su daño y se puede esquivar como dice el plan, que muere, y que recibe el doble de su debilidad y nada de su elemento. Y los bordes: un píxel más allá de donde se activa no se activa, y si anda, da la vuelta en los muros y en los fosos. Después alguien cambiará tus números a propósito, con `tests/rompe.py`, para ver si tus pruebas lo notan.
 
 `tests/nivel.py N --enemigos` mira además la vida y el elemento, y el tiempo: 1.500 ciclos por cuadro cada uno, entre moverse y dibujarse. `foe_walk` gasta unos 500; un `coll_at`, 100.
 
@@ -212,7 +214,7 @@ Reglas: un peligro nuevo se estrena donde fallar no cuesta nada. No se estrenan 
 
 Lo decorativo no se puede confundir con el suelo: el suelo lleva un borde claro arriba, el fondo es más oscuro y no lo lleva, y lo que hace daño tiene un color que nada más usa en el nivel.
 
-`python tests/nivel.py N --mapa` compara cada tramo con la tabla del plan, lo cruza con un explorador que solo usa las voces que se tienen al llegar, comprueba que cada puerta pide la suya y que la vida y el fragmento se alcanzan, y deja en `build/nivel{N}/` la foto de los 12 tramos. Hay que mirarlas.
+`python tests/nivel.py N --mapa` compara cada tramo con la tabla del plan, lo cruza con un explorador que solo usa las voces que se tienen al llegar, comprueba que cada puerta pide la suya y que la vida y el fragmento se alcanzan, y deja en `build/nivel{N}/` la foto de los 12 tramos, y todas juntas en `hoja.png`. Hay que mirarlas.
 
 ## Jefe: `src/boss{N}.asm`
 

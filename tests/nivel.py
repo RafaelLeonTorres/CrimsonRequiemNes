@@ -4,7 +4,7 @@
 --mapa      contenido de cada tramo, que se pueda cruzar, que cada puerta pida su voz, premios, menú, parpadeo y las 12 fotos
 --enemigos  vida y elemento, lo que cuestan de dibujos y de tiempo, y tests/worldN.py en los tres núcleos
 --jefe      robots en las tres dificultades, destellos y tests/bossN.py en los tres núcleos
---fotos     solo las 12 fotos de build/nivelN/
+--fotos     solo las 12 fotos de build/nivelN/, sueltas y juntas en hoja.png
 """
 import argparse
 import random
@@ -225,6 +225,18 @@ def job_photos(level, first, menu):
     return f"FALLO el menú deja restos en los tramos {wrong}" if wrong else f"tramos {first} a {first + 2}: fotos" + (" y menú limpio" if menu else "")
 
 
+def sheet(level):
+    """Las 12 fotos en una hoja, de izquierda a derecha y de arriba abajo."""
+    from PIL import Image
+    folder, page = ROOT / "build" / f"nivel{level}", None
+    for n in range(12):
+        photo = Image.open(folder / f"tramo{n:02}.png")
+        w, h = photo.width // 2, photo.height // 2
+        page = page or Image.new("RGB", (3 * w + 8, 4 * h + 12), (90, 90, 90))
+        page.paste(photo.resize((w, h), Image.NEAREST), (n % 3 * (w + 4), n // 3 * (h + 4)))
+    page.save(folder / "hoja.png")
+
+
 def job_foe(level, letter, want):
     """Vida y elemento del plan, y lo que cuesta cada cuadro con Aria cerca, lejos y saltando."""
     e, t = G.e, kind(letter) - 1
@@ -401,12 +413,14 @@ def main():
             jobs += [pool.submit(job_prize, level, n, ch, v, beacons) for n, c in enumerate(chunks) for ch, v in c["prizes"].items()]
             jobs += [pool.submit(job_photos, level, first, True) for first in (0, 3, 6, 9)]
             ok &= report(jobs) and not wrong
+            sheet(level)
             crowded, frames = (sum(j.result()[i] for j in crossings if not j.exception()) for i in (1, 2))
             share = 100 * crowded / max(frames, 1)
             ok &= share <= FLICKER_LIMIT
             print(f"  {'OK   ' if share <= FLICKER_LIMIT else 'FALLO'} en todo el nivel, {share:.0f} % de cuadros con más de 8 sprites en una línea (máximo {FLICKER_LIMIT})")
         elif args.fotos:
             ok &= report([pool.submit(job_photos, level, first, False) for first in (0, 3, 6, 9)])
+            sheet(level)
         if args.enemigos or everything:
             print("Enemigos:")
             ok &= report([pool.submit(job_foe, level, letter, foes[letter]) for letter in foes])

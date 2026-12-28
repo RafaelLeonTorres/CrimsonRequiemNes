@@ -1,6 +1,6 @@
 # CRIMSON REQUIEM (NES, ensamblador 6502)
 
-`python build.py` construye la ROM y `python tests/playtest.py fceumm` la juega y la comprueba. El README explica el juego y la estructura del código. Para hacer o cambiar un nivel, sus enemigos o su jefe, [docs/NIVELES.md](docs/NIVELES.md); qué lleva cada uno, [PLAN.md](PLAN.md).
+`python build.py` construye la ROM y `python tests/playtest.py fceumm` la juega y la comprueba. El README explica el juego y la estructura del código. Para hacer o cambiar un nivel, sus enemigos o su jefe, [docs/NIVELES.md](docs/NIVELES.md); qué lleva cada uno, [PLAN.md](PLAN.md). Lo que falta por hacer y los pasos para seguir están en su sección 14.
 
 ## Código
 
