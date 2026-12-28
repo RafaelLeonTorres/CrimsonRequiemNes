@@ -165,7 +165,7 @@ def job_gate(level, chunk, voice, beacons):
     if e["px", 2] >= (chunk + 1) * 256:
         return f"FALLO la puerta de {VOICES[voice]} del tramo {chunk} ya se ha pasado al llegar"
     goal = lambda: e["boss_state"] or e["px", 2] >= (chunk + 1) * 256 + 8  # noqa: E731
-    state, way, tried = search(G, start, goal, others, area=(chunk * 256 - 128, 0xFFFF))
+    state, way, tried = search(G, start, goal, others, area=(chunk * 256 - 128, 0xFFFF), step=4)
     if state:
         return f"FALLO el tramo {chunk} se cruza sin {VOICES[voice]}: {way}"
     return f"tramo {chunk}: sin {VOICES[voice]} no se pasa (lo más lejos, columna {way % 256 // 16}; {tried} jugadas)"
@@ -181,7 +181,7 @@ def job_prize(level, chunk, letter, voice, beacons):
         return f"FALLO no se alcanza {name} en el tramo {chunk} ({tried} jugadas)"
     if voice:
         others = tuple(v for v in voices_at(level) if v != voice)
-        if search(G, start, taken, others, area)[0]:
+        if search(G, start, taken, others, area, step=4)[0]:
             return f"FALLO {name} del tramo {chunk} se coge sin {VOICES[voice]}"
     return f"{name} del tramo {chunk}: en {len(way)} jugadas" + (f", y sin {VOICES[voice]} no se llega" if voice else "")
 

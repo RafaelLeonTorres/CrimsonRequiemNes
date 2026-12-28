@@ -397,6 +397,7 @@ MOVES = [
     (("", 16),),
     (("LEFT", 10),),
     (("LEFT A", 24), ("LEFT", 12)),
+    (("A", 30),),                                             # a una pasarela que tiene justo encima
 ]
 TAPS = [(("B", 2), ("", 22)), (("DOWN", 4), ("DOWN B", 20)), (("A", 14), ("A B", 20))]      # de pie, agachada y saltando
 GLIDES = [(("RIGHT A", 100),), (("LEFT A", 100),)]                                          # hasta tocar suelo
@@ -429,17 +430,18 @@ def do_move(g, move, each=lambda: None):
     return bool(e["grounded"])
 
 
-def place_key(g):
-    """Lo que distingue un sitio de otro para el explorador: dónde está, su voz, cómo ha dejado el mapa y dónde van las plataformas."""
+def place_key(g, step):
+    """Lo que distingue un sitio de otro para el explorador: dónde está (de step en step píxeles), su voz, cómo ha dejado el mapa y dónde van las plataformas."""
     e, at = g.e, g.e.symbols
     boats = tuple((e[at["o_x"] + i] >> 4, e[at["o_y"] + i] >> 4) for i in g.objects(PLATFORM))
-    return (e["px", 2] // 12, e["py", 2] // 8, e["voice"], e["gust_dir"], boats, hash(bytes(memoryview(e.wram)[:0xC00])))
+    return (e["px", 2] // step, e["py", 2] // 8, e["voice"], e["gust_dir"], boats, hash(bytes(memoryview(e.wram)[:0xC00])))
 
 
-def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000):
+def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000, step=12):
     """Busca desde start jugadas que cumplan goal() sin enemigos, sin recibir daño y solo con esas voces.
 
     Devuelve (partida al llegar, jugadas, cuántas ha probado). Sin camino, la partida es None y las jugadas, lo más lejos que llegó.
+    Para encontrar un camino basta un paso de 12 píxeles; para fiarse de que no lo hay, 4.
     """
     e = g.e
     moves = MOVES + (TAPS if len(voices) > 1 or voices[0] else []) + (GLIDES if WIND in voices else []) + (list(voices) if len(voices) > 1 else [])
@@ -466,7 +468,7 @@ def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000):
                 steps.append(path[0])
                 path = path[1]
             return e.save(), steps[::-1], tried
-        key = place_key(g)
+        key = place_key(g, step)
         if key not in seen:
             seen.add(key)
             stack.append((e.save(), 0, (move, path)))
@@ -573,7 +575,8 @@ def run_modules(modules, core, build, shots=None):
         try:
             return subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", timeout=GROUP_LIMIT)
         except subprocess.TimeoutExpired as e:
-            text = (e.stdout or b"").decode("utf-8", "replace")
+            text = e.stdout or ""                             # en Windows llega ya como texto
+            text = text if isinstance(text, str) else text.decode("utf-8", "replace")
             return subprocess.CompletedProcess(args, 1, text + f"  FALLO: el grupo {job[1]} no termina en {GROUP_LIMIT} s\n")
     failed = 0
     with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) * 3 // 4)) as pool:

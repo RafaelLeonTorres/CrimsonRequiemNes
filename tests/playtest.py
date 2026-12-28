@@ -37,11 +37,11 @@ def test_start(g, states):
 
 def test_art(g, states):
     """Lo que se ve en pantalla es lo que hay en assets/art: detecta páginas de gráficos mal puestas."""
-    files = {b.name: b for f in ("sprites.txt", "foes.txt") for b in art.parse(ROOT / "assets" / "art" / f)[2]}
     names = {WALKER: ("W0", "W1"), DRONE: ("D0", "D1"), TURRET: ("T0", "T1"), CRYSTAL: ("crystal0", "crystal1"),
              HEALTH: ("health",), SURGE: ("surge",), ONEUP: ("oneup",), BEACON: ("beacon_off", "beacon_on")}
     e, seen = g.e, set()
-    for level in (1, 2):
+    for level in range(1, e.symbols["LEVEL_COUNT"] + 1):
+        files = {b.name: b for f in ("sprites.txt", "foes.txt", f"sprites{level}.txt") for b in art.parse(ROOT / "assets" / "art" / f)[2]}
         start = start_level(g, states, level)
         x, y = e["px", 2] - 11 - e["cam_x", 2], e["py", 2] + 28
         check(any(looks_like(g, files[f"aria_idle{i}"], x, y, False) for i in (0, 1)),
@@ -73,7 +73,7 @@ def test_art(g, states):
 def test_cartridge(g, states):
     """El nivel se copia a la RAM del cartucho, el marcador no se mueve con el scroll y la música cambia de banco."""
     e = g.e
-    for level in (1, 2):
+    for level in range(1, e.symbols["LEVEL_COUNT"] + 1):
         start_level(g, states, level)
         rows = g.level_data("level_map", 192 * 13)
         got = [bytes(e[0x6000 + 16 * c + r] for r in range(13)) for c in range(192)]
@@ -318,7 +318,7 @@ def test_second_world_retry(g, states):
 
 
 def test_ending(g, states):
-    """El jefe de la catedral cae y entrega FIRE. Mientras no haya más mundos, el juego vuelve al primero con ella."""
+    """El jefe de la catedral cae, entrega FIRE y, tras la melodía, empieza la cripta con ella. Del último nivel se vuelve al primero."""
     reach_arena(g, states, 2)
     check(g.e["boss_rage"] == 1, "el centinela negro no empieza enfurecido")
     fight(g, cheat=True)
@@ -335,14 +335,23 @@ def test_ending(g, states):
         check(line in seen, f"en la escena de la voz no se lee {line}")
     g.shot("16_ending")
     e.press("START", 90)
+    check(e["state"] == SONG, f"tras la voz no sale la melodía (estado {e['state']})")
+    e.press("START", 60)
     wait_play(g)
     got = [g.e[k] for k in ("world", "reach", "voice_count", "checkpoint", "boss_state")]
-    check(got == [0, 2, 2, 0, 0], f"tras la catedral no se sigue con FIRE: {got}")
+    check(got == [2, 2, 2, 0, 0], f"tras la catedral no se sigue en la cripta con FIRE: {got}")
     g.run(60)
     g.e.press("START", 14)
     g.e.press("DOWN", 4)
     check(g.e["voice"] == FIRE, "el menú no deja ponerse FIRE")
     g.shot("17_fire")
+
+    new_game(g, states)
+    last = e.symbols["LEVEL_COUNT"]
+    e["state"], e["state_timer"], e["world"] = VICTORY, 0, last - 1
+    e.press("START", 90)
+    wait_play(g)
+    check((e["world"], e["reach"]) == (0, last), f"tras el último nivel sale el mundo {e['world']}, con {e['reach']} hechos")
 
 
 def test_drone_dive(g, states):

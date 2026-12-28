@@ -68,6 +68,13 @@ boot:
 .include "world2.asm"
 .endscope
 
+.bank 2, $A000
+.scope world3
+.include "../build/gen/level3.asm"
+.include "bank.asm"
+.include "world3.asm"
+.endscope
+
 .bank BANK_ROOM, $A000
 .scope room
 .include "../build/gen/level_room.asm"
@@ -80,4 +87,11 @@ boot:
 .include "../build/gen/boss1.asm"
 .include "bank.asm"
 .include "boss1.asm"
+.endscope
+
+.bank 12, $A000
+.scope boss3
+.include "../build/gen/boss3.asm"
+.include "bank.asm"
+.include "boss3.asm"
 .endscope

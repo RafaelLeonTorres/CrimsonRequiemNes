@@ -1,6 +1,6 @@
 # CRIMSON REQUIEM
 
-Juego original de plataformas y acción para NES, en desarrollo. Aria atraviesa dos niveles con su jefe: **The Automaton Forest**, un bosque antiguo lleno de maquinaria en ruinas, y **The Iron Cathedral**. Una intro de seis escenas cuenta por qué. Tras cada jefe Start lleva al nivel siguiente; las vidas y los cristales se conservan. Lo que falta, hasta el nivel 10 y los dos finales, está en [PLAN.md](PLAN.md).
+Juego original de plataformas y acción para NES, en desarrollo. Aria atraviesa tres niveles, cada uno con su jefe: **The Automaton Forest**, un bosque antiguo lleno de maquinaria en ruinas; **The Iron Cathedral**; y **The Frozen Crypt**, la cripta helada que hay debajo. Una intro de seis escenas cuenta por qué. Tras cada jefe Start lleva al nivel siguiente; las vidas y los cristales se conservan. Lo que falta, hasta el nivel 10 y los dos finales, está en [PLAN.md](PLAN.md).
 
 ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) · 256 KB de PRG + 256 KB de CHR + 8 KB de RAM · NTSC
 
@@ -30,13 +30,14 @@ Al pasar de nivel, el juego enseña una melodía de ocho notas en un pentagrama,
 ## Reglas
 
 - **Dificultad**, al empezar: en EASY recibes la mitad de daño y caer al vacío no mata; en HARD hay más enemigos, pegan más y el jefe se enfurece antes.
-- **Voces**: Aria empieza con CRIMSON y cada Centinela, desde el del nivel 2, guarda otra. Cada una cambia su color, su disparo y su especial, que gasta la barra de voz, y hace el doble de daño a un elemento: FIRE a ICE, ICE a WIND, WIND a THUNDER, THUNDER a WATER y WATER a FIRE. Por ahora el juego entrega FIRE; las demás se prueban en la sala de `tests/room.py`.
+- **Voces**: Aria empieza con CRIMSON y cada Centinela, desde el del nivel 2, guarda otra. Cada una cambia su color, su disparo y su especial, que gasta la barra de voz, y hace el doble de daño a un elemento: FIRE a ICE, ICE a WIND, WIND a THUNDER, THUNDER a WATER y WATER a FIRE. Por ahora el juego entrega FIRE e ICE; las demás se prueban en la sala de `tests/room.py`.
 - **Vida**: 8 corazones (16 puntos). **Vidas**: 3. Al acabarse las vidas, Start continúa desde la última baliza con 3 vidas y 0 cristales; Select vuelve al título.
-- **Cristales**: 20 dan una vida extra (hay 23 en el bosque y 16 en la catedral).
+- **Cristales**: 20 dan una vida extra (hay 23 en el bosque, 16 en la catedral y 21 en la cripta).
 - **Cápsula de corazón**: recupera 3 corazones.
 - **Surge** (rayo): unos 8 segundos de disparos carmesí con el doble de daño y carga en la mitad de tiempo.
 - **Balizas**: 3 puntos de control por nivel. Basta con pasar por ellas; al morir reapareces en la última.
-- **Vida extra**: hay una escondida en cada nivel, y solo se llega por la ruta alta: las pasarelas del bosque y los balcones de la catedral.
+- **Vida extra**: hay una escondida en cada nivel, y solo se llega por la ruta alta: las pasarelas del bosque, los balcones de la catedral y los de la cripta, donde además la tapa el hielo.
+- **Hielo**: en el suelo azul Aria patina al soltar la cruceta; con FIRE puesta pisa firme. Los bloques de hielo se derriten con un toque de FIRE, la columna entera.
 - **Peligros**: las púas quitan media vida; los fosos, una vida entera.
 - Los enemigos destruidos vuelven cuando te alejas y regresas. Lo que recoges no vuelve, salvo las cápsulas de corazón: reaparecen si mueres.
 - Lo que sueltan los enemigos cae al suelo, parpadea en el último segundo y desaparece a los 4 segundos.
@@ -45,7 +46,7 @@ El rayo normal quita 1, con Surge 2 y el cargado 4.
 
 | Enemigo | Aguante | Qué hace |
 |---|---|---|
-| **En los dos niveles** | | |
+| **En el bosque y en la catedral** | | |
 | Torreta | 4 | Fija; solo dispara cuando ya se la ve en pantalla. Parpadea un instante (20 cuadros) antes de cada disparo |
 | Guardián | 3 | Su escudo para los disparos normales de frente. Se rompe con el disparo cargado, o se le da por la espalda: tarda medio segundo en girarse |
 | **En el bosque** | | |
@@ -58,13 +59,21 @@ El rayo normal quita 1, con Surge 2 y el cargado 4.
 | Murciélago de campana | 2 | Cuelga de una cadena. Se balancea, cae y se va en zigzag hacia ti |
 | Campana viva | 3 | Vibra cuando pasas por debajo y cae a plomo. En el suelo suelta una onda baja por cada lado, y vuelve a subir |
 | Cirio | 2 | No se mueve. Se le aviva la llama y suelta una gota ardiendo que rueda hacia ti. Es de FIRE |
+| **En la cripta: todos de ICE, así que FIRE les hace el doble** | | |
+| Andante helado | 3 | El andante de siempre, con más aguante. No resbala |
+| Guardián helado | 3 | Su escudo es de hielo: un toque de FIRE o un cargado de cualquier voz lo rompe. Sin él anda el doble de deprisa |
+| Carámbano | 1 | Tiembla cuando pasas cerca y cae: quita 3. Espera a que caiga o pasa derrapando |
+| Cantor helado | 4 | Cada dos segundos levanta los brazos, toma aire y sopla una nube a la altura del pecho. Se pasa agachada |
+| Mano de hielo | 2 | Junto a las tumbas, el hielo cruje bajo tus pies y sale una mano. No te quedes quieta |
+| Sudario | 2 | Atraviesa las paredes y te sigue, pero solo si le das la espalda. Si lo miras, se tapa la cara y se para |
 | **Los jefes** | | |
 | The Crimson Sentinel | 48 | Disparo a tres alturas, onda de choque por el suelo y embestida. A media vida se enfurece: el cielo se vuelve rojo, ataca con menos pausa y salta hacia Aria |
 | The Black Sentinel | 48 | Los mismos ataques, pero empieza ya enfurecido: salta hacia Aria y ataca con menos pausa desde el primer momento |
+| The Pale Sentinel | 48 | De ICE. Sopla una nube a ras de suelo y derrapa: los dos ataques se saltan. Al levantar los brazos caen carámbanos donde haya una sombra. A media vida caen cinco, y uno queda clavado: es un bloque de hielo que frena su derrape |
 
 Si Aria y el jefe caen a la vez, cuenta como victoria.
 
-**Consejos para el jefe**: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca. El disparo a media altura se esquiva agachándose y el salto se esquiva derrapando por debajo. Tras cada golpe el jefe es invulnerable un instante (16 cuadros), así que rinde más el disparo cargado que pulsar rápido.
+**Consejos para los dos primeros**: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca. El disparo a media altura se esquiva agachándose y el salto se esquiva derrapando por debajo. Tras cada golpe el jefe es invulnerable un instante (16 cuadros), así que rinde más el disparo cargado que pulsar rápido.
 
 ## Los niveles
 
@@ -87,6 +96,18 @@ Si Aria y el jefe caen a la vez, cuenta como victoria.
 - Púas y Surge entre dos drones.
 - Dos muros seguidos que solo se cruzan derrapando, con una torreta en medio.
 - Antesala con la tercera baliza antes de la arena del jefe.
+
+**The Frozen Crypt**:
+
+- El boquete del altar. Un muro de hielo cierra el paso: aquí se aprende el menú de Start.
+- Suelo helado con andantes y un osario con carámbanos; los cristales marcan dónde esperar.
+- Escalera de tumbas, con una mano en cada rellano.
+- Foso con una columna de hielo en medio. Si la derrites, toca ir por el túnel de abajo.
+- El coro alto: túnel de derrape por abajo o balcones por arriba, hasta la vida escondida.
+- Púas con tres pilares que resbalan y un pasillo con dos cantores.
+- Un muro doble de hielo con un guardián detrás.
+- Bajada que resbala con un sudario a la espalda, Surge y foso.
+- Antesala con cápsula y tercera baliza. La puerta del jefe también es de hielo.
 
 ## Construir desde el código
 
@@ -126,9 +147,9 @@ src/
   blocks.asm        bloques con efecto: hielo, cintas, agua, lava, rejas...
   menu.asm          el menú de Start
   room.asm          sala de pruebas, con todas las voces y todos los bloques
-  boss1.asm         banco de los centinelas: ataques y dibujo
+  boss1.asm...      banco de cada jefe: ataques y dibujo (los dos primeros comparten el 1)
   bank.asm          lo que lleva todo banco de nivel o de jefe
-assets/             gráficos, historia y los dos niveles en texto (ver docs/ASSETS.md; para hacer un nivel, docs/NIVELES.md; una escena, docs/HISTORIA.md)
+assets/             gráficos, historia y niveles en texto (ver docs/ASSETS.md; para hacer un nivel, docs/NIVELES.md; una escena, docs/HISTORIA.md)
 tools/              ensamblador, conversores y banco de pruebas
 tests/              pruebas del ensamblador y de la partida
 ```
@@ -148,9 +169,9 @@ tests/              pruebas del ensamblador y de la partida
 python tests/playtest.py fceumm
 ```
 
-Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo de los dos niveles, la continuación de la partida tras quedarse sin vidas, los dos jefes, el picado del dron, el aviso de la torreta, el escudo del guardián, la compuerta, las púas, las cápsulas, la caída del botín, que lo que se ve coincida con los dibujos y varios casos límite. Las pruebas van por grupos, cada uno en su proceso. Necesita Pillow solo para `--shots`.
+Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo de los dos primeros niveles, la continuación de la partida tras quedarse sin vidas, los enemigos de cada nivel, los tres jefes, el picado del dron, el aviso de la torreta, el escudo del guardián, la compuerta, las púas, las cápsulas, la caída del botín, que lo que se ve coincida con los dibujos y varios casos límite. Las pruebas van por grupos, cada uno en su proceso. Necesita Pillow solo para `--shots`.
 
-`python tests/nivel.py 2` comprueba un nivel entero: un robot lo cruza con las voces que se tienen al llegar, cada enemigo avisa y hace el daño del plan, el jefe se puede ganar y nada pasa de los límites de la consola. Deja fotos de sus doce tramos en `build/nivel2/`. `python tests/escena.py intro1` hace lo mismo con una escena, en `build/escenas/`.
+`python tests/nivel.py 3` comprueba un nivel entero: un robot lo cruza con las voces que se tienen al llegar, cada enemigo avisa y hace el daño del plan, el jefe se puede ganar y nada pasa de los límites de la consola. Deja fotos de sus doce tramos en `build/nivel3/`. `python tests/escena.py intro1` hace lo mismo con una escena, en `build/escenas/`.
 
 `tests/rompe.py` prueba las pruebas: cambia el código a propósito, en copias temporales, y dice qué cambios no nota ninguna.
 

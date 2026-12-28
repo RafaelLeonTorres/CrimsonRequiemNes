@@ -150,9 +150,6 @@ level_spawns    = bank_info+3     ; ...cuántos objetos hay en el mapa...
 level_boss      = bank_info+4     ; ...y el banco, los dibujos y la música de su jefe
 level_boss_chr  = bank_info+5
 level_boss_song = bank_info+6
-boss_hit        = bank_info+0     ; en uno de jefe: las dos cajas (dx, dy, ancho, alto), el daño al tocarlo y su y en el suelo
-boss_touch      = bank_info+8
-boss_stand      = bank_info+9
 
 HUD_D_HP       = 1
 HUD_D_LIVES    = 2
@@ -410,6 +407,9 @@ o_aux:   .res MAX_OBJ    ; otra variable a su gusto; al aparecer una plataforma,
 boss_elem:   .res 1      ; elemento del jefe
 boss_half:   .res 1      ; puntos por media celda de su barra
 boss_rage_at: .res 1     ; se enfurece cuando su vida baja de aquí
+boss_hit:    .res 8      ; sus dos cajas (dx, dy, ancho, alto): la que recibe daño y la que lo hace. Copia de las de su banco, que las cambia con la postura
+boss_touch:  .res 1      ; lo que quita al tocarlo
+boss_stand:  .res 1      ; su y en el suelo
 gust_dir:    .res 1      ; ráfagas K_GUST_LEVEL: 0 calma, 1 a la derecha, 2 a la izquierda. La pone el nivel
 grates_own:  .res 1      ; 1 = el nivel abre sus rejas; el motor solo enciende los conductores
 lit_col:     .res 1      ; último conductor encendido (0 = ninguno desde que el nivel lo borró)

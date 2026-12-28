@@ -8,8 +8,8 @@ Todo el arte, los niveles, la música y los efectos se crearon para este proyect
 |---|---|
 | `sprites.txt` | Aria (28 poses de 24×32; la del derrape mide 32×32), objetos, disparos y efectos |
 | `foes.txt` | Enemigos que comparten varios niveles: andante (`W0`, `W1`), dron (`D`), torreta (`T`) y guardián (`E`) |
-| `boss1.txt` | El centinela (32×48, 4 poses) |
-| `tiles1.txt`, `tiles2.txt`, `tiles_room.txt` | metatiles de 16×16 de cada nivel, con su paleta y colisión. El primero es el aire que queda bajo los objetos |
+| `boss{N}.txt` | El jefe del nivel N. Los dos primeros comparten `boss1.txt` (32×48, 4 poses) |
+| `tiles{N}.txt`, `tiles_room.txt` | metatiles de 16×16 de cada nivel y de la sala de pruebas, con su paleta y colisión. El primero es el aire que queda bajo los objetos |
 | `sprites{N}.txt` | enemigos propios del nivel N, o su versión de uno de `foes.txt` si tiene el mismo nombre |
 | `title.txt` | Logotipo y escena del título |
 | `scene_*.txt` | Escenas de la historia: su mapa, sus bloques y sus figuras. Cómo se hace una: [HISTORIA.md](HISTORIA.md) |
@@ -40,7 +40,7 @@ El guardián se arma con `compose`: su escudo y su cuerpo llevan paletas distint
 
 Paletas: 4 de fondo y 4 de sprites, con 3 colores cada una más el transparente. Cada metatile usa una sola paleta de fondo (la tabla de atributos de la NES trabaja en bloques de 16×16). La paleta `bg2` es cielo: negro para siluetas, bosque y nubes, y luna.
 
-## Nivel (`assets/level1.txt`, `assets/level2.txt`)
+## Nivel (`assets/level{N}.txt`)
 
 Bloques `chunk` … `end` de 13 filas × 16 columnas que se unen de izquierda a derecha (12 bloques = 192 columnas). Cada carácter es un metatile de `tiles{N}.txt` o un objeto:
 
@@ -48,7 +48,7 @@ Bloques `chunk` … `end` de 13 filas × 16 columnas que se unen de izquierda a 
 
 Tras un tramo, `hard <letra> <columna> <fila>` pone un enemigo que solo sale en HARD. Cómo se hace un nivel de principio a fin: [NIVELES.md](NIVELES.md).
 
-El salto llega a 3 metatiles. Agachada mide 14 px de alto, así que derrapando pasa por huecos de un metatile; de pie necesita dos. El conversor exige suelo bajo `P`, `K`, `W`, `T` y `E`. El guardián mide 32 px de alto: necesita dos metatiles libres. Un túnel necesita dos metatiles de suelo libre antes y después. Una pared más alta que 3 metatiles no se salta. Para que algo solo se alcance desde arriba tiene que estar a más de 5 metatiles del suelo. `tests/playtest.py` comprueba que el nivel se puede recorrer de principio a fin.
+El salto llega a 3 metatiles. Agachada mide 14 px de alto, así que derrapando pasa por huecos de un metatile; de pie necesita dos. El conversor exige suelo bajo `P`, `K`, `W`, `T` y `E`. El guardián mide 32 px de alto: necesita dos metatiles libres. Un túnel necesita dos metatiles de suelo libre antes y después. Una pared más alta que 3 metatiles no se salta. Para que algo solo se alcance desde arriba tiene que estar a más de 5 metatiles del suelo. `tests/nivel.py N --mapa` comprueba que el nivel se puede recorrer de principio a fin.
 
 El último tramo es la arena: el combate empieza cuando la cámara llega al final. Qué jefe y qué música lleva cada nivel se dice en `LEVELS`, en `tools/assets.py`.
 

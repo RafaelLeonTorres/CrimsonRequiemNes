@@ -28,8 +28,8 @@ MAX_TILES, MAX_SPAWNS = 128, 64
 HARD = 0x80                     # en el tipo de un objeto: solo sale en HARD
 
 # nivel -> jefe que lo cierra y su música; jefe -> su música
-LEVELS = [(1, "LEVEL"), (1, "CATHEDRAL")]
-BOSSES = {1: "BOSS"}
+LEVELS = [(1, "LEVEL"), (1, "CATHEDRAL"), (3, "CRYPT")]
+BOSSES = {1: "BOSS", 3: "BOSS"}
 
 BANK_LEVEL, BANK_BOSS, BANK_MUSIC, BANK_PLAY, BANK_STORY, BANK_ROOM = 0, 10, 20, 23, 24, 26
 # Los bancos de nivel y de jefe empiezan igual: 6 saltos y estas tablas, seguidas. El motor las lee con el mismo nombre.
@@ -313,6 +313,7 @@ def generate(root, out):
         text += byte_lines("", table_of([kinds.index(m.args[1]) if m.args[1] in kinds else 0 for m in world], MAX_TILES))
         text += f'.assert * == ${HEAD["level_map"]:04X}, "el mapa no está en su sitio"\n'
         text += byte_lines("map", [t for col in columns for t in col])
+        text += "".join(f"BLOCK_{m.name} = {i}\n" for i, m in enumerate(world))
         write(f"level{n}", text + foe_code(letters) + metasprites(data))
         summary.append(f"nivel {str(n).strip('_')}: fondo {len(table.tiles)}/256, {len(world)}/{MAX_TILES} bloques, "
                        f"enemigos {len(foes.cells)}/64 celdas, {len(spawns)}/{MAX_SPAWNS} objetos")

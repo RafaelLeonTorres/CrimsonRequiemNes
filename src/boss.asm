@@ -95,6 +95,12 @@ boss_start:
     pha
     lda level_boss
     jsr bank_b
+    ldx #9
+@boxes:
+    lda bank_info,x
+    sta boss_hit,x
+    dex
+    bpl @boxes
     jsr bk_start
     pla
     jmp play_music

@@ -63,6 +63,8 @@ bullets:            ; las balas propias, si las hay
 
 El motor hace solo todo esto: hacerlo aparecer al acercarse la cámara (apoyado en el suelo de su celda y mirando hacia Aria), quitarlo al alejarse, el daño por contacto, los golpes con la rueda de elementos, el destello, la explosión y el premio, y la congelación. Un enemigo congelado no recibe llamadas a `upd_`, se puede pisar y se dibuja azul.
 
+Si el plan no da un número, usa los de los niveles hechos y dilo en el informe: tocarlos quita 3 en los clásicos y 2 en los demás, sus balas quitan 2, se activan entre 32 y 64 px de Aria y descansan 30 cuadros o más entre un ataque y otro.
+
 ### Variables de cada enemigo
 
 `o_x` y `o_xh` (x), `o_y`, `o_dir` (0 mira a la derecha, 1 a la izquierda), `o_hp`, `o_elem` (se puede cambiar en marcha) y `o_flash` son del motor. A tu gusto, y a cero al aparecer: `o_state`, `o_timer`, `o_aux`, `o_xsub`, `o_ysub`, `o_vxl`/`o_vxh`, `o_vyl`/`o_vyh`. `o_base` nace con su y. `o_solid` = 1 hace que se pueda pisar por arriba; si además se mueve, lleva a Aria.
@@ -89,7 +91,7 @@ Reciben X = enemigo y lo conservan. Cambian A, Y, `cx`, `cy` y `tmp` a `tmp+5`.
 | `foe_spawn` | crea otro enemigo de tipo A (`OBJ_N`) en (`cx`, `cy`). C=1 e Y = su hueco |
 | `foe_gone` | desaparece sin explotar |
 
-Del motor también valen: `coll_at` (A = `COL_AIR`, `COL_SOLID`, `COL_PLATFORM` o `COL_HAZARD` del punto `cx`, `cy`, los dos de 16 bits; cambia X), `kind_at` (A = efecto del bloque, `K_WATER`...), `random` (A al azar; conserva X), `play_sfx` (A = `SFX_x`; conserva X e Y), `fx_spawn` (A = `FX_POOF`, `FX_SPARK`, `FX_DUST` o `FX_BOOM` en `cx`, `cy`; cambia X), `player_damage_by` (A = daño, X = elemento), `block_set` y `block_temp` (A = bloque para el punto `cx`, `cy`; el segundo dura X × 4 cuadros). `frame` cuenta cuadros. Tras una rutina que cambia X: `ldx obj_i`.
+Del motor también valen: `coll_at` (A = `COL_AIR`, `COL_SOLID`, `COL_PLATFORM` o `COL_HAZARD` del punto `cx`, `cy`, los dos de 16 bits; cambia X), `kind_at` (A = efecto del bloque, `K_WATER`...), `random` (A al azar; conserva X), `play_sfx` (A = `SFX_x`; conserva X e Y), `fx_spawn` (A = `FX_POOF`, `FX_SPARK`, `FX_DUST` o `FX_BOOM` en `cx`, `cy`; cambia X), `player_damage_by` (A = daño, X = elemento), `block_set` y `block_temp` (A = bloque para el punto `cx`, `cy`; el segundo dura X × 4 cuadros). El número de un bloque es `BLOCK_nombre`, con el nombre que lleva en `tiles{N}.txt`; no lo escribas a mano, que cambia al añadir otros. `frame` cuenta cuadros. Tras una rutina que cambia X: `ldx obj_i`.
 
 Sonidos que hay: `SFX_ENEMY_SHOT`, `SFX_ALERT` (aviso), `SFX_SLAM` (golpe pesado), `SFX_CLINK` (rebote), `SFX_EXPLODE`, `SFX_HIT`, `SFX_LAND`, `SFX_FLAME`, `SFX_ZAP`, `SFX_BOLT`, `SFX_FREEZE`, `SFX_MELT`, `SFX_SPLASH`, `SFX_WHIRL`, `SFX_SHARD`, `SFX_BLADE`, `SFX_DROP`, `SFX_GRATE`. Un aviso suena una vez, no en cada cuadro.
 
@@ -149,7 +151,7 @@ def test_trap(g, states):
     check(lost(g) == 3, f"quita {lost(g)}")
 ```
 
-Los de los niveles 1 y 2, en `tests/world1.py` y `tests/world2.py`, son un buen modelo.
+El modelo más completo es `tests/world3.py`.
 
 | Ayuda | Qué hace |
 |---|---|
@@ -163,15 +165,20 @@ Los de los niveles 1 y 2, en `tests/world1.py` y `tests/world2.py`, son un buen 
 | `g.run(n, "RIGHT", "A")` | n cuadros con esos botones |
 | `e["px", 2]`, `e["hp"]`, `e["invuln"]` | cualquier variable, para leer o escribir; con 2, de 16 bits |
 | `g.objects(kind("N"))`, `put_bullet(...)` | huecos con ese enemigo; una bala enemiga |
+| `drawn(g, "world3.ms_Q1")` | si ese dibujo está ahora en pantalla |
 | `g.shot("nombre")` | captura, si las pruebas se lanzan con `--shots carpeta` |
 
-De cada enemigo se prueba: que avisa los cuadros del plan, que hace su daño y se puede esquivar como dice el plan, que muere, y que recibe el doble de su debilidad y nada de su elemento. Y los bordes: un píxel más allá de donde se activa no se activa, y si anda, da la vuelta en los muros y en los fosos. Después alguien cambiará tus números a propósito, con `tests/rompe.py`, para ver si tus pruebas lo notan.
+De cada enemigo se prueba: que avisa los cuadros del plan, que hace su daño y se puede esquivar como dice el plan, que muere, y que recibe el doble de su debilidad y nada de su elemento. Y los bordes: un píxel más allá de donde se activa no se activa, y si anda, da la vuelta en los muros y en los fosos.
+
+Y lo que se ve, que es lo que más se olvida: que cada aviso, cada postura y cada paso de la animación enseña su dibujo, y que mira hacia donde toca. Con `drawn` es una línea por postura.
+
+Antes de entregar, rompe tu código a propósito: `python tests/rompe.py cambios.txt world{N}`, con unos veinte cambios de números, signos y saltos, uno por línea (`archivo | texto | reemplazo`). Un cambio que no note ninguna prueba pide una prueba, o ese código sobra. Alguien hará después otros veinte. Si las pruebas tardan más de 20 segundos, repártelas en una lista `GROUPS`, como en `tests/boss3.py`: cada grupo va en su proceso.
 
 `tests/nivel.py N --enemigos` mira además la vida y el elemento, y el tiempo: 1.500 ciclos por cuadro cada uno, entre moverse y dibujarse. `foe_walk` gasta unos 500; un `coll_at`, 100.
 
 ## Mapa: `assets/level{N}.txt` y `assets/art/tiles{N}.txt`
 
-El mapa son 12 bloques `chunk` ... `end` de 13 filas de 16 caracteres. Cada carácter es un bloque de `tiles{N}.txt` o un objeto: `P` inicio, `K` baliza, `C` cristal, `H` cápsula, `U` Surge, `L` vida, `J` fragmento, `M` plataforma, y las letras de los enemigos. Bajo un objeto queda el aire que tenga a su izquierda. Los de HARD van detrás del `end` de su tramo:
+El mapa son 12 bloques `chunk` ... `end` de 13 filas de 16 caracteres. Cada carácter es un bloque de `tiles{N}.txt` o un objeto: `P` inicio, `K` baliza, `C` cristal, `H` cápsula, `U` Surge, `L` vida, `J` fragmento, `M` plataforma, y las letras de los enemigos. Bajo un objeto queda el aire que tenga a su izquierda: en medio de una columna, una vidriera o un órgano, el adorno sale con un hueco o repetido. Ponlo en aire liso. Los de HARD van detrás del `end` de su tramo:
 
 ```
 end
@@ -210,9 +217,9 @@ Lo que Aria puede hacer, medido en el juego. Diseña con ello:
 | Derrape | 65 px por huecos de 1 bloque, con 2 de suelo libre antes y después |
 | Techo de 3 bloques sobre 9 de lava | no se salta ni se planea |
 
-Reglas: un peligro nuevo se estrena donde fallar no cuesta nada. No se estrenan dos enemigos en el mismo tramo. Nada que mate queda fuera de la pantalla cuando hay que saltar. Aria nunca se queda encerrada: o hay salida o es un foso. La arena (tramo 11) no se toca: el jefe cuenta con ella.
+Reglas: un peligro nuevo se estrena donde fallar no cuesta nada. No se estrenan dos enemigos en el mismo tramo. Nada que mate queda fuera de la pantalla cuando hay que saltar. Aria nunca se queda encerrada: o hay salida o es un foso. Un enemigo que persigue no puede alcanzar a quien pasa andando sin pararse. La arena (tramo 11) no se toca: el jefe cuenta con ella.
 
-Lo decorativo no se puede confundir con el suelo: el suelo lleva un borde claro arriba, el fondo es más oscuro y no lo lleva, y lo que hace daño tiene un color que nada más usa en el nivel.
+Lo decorativo no se puede confundir con el suelo: el suelo lleva un borde claro arriba, el fondo es más oscuro y no lo lleva, y lo que hace daño tiene un color que nada más usa en el nivel. Un color significa lo mismo en los doce tramos, y se dice en la cabecera de `tiles{N}.txt`: en la cripta, el azul vivo resbala o se derrite, el gris es piedra que no resbala, el rojo hace daño y el azul apagado es fondo. Las columnas van del suelo al techo, y las cadenas y las lámparas cuelgan de algo.
 
 `python tests/nivel.py N --mapa` compara cada tramo con la tabla del plan, lo cruza con un explorador que solo usa las voces que se tienen al llegar, comprueba que cada puerta pide la suya y que la vida y el fragmento se alcanzan, y deja en `build/nivel{N}/` la foto de los 12 tramos, y todas juntas en `hoja.png`. Hay que mirarlas.
 
@@ -226,7 +233,9 @@ TOUCH_X, TOUCH_Y, TOUCH_W, TOUCH_H, TOUCH_DMG            ; la que lo hace, y cu�
 STAND = BOSS_FLOOR - 48                                  ; boss_y con los pies en el suelo (BOSS_FLOOR = 176)
 ```
 
-y las rutinas `bank_start` (coloca al jefe, pone `boss_elem` y, si no son 48 puntos, llama a `boss_life`), `bank_tick` (un cuadro), `bank_draw` y la tabla `bullets`, igual que las de un nivel.
+Al empezar el combate se copian a la RAM, seguidas y en ese orden: `boss_hit` (las dos cajas), `boss_touch` (el daño) y `boss_stand`. Si en una postura el jefe es más bajo o más ancho, escribe ahí sus cajas, en cada cuadro y según `boss_state`: la furia puede pillarlo a medias.
+
+Declara también las rutinas `bank_start` (coloca al jefe, pone `boss_elem` y, si no son 48 puntos, llama a `boss_life`), `bank_tick` (un cuadro), `bank_draw` y la tabla `bullets`, igual que las de un nivel.
 
 | Variable | Qué es |
 |---|---|
@@ -238,13 +247,17 @@ y las rutinas `bank_start` (coloca al jefe, pone `boss_elem` y, si no son 48 pun
 | `boss_vx`, `boss_vy`, `boss_xsub`, `boss_ysub` | velocidad 8.8 y fracciones |
 | `level_vars` | 128 bytes a cero al empezar el combate |
 
-Rutinas: `boss_face` (mira a Aria), `boss_gravity` (cae; C=1 si está en el suelo), `boss_sky` (A = color de fondo), `ebullet_spawn` (A = bala, `cx`/`cy`, `tmp` = vx y `tmp+2` = vy con signo; C=1 y X = su hueco), `clear_ebullets`, `player_damage_by`, y `shake` = cuadros de temblor. Las ayudas `foe_` no sirven: son para enemigos.
+Rutinas: `boss_face` (mira a Aria), `boss_gravity` (cae; C=1 si está en el suelo), `boss_sky` (A = color de fondo), `ebullet_spawn` (A = bala, `cx`/`cy`, `tmp` = vx y `tmp+2` = vy con signo; C=1 y X = su hueco), `clear_ebullets`, `player_damage_by`, `coll_at`, `block_set` (A = `world{N}.BLOCK_nombre`), y `shake` = cuadros de temblor. Las ayudas `foe_` no sirven: son para enemigos.
 
-El ejemplo es `src/boss1.asm`. El jefe se dibuja en 64 celdas propias; 32 px de ancho son 4 sprites por línea. El arte mira a la izquierda.
+`bank_draw` empieza con el sitio del jefe ya puesto: `ldy #MS_x` y `jsr paint`. Para pintar otra cosa, como la sombra de algo que va a caer, pon su punto del nivel en `cx` y `cy` (16 bits), llama a `screen_pos` y luego a `paint`.
+
+Los ejemplos son `src/boss1.asm` y `src/boss3.asm`, que cambia sus cajas con la postura, pinta sombras y deja un bloque en la arena. El jefe se dibuja en 64 celdas propias; 32 px de ancho son 4 sprites por línea, y Aria gasta 3: una nube de 48 px a su lado parpadea. El arte mira a la izquierda.
+
+Si el plan no da el daño, su cuerpo y sus embestidas quitan 4, y los demás ataques, 3.
 
 Reglas de un combate justo: cada ataque avisa lo que dice el plan, con una postura que no se confunda con otra. La primera vez que sale cada uno, sale solo. Tras cada ataque hay un reposo de 24 cuadros o más, que es cuando se le pega. Los avisos no se acortan con la furia ni con la dificultad.
 
-En las pruebas, `arena(g, states, N, voice, dif)` deja el combate empezado y al jefe en su primer reposo. Para probar un ataque se escribe `e["boss_state"]` y `e["boss_timer"]`. `tests/nivel.py N --jefe` enfrenta al jefe con robots en las tres dificultades.
+En las pruebas, `arena(g, states, N, voice, dif)` deja el combate empezado y al jefe en su primer reposo. Para probar un ataque se escribe `e["boss_state"]` y `e["boss_timer"]`. De cada postura se prueba su dibujo, con `drawn(g, "boss{N}.ms_boss_x")`, y sus cajas, un píxel dentro y uno fuera. `tests/nivel.py N --jefe` enfrenta al jefe con robots en las tres dificultades.
 
 ## Límites
 
