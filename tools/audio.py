@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Música y efectos originales de CRIMSON REQUIEM -> build/gen/audio_data.asm.
+"""Música y efectos originales de CRIMSON REQUIEM -> build/gen/music.asm (datos) y common.asm (tablas del motor).
 
 Notación: "NOTA:ticks" (un tick = 1/16), "R:n" silencio, "|" separa compases de 16 ticks.
 En el ruido: k bombo, s caja, h platillo. El triángulo se escribe en su octava real.
 """
 
 CPU_HZ = 1789773
+BANK, BANK_SIZE = 20, 0x2000       # primer banco de música; en él van también los efectos
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 # nombre: (ciclo de trabajo, volumen, cuadros por cada -1 de volumen; 0 = sostenido)
@@ -198,7 +199,7 @@ def byte_lines(data):
 
 
 def generate():
-    """Devuelve (constantes, código de datos)."""
+    """Devuelve (constantes, tablas que el motor necesita siempre a la vista, datos por bancos)."""
     consts = "".join(f"MUS_{n} = {i}\n" for i, n in enumerate(SONGS))
     consts += "".join(f"SFX_{n} = {i}\n" for i, n in enumerate(SFX))
     out = []
@@ -208,7 +209,8 @@ def generate():
     out.append("inst_duty:\n" + byte_lines([(d << 6) | 0x30 for d, _, _ in INSTRUMENTS.values()]))
     out.append("inst_vol:\n" + byte_lines([v for _, v, _ in INSTRUMENTS.values()]))
     out.append("inst_decay:\n" + byte_lines([k for _, _, k in INSTRUMENTS.values()]))
-    out.append("song_table:\n    .word " + ", ".join(f"song_{n}" for n in SONGS) + "\n")
+    sfx = "".join(f"sfx_{n}:\n" + byte_lines(d) for n, (_, _, d) in SFX.items())
+    music, free, banks = [f".bank {BANK}, $8000\n" + sfx], [BANK_SIZE - sum(len(d) for _, _, d in SFX.values())], []
     for name, song in SONGS.items():
         channels, lengths = [], set()
         for key in ("p1", "p2", "tri", "noise"):
@@ -218,11 +220,22 @@ def generate():
             lengths.add(total)
         assert len(lengths) == 1, f"{name}: los canales duran distinto {lengths}"
         labels = [f"song_{name}_{i}" for i in range(4)]
-        out.append(f"song_{name}:\n    .byte {song['tempo']}\n    .word {', '.join(labels)}\n")
-        out += [f"{label}:\n" + byte_lines(data) for label, data in zip(labels, channels)]
+        text = f"song_{name}:\n    .byte {song['tempo']}\n    .word {', '.join(labels)}\n"
+        text += "".join(f"{label}:\n" + byte_lines(data) for label, data in zip(labels, channels))
+        size = 9 + sum(map(len, channels))
+        slot = next((i for i, room in enumerate(free) if room >= size), len(free))
+        assert slot < 3, "la música no cabe en sus tres bancos"
+        if slot == len(free):
+            music.append(f".bank {BANK + slot}, $8000\n")
+            free.append(BANK_SIZE)
+        music[slot] += text
+        free[slot] -= size
+        banks.append(BANK + slot)
+    out.append("song_bank:\n" + byte_lines(banks))
+    out.append("song_lo:\n" + "".join(f"    .byte <song_{n}\n" for n in SONGS))
+    out.append("song_hi:\n" + "".join(f"    .byte >song_{n}\n" for n in SONGS))
     out.append("sfx_chan:\n" + byte_lines([c for c, _, _ in SFX.values()]))
     out.append("sfx_priority:\n" + byte_lines([p for _, p, _ in SFX.values()]))
     out.append("sfx_lo:\n" + "".join(f"    .byte <sfx_{n}\n" for n in SFX))
     out.append("sfx_hi:\n" + "".join(f"    .byte >sfx_{n}\n" for n in SFX))
-    out += [f"sfx_{n}:\n" + byte_lines(d) for n, (_, _, d) in SFX.items()]
-    return consts, "".join(out)
+    return consts, "".join(out), "".join(music)

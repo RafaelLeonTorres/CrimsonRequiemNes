@@ -1,6 +1,6 @@
-; Construcción de la OAM. El sprite 0 marca la división del HUD y Aria ocupa los
-; huecos 1-8, fijos. El resto (9-63) se reparte empezando cada cuadro en otro
-; sitio: si hay más de 8 sprites en una línea, los que se pierden van rotando.
+; Construcción de la OAM. El hueco 0 queda libre y Aria ocupa los huecos 1-8,
+; fijos. El resto (9-63) se reparte empezando cada cuadro en otro sitio: si hay
+; más de 8 sprites en una línea, los que se pierden van rotando.
 ROT_FIRST = 36            ; hueco 9
 ROT_COUNT = 55
 ROT_STEP  = 52            ; 13 huecos, primo con 55: recorre todos
@@ -91,7 +91,7 @@ draw_metasprite:
     rts
 
 draw_all:
-    ldx #4                ; esconde todo menos el sprite 0
+    ldx #0                ; esconde todo
     lda #$FF
 @hide:
     sta oam,x
@@ -100,14 +100,6 @@ draw_all:
     inx
     inx
     bne @hide
-    lda #23               ; sprite 0 sobre la línea del HUD
-    sta oam
-    lda #SPR_SPLIT
-    sta oam+1
-    lda #$20              ; detrás del fondo
-    sta oam+2
-    lda #24
-    sta oam+3
     jsr oam_fixed
     jsr draw_player
     lda oam_rot
@@ -130,7 +122,7 @@ draw_all:
     jsr draw_projectiles
     jmp draw_objects
 
-; Los 8 huecos que siguen al sprite 0, en orden.
+; Los 8 huecos de Aria, en orden.
 oam_fixed:
     lda #4
     sta oam_idx
@@ -261,7 +253,10 @@ draw_player:
     lda #3
     sta spr_pal
 @ready:
-    lda p_frame
+    ldx p_frame           ; las poses se reparten en dos páginas de gráficos
+    lda aria_page,x
+    sta chr_r+2
+    txa
     asl a
     tax
     lda aria_frames,x
@@ -319,7 +314,7 @@ draw_player:
 
 draw_boss:
     lda boss_state
-    beq @hidden
+    beq @paint            ; sin jefe, el nivel puede pintar lo suyo
     cmp #B_DEAD
     beq @hidden
     cmp #B_DYING
@@ -346,75 +341,11 @@ draw_boss:
 @facing:
     lda boss_flash
     and #2
-    beq @pose
+    beq @paint
     lda #2                ; destello gris al recibir un golpe
     sta spr_pal
-@pose:
-    ldx #0                ; 0 reposo, 1 disparo, 2 golpe, 3 embestida
-    lda boss_state
-    cmp #B_SHOOT
-    bne @shock
-    ldx #1
-@shock:
-    cmp #B_SHOCK
-    bne @warn
-    ldx #2
-@warn:
-    cmp #B_WARN
-    bne @leap
-    ldx #3
-    bne @shake
-@leap:
-    cmp #B_LEAP
-    bne @rage
-    ldx #2
-    lda boss_timer
-    cmp #24
-    bcc @frame
-    bne @shake
-    inx                   ; en el aire
-    bne @frame
-@rage:
-    cmp #B_RAGE
-    bne @charge
-    ldx #2
-    lda frame
-    and #8
-    beq @shake
-    dex
-@shake:
-    lda frame             ; tiembla cuando avisa
-    and #2
-    beq @frame
-    inc spr_x
-    bne @frame
-    inc spr_x+1
-    jmp @frame
-@charge:
-    cmp #B_CHARGE
-    bne @frame
-    ldx #3
-@frame:
-    txa
-    asl a
-    tax
-    lda boss_frames,x
-    sta ptr
-    lda boss_frames+1,x
-    sta ptr+1
-    jmp draw_metasprite
-
-boss_frames:
-    .word ms_boss_idle, ms_boss_shoot, ms_boss_slam, ms_boss_charge
-
-; Cuadros A/B por tipo: andante, dron, torreta, guardián, cristal, cápsula, surge, vida, baliza.
-obj_frames:
-    .word ms_walker0, ms_walker1, ms_drone0, ms_drone1, ms_turret0, ms_turret1
-    .word ms_guard0, ms_guard1
-    .word ms_crystal0, ms_crystal1, ms_health, ms_health, ms_surge, ms_surge
-    .word ms_oneup, ms_oneup, ms_beacon_off, ms_beacon_on
-guard_bare_frames:
-    .word ms_guard_bare0, ms_guard_bare1
+@paint:
+    jmp bk_paint
 
 draw_objects:
     lda frame
@@ -468,67 +399,25 @@ draw_object:
     sta spr_pal
 @noflash:
     lda o_type,x
-    cmp #OBJ_DRONE        ; el dron avisa antes de bajar
-    bne @orient
-    lda o_state,x
-    cmp #1
-    bne @orient
-    lda #3
-    sta spr_pal
-    lda frame
-    and #2
-    beq @orient
-    inc spr_x
-    bne @orient
-    inc spr_x+1
-@orient:
-    lda o_type,x
     cmp #OBJ_CRYSTAL
-    bcs @pick
-    ldy o_dir,x           ; los enemigos miran a la izquierda en el arte
-    bne @pick
+    bcs @item
+    lda o_dir,x           ; los enemigos miran a la izquierda en el arte
+    bne @foe
     lda #$40
     sta spr_flip
-@pick:
-    ldy #0                ; Y = cuadro A o B
-    lda o_type,x
-    cmp #OBJ_WALKER
-    bne @drone
-    lda frame
-    and #8
-    jmp @bit
-@drone:
-    cmp #OBJ_DRONE
-    bne @turret
-    lda frame
-    and #4
-    jmp @bit
-@turret:
-    cmp #OBJ_TURRET
-    bne @guard
-    lda o_timer,x         ; recién disparado o apuntando: cuadro B
-    cmp #82
-    bcs @aim
-    lda o_xsub,x
-    beq @frame
-    lda frame
-    and #4
-    jmp @bit
-@aim:
-    iny
-    bne @frame
-@guard:
-    cmp #OBJ_GUARD
-    bne @crystal
-    lda o_x,x             ; los pies siguen al movimiento
-    and #4
-    jmp @bit
-@crystal:
+@foe:
+    jsr bk_draw
+    ldx obj_draw
+    rts
+@item:
+    ldy #0                ; Y = cuadro A o B: el cristal se mueve y la baliza se enciende
     cmp #OBJ_CRYSTAL
     bne @beacon
     lda frame
     and #16
-    jmp @bit
+    beq @frame
+    iny
+    bne @frame
 @beacon:
     cmp #OBJ_BEACON
     bne @frame
@@ -536,41 +425,26 @@ draw_object:
     cmp o_hp,x
     bcc @frame
     iny
-    bne @frame
-@bit:
-    beq @frame
-    iny
 @frame:
     sty tmp
     lda o_type,x
-    cmp #OBJ_GUARD
-    bne @idx
-    lda o_state,x
-    bne @idx
-    lda tmp               ; guardián sin escudo: cuadro del cuerpo
     asl a
-    tay
-    lda guard_bare_frames,y
-    sta ptr
-    lda guard_bare_frames+1,y
-    sta ptr+1
-    jmp @draw
-@idx:
-    lda o_type,x
-    asl a
-    sec
-    sbc #2
+    sbc #OBJ_CRYSTAL*2-1  ; C=0 tras asl: resta uno más
     ora tmp
     asl a
     tay
-    lda obj_frames,y
+    lda item_frames,y
     sta ptr
-    lda obj_frames+1,y
+    lda item_frames+1,y
     sta ptr+1
-@draw:
     jsr draw_metasprite
     ldx obj_draw
     rts
+
+; Cuadros A y B de cada objeto, desde OBJ_CRYSTAL
+item_frames:
+    .word ms_crystal0, ms_crystal1, ms_health, ms_health, ms_surge, ms_surge
+    .word ms_oneup, ms_oneup, ms_beacon_off, ms_beacon_on
 
 draw_projectiles:
     ldx #3

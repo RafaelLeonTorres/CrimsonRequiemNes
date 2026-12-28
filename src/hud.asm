@@ -1,4 +1,4 @@
-; HUD en las filas 0-3 (fijas gracias a la división por sprite 0):
+; HUD en las filas 0-3 (fijas: una interrupción cambia el scroll al terminar la 3):
 ; fila 1: vida, vidas y cristales; fila 2: pausa, barra del jefe o Surge; fila 3: línea.
 
 str_aria:     .text "ARIA"
@@ -291,4 +291,19 @@ blanks:
     jsr vram_put
     dex
     bne blanks
+    rts
+
+; A = 0..255 -> X = decenas (tope 9), A = unidades
+two_digits:
+    ldx #0
+@ten:
+    cmp #10
+    bcc @done
+    sbc #10
+    inx
+    cpx #10
+    bcc @ten
+    ldx #9
+    lda #9
+@done:
     rts

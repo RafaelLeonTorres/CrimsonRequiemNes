@@ -1,17 +1,77 @@
-; Acceso al nivel, colisiones y subida de columnas a las nametables.
-; Cada mundo es un mapa de punteros a columnas de 13 metatiles.
+; El nivel en la RAM del cartucho: carga, colisiones y subida de columnas a las nametables.
+; Cada columna ocupa 16 bytes de level_ram: 13 bloques y 3 libres.
 
-; X = fila (0..12), Y = columna -> A = metatile. No toca X ni Y.
-mt_at:
-    lda (map_lo),y
-    sta lvl_ptr
-    lda (map_hi),y
-    sta lvl_ptr+1
-    sty ov_t+1
-    txa
-    tay
-    lda (lvl_ptr),y
-    ldy ov_t+1
+; Pone el banco del nivel actual y copia a la RAM su mapa, sus bloques y sus objetos.
+level_load:
+    lda world             ; el nivel n está en el banco n
+    jsr bank_b
+    ldx #0
+@tables:                  ; 1 KB seguido, de mt_tl a spawn_param
+    lda level_tables,x
+    sta mt_tl,x
+    lda level_tables+$100,x
+    sta mt_tl+$100,x
+    lda level_tables+$200,x
+    sta mt_tl+$200,x
+    lda level_tables+$300,x
+    sta mt_tl+$300,x
+    inx
+    bne @tables
+    lda #<level_map
+    sta ptr
+    lda #>level_map
+    sta ptr+1
+    lda #0
+    sta col_ptr
+    lda #>level_ram
+    sta col_ptr+1
+    ldx #LEVEL_WIDTH
+@column:
+    ldy #12
+@block:
+    lda (ptr),y
+    sta (col_ptr),y
+    dey
+    bpl @block
+    lda ptr
+    clc
+    adc #13
+    sta ptr
+    bcc @same
+    inc ptr+1
+@same:
+    lda col_ptr
+    clc
+    adc #16
+    sta col_ptr
+    bcc @next
+    inc col_ptr+1
+@next:
+    dex
+    bne @column
+    lda level_bg
+    jsr chr_background
+    lda level_foes
+    jsr chr_foes
+    lda level_spawns
+    sta spawn_end
+    jmp bk_start
+
+; A = columna -> col_ptr
+column_ptr:
+    pha
+    asl a
+    asl a
+    asl a
+    asl a
+    sta col_ptr
+    pla
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    ora #>level_ram
+    sta col_ptr+1
     rts
 
 ; Clase de colisión del punto (cx, cy) en coordenadas del nivel. Cambia X e Y.
@@ -25,26 +85,18 @@ coll_at:
     lsr a
     lsr a
     lsr a
-    tax
+    sta lvl_ptr           ; la fila; columna*16 es cx sin sus 4 bits bajos
     lda cx+1
-    bmi @solid
-    cmp #16
+    cmp #>LEVEL_PX        ; los negativos también quedan fuera
     bcs @solid
-    asl a
-    asl a
-    asl a
-    asl a
-    sta ov_t
+    ora #>level_ram
+    sta lvl_ptr+1
     lda cx
-    lsr a
-    lsr a
-    lsr a
-    lsr a
-    ora ov_t
-    cmp #LEVEL_WIDTH
-    bcs @solid
-    tay
-    jsr mt_at
+    and #$F0
+    ora lvl_ptr
+    sta lvl_ptr
+    ldy #0
+    lda (lvl_ptr),y
     tax
     lda mt_coll,x
     rts
@@ -55,7 +107,7 @@ coll_at:
     lda #COL_SOLID
     rts
 
-; Prepara en col_buf/col_attr la columna de metatiles A.
+; Prepara en col_buf/col_attr la columna A del nivel.
 prepare_column:
     sta pc_col
     and #$0F
@@ -68,12 +120,9 @@ prepare_column:
     lsr a
     ora #$20
     sta col_addr_hi
-    ldy pc_col
-    lda (map_lo),y
-    sta col_ptr
-    lda (map_hi),y
-    sta col_ptr+1
-    ldx #0                ; X = fila de tiles, pc_row = fila de metatiles
+    lda pc_col
+    jsr column_ptr
+    ldx #0                ; X = fila de tiles, pc_row = fila de bloques
     stx pc_row
 @rows:
     ldy pc_row
@@ -106,16 +155,7 @@ prepare_column:
     sta col_attr_hi
     lda pc_col
     and #$FE
-    tay                   ; las dos columnas del bloque de 32 px
-    lda (map_lo),y
-    sta col_ptr
-    lda (map_hi),y
-    sta col_ptr+1
-    iny
-    lda (map_lo),y
-    sta col_ptr2
-    lda (map_hi),y
-    sta col_ptr2+1
+    jsr column_ptr        ; las dos columnas del bloque de 32 px: la derecha, 16 bytes después
     ldx #0                ; atributo 0..6
 @attr:
     txa
@@ -124,9 +164,10 @@ prepare_column:
     lda #0
     cpx #6                ; el último bloque solo tiene fila superior
     beq @upper
-    ldy pc_row
-    iny
-    lda (col_ptr2),y      ; inferior derecha
+    lda pc_row
+    ora #$11
+    tay
+    lda (col_ptr),y       ; inferior derecha
     tay
     lda mt_pal,y
     asl a
@@ -142,8 +183,10 @@ prepare_column:
     asl a
 @upper:
     sta pc_i
-    ldy pc_row
-    lda (col_ptr2),y      ; superior derecha
+    lda pc_row
+    ora #$10
+    tay
+    lda (col_ptr),y       ; superior derecha
     tay
     lda mt_pal,y
     ora pc_i

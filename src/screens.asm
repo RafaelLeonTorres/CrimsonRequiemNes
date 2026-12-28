@@ -1,17 +1,5 @@
 ; Pantallas sin scroll (título, tarjeta de nivel, fin, victoria) y pausa.
 
-state_update:
-    lda state
-    asl a
-    tax
-    lda state_table+1,x
-    pha
-    lda state_table,x
-    pha
-    rts
-state_table:
-    .word title_update-1, intro_update-1, play_update-1, pause_update-1, end_update-1, end_update-1
-
 intro_text:
     .byte $21, $4C
     .text "LEVEL 01", $FF
@@ -62,8 +50,9 @@ victory_text:
 ; Prepara una pantalla fija: apagada, banco de título, sin scroll.
 screen_begin:
     jsr screen_off
+    lda #CHR_TITLE
+    jsr chr_background
     lda #0
-    sta chr_bank
     sta scroll_x
     sta scroll_nt
     jsr clear_nametables
@@ -193,6 +182,8 @@ draw_aria_portrait:
     sta spr_flip
     lda #$FF
     sta spr_pal
+    lda aria_page
+    sta chr_r+2
     jsr oam_fixed
     lda #<ms_aria_idle0
     sta ptr
@@ -266,21 +257,6 @@ victory_enter:
     sta state_timer
     jmp show_faded
 
-; A = 0..255 -> X = decenas (tope 9), A = unidades
-two_digits:
-    ldx #0
-@ten:
-    cmp #10
-    bcc @done
-    sbc #10
-    inx
-    cpx #10
-    bcc @ten
-    ldx #9
-    lda #9
-@done:
-    rts
-
 ; Fin de juego y victoria: Start continúa o pasa de mundo; Select vuelve al título.
 end_update:
     lda state_timer
@@ -305,6 +281,7 @@ end_update:
     bne @title
     inc world             ; el siguiente mundo empieza desde su principio
     sta checkpoint
+    jsr clear_spawns
     jsr fade_out
     jmp intro_enter
 @title:

@@ -26,6 +26,16 @@ OAMDMA    = $4014
 APUSTATUS = $4015
 JOY1      = $4016
 APUFRAME  = $4017
+; MMC3: MMC_SEL elige registro (0-5 gráficos, 6 banco de $8000, 7 banco de $A000) y MMC_DATA le da valor
+MMC_SEL    = $8000
+MMC_DATA   = $8001
+MMC_MIRROR = $A000
+MMC_WRAM   = $A001
+IRQ_LATCH  = $C000
+IRQ_RELOAD = $C001
+IRQ_OFF    = $E000
+IRQ_ON     = $E001
+HUD_END    = 30           ; línea tras la que salta la interrupción que separa el marcador
 
 BTN_A      = $80
 BTN_B      = $40
@@ -43,15 +53,12 @@ ST_PAUSE    = 3
 ST_GAMEOVER = 4
 ST_VICTORY  = 5
 
-OBJ_WALKER  = 1
-OBJ_DRONE   = 2
-OBJ_TURRET  = 3
-OBJ_GUARD   = 4       ; con escudo: solo lo rompe el disparo cargado
-OBJ_CRYSTAL = 5       ; del 5 en adelante son objetos recogibles
-OBJ_HEALTH  = 6
-OBJ_SURGE   = 7
-OBJ_ONEUP   = 8
-OBJ_BEACON  = 9
+; del 1 al 10, los enemigos (OBJ_W, OBJ_D...): su código está en el banco del nivel
+OBJ_CRYSTAL = 11      ; de aquí en adelante, objetos que lleva el motor
+OBJ_HEALTH  = 12
+OBJ_SURGE   = 13
+OBJ_ONEUP   = 14
+OBJ_BEACON  = 15
 MAX_OBJ     = 10
 
 COL_AIR      = 0
@@ -87,16 +94,32 @@ CHARGE_FULL  = 60
 SURGE_TIME   = $0200
 
 BOSS_HP = 48
-B_INTRO  = 1
-B_IDLE   = 2
-B_SHOOT  = 3
-B_SHOCK  = 4
-B_WARN   = 5
-B_CHARGE = 6
-B_LEAP   = 7          ; salto hacia Aria: se pasa por debajo derrapando
-B_RAGE   = 8          ; cambio de fase, a media vida; desde aquí no recibe daño
-B_DYING  = 9
-B_DEAD   = 10
+B_INTRO  = 1          ; entra: aún no recibe daño. Del 2 al 127, los estados de cada jefe; el 2, siempre el de reposo
+B_RAGE   = $80        ; cambio de fase, a media vida; desde aquí no recibe daño
+B_DYING  = $81
+B_DEAD   = $82
+
+LEVEL_WIDTH = 192     ; columnas de 16 px; todos los niveles miden lo mismo
+LEVEL_PX    = LEVEL_WIDTH*16
+MAX_CAM     = LEVEL_PX-256
+
+; Banco del nivel o del jefe, en $A000: seis entradas y las tablas que declara tools/assets.py
+bk_update = $A000     ; X = enemigo: un cuadro de su vida
+bk_draw   = $A003     ; X = enemigo: lo dibuja con spr_x, spr_y, spr_flip y spr_pal ya puestos
+bk_hit    = $A006     ; X = disparo, Y = enemigo: C=1 si lo resuelve a su manera y no recibe daño
+bk_start  = $A009     ; al empezar el nivel o el combate
+bk_tick   = $A00C     ; una vez por cuadro
+bk_paint  = $A00F     ; dibuja lo que no sean enemigos: el jefe
+level_bg        = bank_info+0     ; en un banco de nivel: páginas del fondo y de los enemigos...
+level_foes      = bank_info+1
+level_song      = bank_info+2
+level_spawns    = bank_info+3     ; ...cuántos objetos hay en el mapa...
+level_boss      = bank_info+4     ; ...y el banco, los dibujos y la música de su jefe
+level_boss_chr  = bank_info+5
+level_boss_song = bank_info+6
+boss_hit        = bank_info+0     ; en uno de jefe: las dos cajas (dx, dy, ancho, alto), el daño al tocarlo y su y en el suelo
+boss_touch      = bank_info+8
+boss_stand      = bank_info+9
 
 HUD_D_HP       = 1
 HUD_D_LIVES    = 2
@@ -141,7 +164,10 @@ state_timer:  .res 1
 cam_x:        .res 2
 cam_col:      .res 1
 view_x:       .res 2     ; la cámara que se ve: cam_x con el temblor
-chr_bank:     .res 1
+chr_r:        .res 6     ; páginas de gráficos de 1 KB: fondo (2 de 2 KB), Aria, objetos y enemigos (2)
+mmc_sel:      .res 1     ; último registro elegido: la NMI lo deja como estaba
+prg_a:        .res 1     ; bancos puestos en $8000 y en $A000
+prg_b:        .res 1
 pal_dirty:    .res 1
 fade_lvl:     .res 1
 col_pending:  .res 1
@@ -232,13 +258,9 @@ snd_tmp:      .res 2
 duck:         .res 1     ; 1 = caja baja
 slide_timer:  .res 1     ; cuadros de derrape que quedan
 boss_rage:    .res 1     ; 1 = segunda fase
-world:        .res 1     ; 0 bosque, 1 catedral
-map_lo:       .res 2     ; mapa del mundo: un puntero a col_pool por columna
-map_hi:       .res 2
-spawn_first:  .res 1     ; tramo de la lista de objetos que es de este mundo
-spawn_end:    .res 1
-col_ptr:      .res 2     ; columnas que se están preparando
-col_ptr2:     .res 2
+world:        .res 1     ; nivel actual, desde 0
+spawn_end:    .res 1     ; cuántos objetos tiene el nivel
+col_ptr:      .res 2     ; columna que se está preparando
 boss_xsub:    .res 1
 boss_vx:      .res 2     ; velocidad del salto (8.8, con signo)
 .assert * <= $0100, "página cero llena"
@@ -269,7 +291,7 @@ o_timer: .res MAX_OBJ
 o_flash: .res MAX_OBJ
 o_spawn: .res MAX_OBJ
 o_base:  .res MAX_OBJ
-o_state: .res MAX_OBJ    ; dron: 0 patrulla, 1 avisa, 2 baja, 3 sube; guardián: 1 con escudo
+o_state: .res MAX_OBJ    ; lo que quiera cada enemigo; al aparecer, 0
 s_type:  .res 4          ; disparos de Aria: 0-2 normales, 3 cargado
 s_x:     .res 4
 s_xh:    .res 4
@@ -294,11 +316,25 @@ f_timer: .res 6
 .ende
 
 .enum $0500
-spawn_state: .res 128    ; 0 libre, 1 activo, 2 eliminado (vuelve al salir de rango), 3 recogido
+spawn_state: .res MAX_SPAWNS    ; 0 libre, 1 activo, 2 eliminado (vuelve al salir de rango), 3 recogido
 .ende
+
+; RAM del cartucho: el nivel que se está jugando, copiado de su banco
+level_ram   = $6000   ; 192 columnas de 16 bytes: 13 bloques y 3 libres
+mt_tl       = $6C00   ; por bloque: sus cuatro dibujos, su paleta y su colisión
+mt_tr       = $6C80
+mt_bl       = $6D00
+mt_br       = $6D80
+mt_pal      = $6E00
+mt_coll     = $6E80
+spawn_col   = $6F00   ; objetos del mapa: columna, fila, tipo y parámetro
+spawn_row   = $6F40
+spawn_type  = $6F80
+spawn_param = $6FC0
 
 .enum $0600
 mus_on:       .res 1
+mus_bank:     .res 1
 mus_paused:   .res 1
 mus_tempo:    .res 1
 mus_tick:     .res 1

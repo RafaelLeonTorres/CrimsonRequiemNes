@@ -6,9 +6,11 @@ Todo el arte, el nivel, la música y los efectos se crearon para este proyecto. 
 
 | Archivo | Contenido |
 |---|---|
-| `sprites.txt` | Aria (28 poses de 24×32; la del derrape mide 32×32), andante, dron, torreta, guardián, jefe (32×48, 4 poses), objetos, disparos y efectos |
-| `tiles.txt` | 54 metatiles de 16×16 del primer nivel, con su paleta y colisión, incluidos la luna, el castillo y el bosque lejano |
-| `tiles2.txt` | metatiles de 16×16 del segundo nivel (catedral), con el mismo formato; los de metal y la arena se toman de `tiles.txt` |
+| `sprites.txt` | Aria (28 poses de 24×32; la del derrape mide 32×32), objetos, disparos y efectos |
+| `foes.txt` | Enemigos que comparten varios niveles: andante (`W0`, `W1`), dron (`D`), torreta (`T`) y guardián (`E`) |
+| `boss1.txt` | El centinela (32×48, 4 poses) |
+| `tiles1.txt`, `tiles2.txt` | metatiles de 16×16 de cada nivel, con su paleta y colisión. El primero es el aire que queda bajo los objetos |
+| `sprites{N}.txt` | opcional: enemigos propios del nivel N, o su versión de uno de `foes.txt` si tiene el mismo nombre |
 | `title.txt` | Logotipo y escena del título |
 | `font.txt` | Fuente propia de 5×7: una línea por carácter, 7 filas en hexadecimal |
 | `hud.txt` | Corazones, barra del jefe, Surge e iconos del marcador |
@@ -23,6 +25,7 @@ metatile <nombre> <paleta> <air|solid|platform|hazard> <carácter>
 image <nombre> <paleta>
 <filas de píxeles: . 1 2 3>
 end
+compose <nombre> <ancho> [<sprite> <dx> <dy>]...     junta sprites de paletas distintas
 ```
 
 Vista previa en PNG (necesita Pillow):
@@ -31,33 +34,33 @@ Vista previa en PNG (necesita Pillow):
 python tools/art.py preview assets/art/sprites.txt build/preview_sprites.png
 ```
 
-Algunos sprites se arman con varios dibujos (el guardián son su escudo y su cuerpo, con paletas distintas). Se declaran en `COMPOSED`, en `tools/assets.py`: nombre, ancho y lista de dibujos con su desplazamiento en x.
+El guardián se arma con `compose`: su escudo y su cuerpo llevan paletas distintas. En el código, cada dibujo de un nivel o de un jefe se pide por su número, `MS_<nombre>`.
 
 Paletas: 4 de fondo y 4 de sprites, con 3 colores cada una más el transparente. Cada metatile usa una sola paleta de fondo (la tabla de atributos de la NES trabaja en bloques de 16×16). La paleta `bg2` es cielo: negro para siluetas, bosque y nubes, y luna.
 
 ## Nivel (`assets/level1.txt`, `assets/level2.txt`)
 
-Bloques `chunk` … `end` de 13 filas × 16 columnas que se unen de izquierda a derecha (12 bloques = 192 columnas). Cada carácter es un metatile de `tiles.txt` (o `tiles2.txt` en el segundo nivel) o un objeto:
+Bloques `chunk` … `end` de 13 filas × 16 columnas que se unen de izquierda a derecha (12 bloques = 192 columnas). Cada carácter es un metatile de `tiles{N}.txt` o un objeto:
 
 `P` inicio · `W` andante · `D` dron · `T` torreta · `E` guardián · `C` cristal · `H` cápsula · `U` Surge · `L` vida · `K` punto de control
 
 El salto llega a 3 metatiles. Agachada mide 14 px de alto, así que derrapando pasa por huecos de un metatile; de pie necesita dos. El conversor exige suelo bajo `P`, `K`, `W`, `T` y `E`. El guardián mide 32 px de alto: necesita dos metatiles libres. Un túnel necesita dos metatiles de suelo libre antes y después. Una pared más alta que 3 metatiles no se salta. Para que algo solo se alcance desde arriba tiene que estar a más de 5 metatiles del suelo. `tests/playtest.py` comprueba que el nivel se puede recorrer de principio a fin.
 
-Los dos niveles comparten la tabla de columnas: cada columna distinta de 13 metatiles se guarda una sola vez y cada nivel es una lista de 192 punteros. El último tramo de los dos es la arena y tiene que ser igual.
+El último tramo es la arena: el combate empieza cuando la cámara llega al final. Qué jefe y qué música lleva cada nivel se dice en `LEVELS`, en `tools/assets.py`.
 
 ## Música y efectos (`tools/audio.py`)
 
 Seis temas (título, nivel, catedral, jefe, victoria, fin de juego) en cuatro canales: dos pulsos, triángulo y ruido. Se escriben como `NOTA:duración`, con `|` entre compases de 16 pasos; el conversor comprueba que cada compás cuadre. Los 20 efectos usan el segundo pulso o el ruido, con prioridad para que no se pisen.
 
-## Presupuesto de CHR
+## Límites
 
-Cada tabla admite 256 tiles de fondo o 128 sprites de 8×16. `build.py` muestra el uso y falla si algo no cabe.
+`build.py` muestra el uso y falla si algo no cabe.
 
-| Banco | Fondo | Sprites |
-|---|---|---|
-| 0 título | fuente, logotipo, escena | comunes |
-| 1 bosque | fuente, HUD, metatiles | comunes + enemigos y balizas |
-| 2 jefe | igual que el 1 | comunes + jefe |
-| 3 catedral | fuente, HUD, metatiles de la catedral | comunes + enemigos y balizas |
-
-Límites compartidos entre los dos niveles: 256 metatiles y 128 objetos. Cada columna distinta ocupa 13 bytes de PRG.
+| Qué | Tope |
+|---|---|
+| Fondo de cada nivel (fuente, HUD y metatiles) | 256 dibujos de 8×8 |
+| Metatiles y objetos por nivel | 128 y 64 |
+| Aria | 2 páginas de 32 celdas de 8×16; cada pose, entera en una |
+| Objetos, disparos y efectos | 32 celdas |
+| Enemigos de un nivel, o un jefe | 64 celdas |
+| Código y dibujos de un nivel | lo que queda de sus 8 KB tras el mapa: unos 4,4 KB |

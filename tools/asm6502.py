@@ -7,6 +7,8 @@
     .enum dir ... .ende   reparte direcciones de RAM sin generar bytes
     .text "HOLA"[,bytes]  (usa el charmap que pasa el build)
     .include "x.asm"   .incbin "x.bin"
+    .bank n,origen[,tamaño]   sigue en el banco de 8 KB n de la ROM, que se ve en esa dirección
+    .scope nombre ... .endscope   sus símbolos se llaman nombre.x por fuera y x por dentro
     números $FF %1010 12 'a'    * = PC    + - * / & | ^ << >> == != < > <= >=
     prefijos <x (byte bajo) y >x (byte alto); afectan solo al término: <(tabla+1)
 """
@@ -77,7 +79,7 @@ OPCODES = {
 }
 SIZE = dict(imp=1, acc=1, imm=2, zp=2, zpx=2, zpy=2, izx=2, izy=2, rel=2, abs=3, abx=3, aby=3, ind=3)
 
-_TOKEN = re.compile(r"\s*(\$[0-9A-Fa-f]+|%[01]+|\d+|'.'|@?[A-Za-z_]\w*|<<|>>|==|!=|<=|>=|[-+*/&|^~<>()])")
+_TOKEN = re.compile(r"\s*(\$[0-9A-Fa-f]+|%[01]+|\d+|'.'|@?[A-Za-z_][\w.]*|<<|>>|==|!=|<=|>=|[-+*/&|^~<>()])")
 _BINARY = {"==": 1, "!=": 1, "<": 1, ">": 1, "<=": 1, ">=": 1, "|": 2, "^": 3, "&": 4,
            "<<": 5, ">>": 5, "+": 6, "-": 6, "*": 7, "/": 7}
 _APPLY = {
@@ -202,17 +204,23 @@ def load_source(path):
     return lines
 
 
+BANK = 0x2000
+
+
 class Assembler:
-    def __init__(self, charmap=None):
+    def __init__(self, charmap=None, size=0x8000):
         self.charmap = charmap or {}
         self.symbols = {}
+        self.offsets = {}     # etiqueta -> posición en la ROM
         self.choice = {}
-        self.rom = bytearray([0xFF]) * 0x8000
-        self.used = bytearray(0x8000)
+        self.rom = bytearray([0xFF]) * size
+        self.used = bytearray(size)
         self.saved_pc = None
 
     def lookup(self, name):
         key = self.scope + name if name.startswith("@") else name
+        if self.space + key in self.symbols:
+            key = self.space + key
         if key not in self.symbols:
             raise Undefined(f"símbolo sin definir: {name}")
         return self.symbols[key]
@@ -230,6 +238,8 @@ class Assembler:
             return None
 
     def define(self, name, value):
+        if not name.startswith(self.space):
+            name = self.space + name
         if not self.final:
             if name in self.symbols:
                 raise AsmError(f"símbolo repetido: {name}")
@@ -237,11 +247,15 @@ class Assembler:
         elif self.symbols[name] != value:
             raise AsmError(f"{name} cambió entre pasadas ({self.symbols[name]:04X} -> {value:04X})")
 
+    def offset(self):
+        return self.bank * BANK + self.pc - self.banks[self.bank][0]
+
     def emit(self, byte):
         if self.final and self.saved_pc is None:
-            i = self.pc - 0x8000
-            if not 0 <= i < 0x8000:
-                raise AsmError(f"código fuera de PRG-ROM en ${self.pc:04X}")
+            origin, size, _ = self.banks[self.bank]
+            i = self.offset()
+            if not origin <= self.pc < origin + size:
+                raise AsmError(f"código fuera del banco {self.bank} en ${self.pc:04X}")
             if self.used[i]:
                 raise AsmError(f"dos cosas en la dirección ${self.pc:04X}")
             self.rom[i], self.used[i] = byte & 0xFF, 1
@@ -264,13 +278,21 @@ class Assembler:
         lines = load_source(path)
         self.far = []         # saltos fuera de rango: se informan todos juntos
         for final in (False, True):
-            self.final, self.pc, self.scope = final, 0x8000, ""
+            self.final, self.pc, self.scope, self.space = final, 0x8000, "", ""
+            self.bank, self.banks = 0, {0: [0x8000, 0x8000, 0x8000]}      # banco -> [origen, tamaño, dónde se quedó]
             for index, (file, n, text) in enumerate(lines):
                 try:
                     self.where = f"{file.name}:{n}"
                     self.line(index, file, text)
                 except AsmError as e:
                     raise AsmError(f"{file}:{n}: {e}\n    {text}") from None
+            self.banks[self.bank][2] = self.pc
+            for n, (origin, size, end) in self.banks.items():
+                if end > origin + size:
+                    raise AsmError(f"al banco {n} le sobran {end - origin - size} bytes: caben {size}")
+            for name in self.symbols:
+                if "." in name and name.split(".", 1)[1] in self.symbols:
+                    raise AsmError(f"{name} se llama igual que algo del motor")
         if self.far:
             raise AsmError("saltos demasiado lejos:\n  " + "\n  ".join(self.far))
         return self.rom, self.symbols
@@ -282,8 +304,10 @@ class Assembler:
             if name.startswith("@"):
                 self.define(self.scope + name, self.pc)
             else:
-                self.scope = name
+                self.scope = self.space + name
                 self.define(name, self.pc)
+                if self.saved_pc is None:
+                    self.offsets[self.scope] = self.offset()
             if not text:
                 return
         m = re.match(r"([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$", text)
@@ -304,6 +328,16 @@ class Assembler:
         args = split_args(rest)
         if word == ".org":
             self.pc = self.value(args[0])
+        elif word == ".bank":
+            n, origin, size = [self.value(a) for a in args] + [BANK] * (3 - len(args))
+            self.banks[self.bank][2] = self.pc
+            if n not in self.banks or self.banks[n][0] != origin:
+                self.banks[n] = [origin, size, origin]
+            self.bank, self.pc = n, self.banks[n][2]
+        elif word == ".scope":
+            self.space = self.scope = args[0] + "."
+        elif word == ".endscope":
+            self.space = self.scope = ""
         elif word == ".byte":
             for a in args:
                 self.byte(a)

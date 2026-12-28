@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ejecuta la ROM sin ventana en un núcleo libretro de NES, con acceso a la RAM por nombre de símbolo.
+"""Ejecuta la ROM sin ventana en un núcleo libretro de NES, con acceso a la RAM (la de la consola y la del cartucho) por nombre.
 
     emu = Emu("fceumm", rom, symbols)
     emu.run(60); emu.run(30, "RIGHT", "A"); emu["px", 2]; emu.screenshot("x.png")
@@ -29,6 +29,15 @@ class GameInfo(ct.Structure):
     _fields_ = [("path", ct.c_char_p), ("data", ct.c_void_p), ("size", ct.c_size_t), ("meta", ct.c_char_p)]
 
 
+class MemoryDescriptor(ct.Structure):
+    _fields_ = [("flags", ct.c_uint64), ("ptr", ct.c_void_p), ("offset", ct.c_size_t), ("start", ct.c_size_t),
+                ("select", ct.c_size_t), ("disconnect", ct.c_size_t), ("len", ct.c_size_t), ("space", ct.c_char_p)]
+
+
+class MemoryMap(ct.Structure):
+    _fields_ = [("items", ct.POINTER(MemoryDescriptor)), ("count", ct.c_uint)]
+
+
 ENV = ct.CFUNCTYPE(ct.c_bool, ct.c_uint, ct.c_void_p)
 VIDEO = ct.CFUNCTYPE(None, ct.c_void_p, ct.c_uint, ct.c_uint, ct.c_size_t)
 AUDIO = ct.CFUNCTYPE(None, ct.c_int16, ct.c_int16)
@@ -43,12 +52,14 @@ class Emu:
         if path is None:
             raise FileNotFoundError(f"no encuentro el núcleo {core}_libretro.dll")
         self.held, self.frame, self.pixel_format, self.raw = set(), None, 0, None
-        self.audio_peak = 0
-        self.symbols = {}
+        self.audio_peak, self.wram_at = 0, None
+        self.symbols, self.offsets = {}, {}     # valor de cada nombre y posición en la ROM de cada etiqueta
         if symbols:
             for line in Path(symbols).read_text().splitlines():
-                name, value = line.split()
+                name, value, *offset = line.split()
                 self.symbols[name] = int(value)
+                if offset:
+                    self.offsets[name] = int(offset[0])
         self.dir = ct.c_char_p(str(Path(rom).parent).encode())
         self.lib = lib = ct.CDLL(str(path))
         lib.retro_get_memory_data.restype = ct.c_void_p
@@ -63,13 +74,16 @@ class Emu:
         for setter, cb in zip(("video_refresh", "audio_sample", "audio_sample_batch",
                                "input_poll", "input_state"), self.callbacks[1:]):
             getattr(lib, f"retro_set_{setter}")(cb)
-        data = Path(rom).read_bytes()
+        data = bytearray(Path(rom).read_bytes())
+        data[6] |= 2                      # como si tuviera pila: así Nestopia deja ver la RAM del cartucho
+        data = bytes(data)
         self.rom_buffer = ct.create_string_buffer(data, len(data))
         info = GameInfo(str(rom).encode(), ct.cast(self.rom_buffer, ct.c_void_p), len(data), None)
         if not lib.retro_load_game(ct.byref(info)):
             raise RuntimeError(f"{core} no pudo cargar {rom}")
         assert lib.retro_get_memory_size(2) >= 2048
         self.ram = (ct.c_uint8 * 2048).from_address(lib.retro_get_memory_data(2))
+        self.wram = (ct.c_uint8 * 8192).from_address(self.wram_at or lib.retro_get_memory_data(0))
 
     def _environment(self, cmd, data):
         if cmd == 3:                      # GET_CAN_DUPE
@@ -80,6 +94,11 @@ class Emu:
             self.pixel_format = ct.cast(data, ct.POINTER(ct.c_int))[0]
         elif cmd == 17:                   # GET_VARIABLE_UPDATE
             ct.cast(data, ct.POINTER(ct.c_bool))[0] = False
+        elif cmd & 0xFFFF == 36:          # SET_MEMORY_MAPS: FCEUmm y Mesen dicen aquí dónde está $6000
+            regions = ct.cast(data, ct.POINTER(MemoryMap))[0]
+            for item in regions.items[:regions.count]:
+                if item.start == 0x6000:
+                    self.wram_at = item.ptr + item.offset
         else:
             return False
         return True
@@ -113,16 +132,19 @@ class Emu:
     def load(self, state):
         assert self.lib.retro_unserialize(state, len(state))
 
-    def __getitem__(self, key):
+    def _at(self, key):
         name, size = key if isinstance(key, tuple) else (key, 1)
         addr = self.symbols[name] if isinstance(name, str) else name
-        return sum(self.ram[addr + i] << (8 * i) for i in range(size))
+        return (self.wram, addr - 0x6000, size) if addr >= 0x6000 else (self.ram, addr, size)
+
+    def __getitem__(self, key):
+        memory, addr, size = self._at(key)
+        return sum(memory[addr + i] << (8 * i) for i in range(size))
 
     def __setitem__(self, key, value):
-        name, size = key if isinstance(key, tuple) else (key, 1)
-        addr = self.symbols[name] if isinstance(name, str) else name
+        memory, addr, size = self._at(key)
         for i in range(size):
-            self.ram[addr + i] = (value >> (8 * i)) & 255
+            memory[addr + i] = (value >> (8 * i)) & 255
 
     def image(self):
         from PIL import Image

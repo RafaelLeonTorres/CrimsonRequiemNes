@@ -23,11 +23,15 @@ audio_init:
 ; A = canción
 play_music:
     inc snd_lock          ; la NMI no toca el motor mientras cambia
-    asl a
     tax
-    lda song_table,x
+    lda prg_a
+    pha
+    lda song_bank,x
+    sta mus_bank
+    jsr bank_a
+    lda song_lo,x
     sta snd_ptr
-    lda song_table+1,x
+    lda song_hi,x
     sta snd_ptr+1
     ldy #0
     lda (snd_ptr),y
@@ -62,6 +66,8 @@ play_music:
     sta mus_on
     lda #0
     sta mus_paused
+    pla
+    jsr bank_a
     dec snd_lock
     rts
 
@@ -163,10 +169,14 @@ stop_charge_sfx:
 sfx_end:
     .byte 0
 
-; Llamado desde la NMI.
+; Llamado desde la NMI: pone en $8000 el banco de la canción y el de los efectos, y devuelve el que había.
 audio_tick:
     lda snd_lock
     bne @done
+    lda #6
+    sta MMC_SEL
+    lda mus_bank
+    sta MMC_DATA
     lda mus_on
     beq @effects
     lda mus_paused
@@ -183,8 +193,12 @@ audio_tick:
 @play:
     jsr mus_apply
 @effects:
+    lda #BANK_MUSIC
+    sta MMC_DATA
     jsr sfx_step_pulse
     jsr sfx_step_noise
+    lda prg_a
+    sta MMC_DATA
 @done:
     rts
 

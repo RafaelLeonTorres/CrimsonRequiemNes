@@ -1,12 +1,12 @@
-; CRIMSON REQUIEM: acción y plataformas original para NES.
-; Mapper 3 (CNROM): 32 KB de PRG y 4 bancos CHR de 8 KB. Se construye con: python build.py
-
-.include "defs.asm"
+; CRIMSON REQUIEM: montaje del cartucho (MMC3, 32 bancos de 8 KB).
+;   0-9   niveles 1 a 10, en $A000        20-22 música y efectos, en $8000
+;   10-19 jefes, en $A000                 23    pantallas, en $8000
+;   30-31 el motor, siempre en $C000
 .include "../build/gen/constants.asm"
+.include "defs.asm"
 
-.org $8000
+.bank 30, $C000, $4000
 .include "system.asm"
-.include "screens.asm"
 .include "play.asm"
 .include "level.asm"
 .include "player.asm"
@@ -16,9 +16,49 @@
 .include "sprites.asm"
 .include "hud.asm"
 .include "audio.asm"
-.include "../build/gen/data.asm"
-.include "../build/gen/audio_data.asm"
-.include "../build/gen/level_data.asm"
+.include "../build/gen/common.asm"
+engine_end:
 
+; El último banco es el único que el MMC3 garantiza al encender: desde aquí se colocan los demás.
+.org $FFD8
+boot:
+    sei
+    ldx #0
+    stx IRQ_OFF
+    stx MMC_MIRROR        ; espejado vertical
+    lda #6                ; de paso, modo de programa y de gráficos 0
+    sta MMC_SEL
+    lda #BANK_SCREENS
+    sta MMC_DATA
+    lda #$80
+    sta MMC_WRAM
+    jmp reset
 .org $FFFA
-    .word nmi, reset, irq
+    .word nmi, boot, irq
+
+.bank BANK_SCREENS, $8000
+.include "screens.asm"
+.include "../build/gen/screens.asm"
+
+.include "../build/gen/music.asm"
+
+.bank 0, $A000
+.scope world1
+.include "../build/gen/level1.asm"
+.include "bank.asm"
+.include "world1.asm"
+.endscope
+
+.bank 1, $A000
+.scope world2
+.include "../build/gen/level2.asm"
+.include "bank.asm"
+.include "world2.asm"
+.endscope
+
+.bank 10, $A000
+.scope boss1
+.include "../build/gen/boss1.asm"
+.include "bank.asm"
+.include "boss1.asm"
+.endscope

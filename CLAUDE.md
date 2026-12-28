@@ -4,7 +4,7 @@
 
 ## Código
 
-- Ensamblador propio (`tools/asm6502.py`): `etiqueta:`, `@local:` (visible entre dos etiquetas globales), `NOMBRE = expr`, `.byte`, `.word`, `.res`, `.enum`/`.ende`, `.assert`. Sin macros.
+- Ensamblador propio (`tools/asm6502.py`): `etiqueta:`, `@local:` (visible entre dos etiquetas globales), `NOMBRE = expr`, `.byte`, `.word`, `.res`, `.enum`/`.ende`, `.assert`, `.bank n,origen` (banco de 8 KB) y `.scope nombre`/`.endscope` (dentro se dice `x`; fuera, `nombre.x`; no puede repetir un nombre del motor). Sin macros.
 - Solo opcodes oficiales del 6502. No existen `bra`, `stz`, `phx`, `phy`, `plx`, `ply` ni `inc a`.
 - Las ramas (`beq`, `bne`, `bcc`...) llegan a 127 bytes. Si el destino queda lejos, usa la rama contraria sobre un `jmp`.
 - `cmp` deja C=1 si A >= operando, sin signo. `clc` antes de sumar y `sec` antes de restar.

@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from asm6502 import OPCODES, AsmError, assemble  # noqa: E402
+from asm6502 import OPCODES, Assembler, AsmError, assemble  # noqa: E402
 
 
 def build(source):
@@ -57,6 +57,44 @@ for bad in ("lda #256", "bne far\n.res 200\nfar:", "foo #1", "sta #1", "jmp nowh
     except AsmError:
         continue
     raise AssertionError(f"debía fallar: {bad!r}")
+
+# bancos y ámbitos: cada banco sigue donde se quedó y los nombres de un ámbito no chocan con los de otro
+source = """
+.bank 2, $A000
+.scope uno
+dato: .byte 1
+    lda dato
+.endscope
+.bank 6, $C000, $4000
+motor: lda dos.dato
+.bank 3, $A000
+.scope dos
+dato: .byte 2
+@local: jmp @local
+    jsr motor
+.endscope
+.bank 2, $A000
+    .byte 9
+"""
+with tempfile.TemporaryDirectory() as d:
+    p = Path(d) / "t.asm"
+    p.write_text(source, encoding="utf-8")
+    asm = Assembler(size=0x10000)
+    rom, sym = asm.run(p)
+    assert bytes(rom[0x4000:0x4005]) == bytes.fromhex("01AD00A009"), rom[0x4000:0x4005].hex(" ")
+    assert bytes(rom[0x6000:0x6007]) == bytes.fromhex("024C01A02000C0"), rom[0x6000:0x6007].hex(" ")
+    assert bytes(rom[0xC000:0xC003]) == bytes.fromhex("AD00A0"), rom[0xC000:0xC003].hex(" ")
+    assert asm.offsets["uno.dato"] == 0x4000 and asm.offsets["dos.dato"] == 0x6000 and asm.offsets["motor"] == 0xC000
+    for bad, why in ((".bank 1, $A000\n.res $2001", "sobran 1 bytes"),
+                     (".bank 1, $A000\nx: rts\n.scope s\nx: rts\n.endscope", "se llama igual"),
+                     (".bank 1, $A000\n.scope s\nx: rts\n.endscope\n.bank 2, $C000\n jsr x", "sin definir: x")):
+        p.write_text(bad, encoding="utf-8")
+        try:
+            Assembler(size=0x10000).run(p)
+        except AsmError as e:
+            assert why in str(e), e
+        else:
+            raise AssertionError(f"debía fallar: {bad!r}")
 
 log = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "Emulador NES/tests/nes-test-roms/other/nestest.log"
 checked, seen = 0, set()

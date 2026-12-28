@@ -2,11 +2,11 @@
 
 Demo original de plataformas y acción para NES. Aria atraviesa dos niveles con su jefe: **The Automaton Forest**, un bosque antiguo lleno de maquinaria en ruinas, y **The Iron Cathedral**. Tras el primer jefe sale LEVEL CLEAR y Start lleva al segundo mundo; las vidas y los cristales se conservan.
 
-ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 3 (CNROM) · 32 KB de PRG + 32 KB de CHR · NTSC
+ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) · 256 KB de PRG + 256 KB de CHR + 8 KB de RAM · NTSC
 
 ## Cómo jugar
 
-Ábrela en cualquier emulador de NES que admita el mapper 3. Con el emulador de esta máquina:
+Ábrela en cualquier emulador de NES que admita el mapper 4. Con el emulador de esta máquina:
 
 ```powershell
 & "..\Emulador NES\NesEmu.exe" "build\crimson_requiem.nes"
@@ -80,26 +80,30 @@ Solo hace falta Python 3 (sin paquetes). El ensamblador 6502 y los conversores d
 python build.py
 ```
 
-Genera `build/crimson_requiem.nes` y `build/symbols.txt` (dirección de cada etiqueta y variable).
+Genera `build/crimson_requiem.nes` y `build/symbols.txt` (valor de cada nombre y, si es una etiqueta, su posición en la ROM).
 
 ## Estructura
 
 ```
 build.py            construye la ROM
 src/
-  main.asm          orden de inclusión y vectores
+  main.asm          reparto del cartucho en bancos, arranque y vectores
   defs.asm          registros, constantes y mapa de RAM
-  system.asm        arranque, NMI, paletas, mandos, textos
+  system.asm        cambio de bancos, NMI, interrupción del marcador, paletas, mandos, textos
   screens.asm       título, presentación, pausa, fin de juego y victoria
   play.asm          bucle del nivel y cámara
-  level.asm         colisión y carga de columnas al desplazar
+  level.asm         carga del nivel en la RAM del cartucho, colisión y columnas al desplazar
   player.asm        física y estados de Aria
   shots.asm         disparos, balas enemigas, efectos y choques
-  objects.asm       aparición, enemigos y objetos
-  boss.asm          The Crimson Sentinel y The Black Sentinel
+  objects.asm       aparición, daño y objetos que se recogen
+  boss.asm          lo común a todos los jefes
   sprites.asm       armado de la OAM y reparto del parpadeo
   hud.asm           marcador
   audio.asm         motor de música y efectos
+  world1.asm...     banco de cada nivel: sus enemigos y sus mecánicas
+  foe_*.asm         enemigos que comparten varios niveles
+  boss1.asm         banco de los centinelas: ataques y dibujo
+  bank.asm          lo que lleva todo banco de nivel o de jefe
 assets/             gráficos y los dos niveles en texto (ver docs/ASSETS.md)
 tools/              ensamblador, conversores y banco de pruebas
 tests/              pruebas del ensamblador y de la partida
@@ -107,10 +111,11 @@ tests/              pruebas del ensamblador y de la partida
 
 ### Cómo funciona
 
-- El **bucle principal** calcula un cuadro (física, enemigos, OAM, cambios pendientes de vídeo) y espera a la **NMI**, que los vuelca en el vblank: OAM por DMA, una columna del nivel, paleta, cola de VRAM y banco de CHR.
-- El **HUD** queda fijo gracias al impacto del sprite 0: el scroll cambia en la línea 31.
-- Cada **nivel** mide 192×13 metatiles de 16×16 y se carga columna a columna según avanza la cámara, en los dos sentidos. Los dos comparten la tabla de columnas y terminan en la misma arena.
-- **CHR**: 4 bancos de 8 KB (título, bosque, jefe y catedral). CNROM cambia el banco entero.
+- El **bucle principal** calcula un cuadro (física, enemigos, OAM, cambios pendientes de vídeo) y espera a la **NMI**, que los vuelca en el vblank: OAM por DMA, una columna del nivel, paleta, cola de VRAM y páginas de gráficos.
+- El **HUD** queda fijo gracias a la interrupción por línea del MMC3: el scroll cambia en la línea 31 sin que el juego espere.
+- Cada **nivel** mide 192×13 metatiles de 16×16 y se carga columna a columna según avanza la cámara, en los dos sentidos. Al empezar se copia entero a la RAM del cartucho (`$6000`), así que el juego puede cambiar bloques.
+- **Bancos de programa**, de 8 KB: el motor está siempre en `$C000`; en `$8000` van las pantallas (y la música mientras suena) y en `$A000` el nivel o el jefe. `src/main.asm` tiene el reparto.
+- **Gráficos**, en páginas de 1 KB: 4 de fondo por nivel, 1 para la pose de Aria (hay dos y se turnan), 1 de objetos y disparos y 2 de enemigos o de jefe.
 - **Sprites** de 8×16. Aria tiene huecos fijos de OAM; el resto rota cada cuadro, así que con más de 8 en una línea parpadean en vez de desaparecer. Pasa sobre todo cuando sus disparos coinciden con un guardián, una torreta o el jefe. Chispas, explosiones y polvo se dibujan en cuadros alternos para dejar sitio a lo demás.
 
 ## Pruebas
@@ -119,7 +124,7 @@ tests/              pruebas del ensamblador y de la partida
 python tests/playtest.py fceumm
 ```
 
-Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo de los dos niveles, la continuación de la partida tras quedarse sin vidas, los dos jefes, el picado del dron, el aviso de la torreta, el escudo del guardián, la compuerta, las púas, las cápsulas, la caída del botín y varios casos límite. Necesita Pillow solo para `--shots`.
+Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo de los dos niveles, la continuación de la partida tras quedarse sin vidas, los dos jefes, el picado del dron, el aviso de la torreta, el escudo del guardián, la compuerta, las púas, las cápsulas, la caída del botín, que lo que se ve coincida con los dibujos y varios casos límite. Las pruebas van por grupos, cada uno en su proceso. Necesita Pillow solo para `--shots`.
 
 `tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia.
 

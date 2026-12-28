@@ -1,7 +1,6 @@
-; Arranque, NMI, escritura en el PPU, mandos, paletas y utilidades.
+; Arranque, bancos, NMI, escritura en el PPU, mandos, paletas y utilidades.
 
 reset:
-    sei
     cld
     ldx #$40
     stx APUFRAME          ; sin IRQ del contador de cuadros
@@ -32,10 +31,15 @@ reset:
     bpl @vb2
     lda #1
     sta rng_seed
+    lda #BANK_SCREENS
+    jsr bank_a
+    lda #CHR_OBJECTS
+    sta chr_r+3
     jsr audio_init
     lda #%10100000        ; NMI, sprites de 8x16, fondo en $0000
     sta ppuctrl
     sta PPUCTRL
+    cli
     jsr title_enter
 main_loop:
     jsr wait_frame
@@ -43,7 +47,68 @@ main_loop:
     jsr state_update
     jmp main_loop
 
+state_update:
+    lda state
+    asl a
+    tax
+    lda state_table+1,x
+    pha
+    lda state_table,x
+    pha
+    rts
+state_table:              ; todas menos la partida están en el banco de pantallas, que es el que queda puesto
+    .word title_update-1, intro_update-1, play_update-1, pause_update-1, end_update-1, end_update-1
+
+; A = banco de 8 KB que se ve en $8000. Conserva X e Y. La NMI puede entrar entre dos escrituras:
+; por eso el valor se apunta antes, y ella deja el registro elegido como lo encontró.
+bank_a:
+    sta prg_a
+    lda #6
+    sta mmc_sel
+    sta MMC_SEL
+    lda prg_a
+    sta MMC_DATA
+    rts
+
+; A = banco de 8 KB que se ve en $A000. Conserva X e Y.
+bank_b:
+    sta prg_b
+    lda #7
+    sta mmc_sel
+    sta MMC_SEL
+    lda prg_b
+    sta MMC_DATA
+    rts
+
+; A = primera página de los 4 KB de fondo. La NMI la pone en el siguiente cuadro.
+chr_background:
+    sta chr_r
+    clc
+    adc #2
+    sta chr_r+1
+    rts
+
+; A = primera página de los 2 KB de los enemigos o del jefe.
+chr_foes:
+    sta chr_r+4
+    clc
+    adc #1
+    sta chr_r+5
+    rts
+
+; Fin del marcador: desde aquí se ve el nivel con su scroll.
 irq:
+    pha
+    sta IRQ_OFF
+    bit PPUSTATUS
+    lda nmi_sx
+    sta PPUSCROLL
+    lda #0
+    sta PPUSCROLL
+    lda ppuctrl
+    ora nmi_snt
+    sta PPUCTRL
+    pla
     rti
 
 ; Entrega el cuadro a la NMI y espera a que lo suba.
@@ -70,7 +135,9 @@ nmi:
     pha
     inc nmi_count
     lda ppu_busy
-    bne @sound
+    beq @free
+    jmp @sound
+@free:
     lda nmi_ready
     bne @commit
     inc lag_count
@@ -96,9 +163,13 @@ nmi:
     sta nmi_sx
     lda scroll_nt
     sta nmi_snt
-    ldx chr_bank          ; CNROM: se escribe donde la ROM ya tiene ese valor
-    lda bank_table,x
-    sta bank_table,x
+    ldx #5
+@chr:
+    stx MMC_SEL
+    lda chr_r,x
+    sta MMC_DATA
+    dex
+    bpl @chr
 @video:
     lda ppumask
     sta PPUMASK
@@ -110,8 +181,14 @@ nmi:
     sta PPUSCROLL
     lda ppuctrl
     sta PPUCTRL
-    jsr split_wait
+    lda #HUD_END
+    sta IRQ_LATCH
+    sta IRQ_RELOAD
+    sta IRQ_OFF
+    sta IRQ_ON
+    jmp @sound
 @scroll:
+    sta IRQ_OFF           ; con la pantalla apagada, escribir en el PPU también cuenta líneas
     bit PPUSTATUS
     lda nmi_sx
     sta PPUSCROLL
@@ -121,7 +198,10 @@ nmi:
     ora nmi_snt
     sta PPUCTRL
 @sound:
+    cli                   ; el sonido puede alargarse más allá del marcador
     jsr audio_tick
+    lda mmc_sel
+    sta MMC_SEL
     lda #0
     sta nmi_ready
     pla
@@ -130,33 +210,6 @@ nmi:
     tax
     pla
     rti
-
-bank_table:
-    .byte 0, 1, 2, 3
-
-; Espera el impacto del sprite 0 en la línea inferior del HUD (con límite, por seguridad).
-split_wait:
-    ldy #0
-    ldx #12
-@clear:
-    bit PPUSTATUS
-    bvc @armed
-    dey
-    bne @clear
-    dex
-    bne @clear
-    rts
-@armed:
-    ldx #12
-@wait:
-    bit PPUSTATUS
-    bvs @done
-    dey
-    bne @wait
-    dex
-    bne @wait
-@done:
-    rts
 
 ; Sube la columna preparada: dos tiras verticales de 26 tiles y 7 atributos.
 nmi_column:

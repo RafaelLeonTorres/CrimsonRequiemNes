@@ -13,6 +13,7 @@ Formato (las líneas que empiezan con ';' son comentarios):
     glyph <char>                         8x8
     ...filas...
     end
+    compose <nombre> <ancho> [<sprite> <dx> <dy>]...    junta varios sprites, cada uno con su paleta
 
 Píxeles: '.' = 0 (transparente / fondo), '1' = 1, '2' = 2, '3' = 3.
 """
@@ -74,6 +75,10 @@ def parse(path):
             palettes[rest[0]] = [int(c, 16) for c in rest[1:4]]
         elif word == "backdrop":
             backdrop = int(rest[0], 16)
+        elif word == "compose":
+            if len(rest) < 5 or len(rest) % 3 != 2:
+                raise SystemExit(f"{where}: compose lleva nombre, ancho y grupos de sprite, dx y dy")
+            blocks.append(Block(word, rest[0], rest[1:], where))
         elif word in ("sprite", "metatile", "image", "glyph"):
             cur = Block(word, rest[0], rest[1:], where)
         else:
@@ -99,6 +104,7 @@ def preview(src, out, scale=5):
     from PIL import Image, ImageDraw
 
     palettes, backdrop, blocks = parse(src)
+    blocks = [b for b in blocks if b.rows]
     cell_w = max(max(b.width for b in blocks) * scale + 12, 90)
     sheet_w = max(1000, cell_w)
     x, y, row_h, placed = 6, 6, 0, []
