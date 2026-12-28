@@ -21,11 +21,11 @@ end
 ; 1 - bloques sobre el foso
 chunk
 ABABABABABABABAB
-wwwwwwwwwwwwwwww
-www123wwwwwwwwww
-www456wwwwwwwwww
-www789wwwwwDwwww
-wwwwwwwwwwwwwwww
+wwwwwwwwwwwwlwww
+www123wwwwwwlwww
+www456wwwwwwlwww
+www789wwwwwwlwww
+wwwwwwwwwwwwOwww
 wwwwwwwwwCCwwwww
 wwwwwwwwwwwwwwww
 wEwwwwwwwSSwwwTw
@@ -38,16 +38,16 @@ end
 ; 2 - escalera al triforio
 chunk
 ABABABABABABABAB
-qwwwqwwwqwwwqwww
-cwwwcwwwcwfwcwww
-cwwwcwwwcwhwcwww
-cwwwcwwwcwwwjwCC
-cwwwcwwwcwww[GGG
-cwwwcwwwjDwwgggg
+qwwwqwlwqwwwqwww
+cwwwcwlwcwfwcwww
+cwwwcwlwcwhwcwww
+cwwwcwlwcwwwjwCC
+cwwwcwlwcwww[GGG
+cwwwcwOwjwNwgggg
 cwwwcwww[GG]gggg
 cwwwjwwwgggggggg
 cwww[GG]gggggggg
-jwwWgggggggggggg
+jwwwgggggggggggg
 GGGGgggggggggggg
 gggggggggggggggg
 end
@@ -55,10 +55,10 @@ end
 ; 3 - primera baliza y pasarela rota sobre el vacío
 chunk
 ABABABABABABABAB
-wwlwwwwwwlwwwwlw
+wwlwQwwwwlwkwwlw
 wwkwwwwwwlwwwwkw
 wwwwwwwwwkwwwwww
-wKwwwwwwDwwwwCCw
+wKwwwwwwwwwwwCCw
 GGGGG]ww==www==w
 gggggg..........
 gggggg..........
@@ -68,6 +68,7 @@ gggggg..........
 gggggg..........
 gggggg..........
 end
+hard O 11 2
 
 ; 4 - bajada por terrazas: torreta y andante
 chunk
@@ -81,7 +82,7 @@ gggwwwwwwwwwwwww
 ggg[GG]wwwwwwTww
 gggggggwwwwwwSSw
 ggggggg[GG]wwSSw
-ggggggggggwwWSSw
+ggggggggggwwXSSw
 ggggggggggGGGGGG
 gggggggggggggggg
 end
@@ -91,14 +92,14 @@ chunk
 ABABABABABABABAB
 qwwwwqwwwwqwwwww
 cwwwwcwwwwcwwwww
-jwwwwjwwwwjwwwww
+jwwwwjwwwNjwwwww
 GGGGGGGGGGGGGGww
 ggggggggggggggww
 gggggwwwwgggggww
 gggggwwwwgggggww
 gggggwwwwgggggww
 gggggwwwwgggggww
-wwCWwwwHwwCWwwww
+wwCwwwwHXwCwwwww
 GGGGGGGGGGGGGGGG
 gggggggggggggggg
 end
@@ -126,8 +127,8 @@ ABABABABABABABAB
 wwwwwwwwwwwwwwww
 wwwwwwwwwwwwwwLw
 wwwwwwwCwwwwwwww
-wwwwwwwwwwww====
-wwwwwwwDwwwwwwww
+wwwwwwwwwwww==m=
+wwwwwwwwwwwwwwQw
 wwwwwww===wwwwww
 wwwwwwwwwwwwwwww
 ]w===wwwwwwwwwww
@@ -136,17 +137,18 @@ g.wCwww.wCwww[GG
 g..[G]...[G].ggg
 g..ggg...ggg.ggg
 end
+hard N 13 3
 
 ; 8 - púas y Surge entre dos drones
 chunk
 ABABABABABABABAB
-qwwwwwwqwwwwwwqw
-cwfwwfwcwfwwfwcw
-cwhwwhwcwhwwhwcw
-cwwDwwwcwwwDwwcw
-cwwwwwwcwwwwwwcw
-cwwwwwUcwwwwwwcw
-cwwww====wwwwwcw
+qwwwwwwqlwwwwlqw
+cwfwwfwclfwwflcw
+cwhwwhwclhwwhlcw
+cwwwwwwclwwwwlcw
+cwwwwwwclwwwwlcw
+cwwwwwUclwwwwlcw
+cwwww===OwwwwOcw
 cwwwwwwcwwwwwwcw
 jww^^wwjww^^wwjw
 GGGGGGGGGGGGGGGG
@@ -157,30 +159,31 @@ end
 ; 9 - compuerta: dos derrapes con una torreta en medio
 chunk
 gggggggggggggggg
-wwggggwwwwwggggw
-wwggggwwwwwggggw
-wwggggwwwwwggggw
-wwggggwwwwwggggw
-wwggggwwwwwggggw
-wwggggwwwwwggggw
-wwggggwwwwwggggw
-wwggggwwwwwggggw
+wwggggwwlwwggggw
+wwggggwwlwwggggw
+wwggggwwlwwggggw
+wwggggwwlwwggggw
+wwggggwwlwwggggw
+wwggggwwlwwgwJgw
+wwggggwwwwwgwwgw
+wwggggwwwwwgwwgw
 wwwwCCwwwwTwwwww
 GGGGGGGGGGGGGGGG
 gggggggggggggggg
 gggggggggggggggg
 end
+hard O 8 7
 
 ; 10 - antesala: tercera baliza. La última columna solo usa dibujos de la arena: asoma cuando tiembla la pantalla
 chunk
 ABABABABABABABA.
-wwwwwwwwwwlwqww.
-wwww123wwwlwcww.
-wwww456wwwkwcww.
-wwDw789wwwwwcww.
-wwwwwwwwwwwwcww.
-wwwwwwwwwwwwcww.
-wwwwwwwEwwwwcww.
+wwlwwwwwwwlwqww.
+wwlw123wwwlwcww.
+wwlw456wwwkwcww.
+wwlw789wwwwwcww.
+wwlwwwwwwwwwcww.
+wwlwwwwwwwwwcww.
+wwOwwwwEwwwwcww.
 wwww[GGG]wwwcww.
 wwwwgggggwwwcww.
 GG]wgggggwHCjwK.

@@ -1,0 +1,425 @@
+#!/usr/bin/env python3
+"""Comprueba un nivel contra PLAN.md: python tests/nivel.py N [--mapa] [--enemigos] [--jefe] [--fotos]. Sin decir nada, todo.
+
+--mapa      contenido de cada tramo, que se pueda cruzar, que cada puerta pida su voz, premios, menú, parpadeo y las 12 fotos
+--enemigos  vida y elemento, lo que cuestan de dibujos y de tiempo, y tests/worldN.py en los tres núcleos
+--jefe      robots en las tres dificultades, destellos y tests/bossN.py en los tres núcleos
+--fotos     solo las 12 fotos de build/nivelN/
+"""
+import argparse
+import random
+import re
+import subprocess
+import sys
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+from game import *  # noqa: F401,F403
+import assets
+from cpu import frozen
+
+CORES = ("fceumm", "mesen", "nestopia")
+ELEMENTS = {"ninguno": 0, "FIRE": 1, "ICE": 2, "WIND": 3, "THUNDER": 4, "WATER": 5}
+PRIZES = {"vida": "L", "fragmento": "J", "Surge": "U"}
+COST_LIMIT = 1500                 # ciclos de un enemigo por cuadro, entre moverse y dibujarse
+FLICKER_LIMIT = 22                # tanto por ciento de cuadros con más de 8 sprites en una línea, disparando sin parar
+
+
+# ------------------------------------------------------------------ lo que dice el plan
+
+def table_rows(text):
+    return [[c.strip() for c in line.strip().strip("|").split("|")] for line in text.splitlines() if line.startswith("|")]
+
+
+def plan(level):
+    """Enemigos {letra: (elemento, vida)} y, por tramo, letras, letras de HARD, voces de sus puertas y premios {letra: voz}."""
+    text = (ROOT / "PLAN.md").read_text(encoding="utf-8")
+    title = f"### Nivel {level}:" if level > 2 else "### Niveles 1 y 2:"
+    check(title in text, f"PLAN.md no tiene el nivel {level}")
+    rows = table_rows(text.split(title)[1].split("\n### ")[0])
+    foes, chunks, inside = {}, [dict(foes="", hard="", gates=[], prizes={}, beacon=0, capsules=0) for _ in range(12)], level > 2
+    for row in rows:
+        if row[0] == "Letra":
+            inside = level > 2 or row[1] == f"Nivel {level}"
+        elif re.fullmatch(r"`\w`", row[0]) and inside:
+            foes[row[0][1]] = ELEMENTS.get(row[2]), int(row[3]) if row[3].isdigit() else 0
+        elif row[0].isdigit() and level <= 2:
+            cell = row[2 * level]
+            chunks[int(row[0])].update(foes=re.sub(r"\(.*?\)| ", "", cell), hard="".join(re.findall(r"\+(\w)", cell)))
+        elif row[0].isdigit() and len(row) == 6:
+            extra = row[5]
+            chunks[int(row[0])] = dict(
+                foes=row[2].replace(" ", ""), hard=row[3].replace(" ", ""), gates=[VOICES.index(v) for v in row[4].split(", ") if v],
+                prizes={ch: next((i for i, v in enumerate(VOICES) if re.search(rf"{name} \({v}\)", extra)), 0) for name, ch in PRIZES.items() if name in extra},
+                beacon=int((re.findall(r"★(\d)", extra) or [0])[0]), capsules=int((re.findall(r"(\d) cápsulas", extra) or ["cápsula" in extra])[0]))
+    if level == 2:                    # el único con fragmento de los dos que ya estaban
+        chunks[int(re.search(r"^\| 2 \| (\d+) \| ninguna", text, re.M)[1])]["prizes"] = {"J": 0}
+    return foes, chunks
+
+
+def voices_at(level):
+    """Con qué voces se llega a ese nivel."""
+    return tuple(range(max(1, min(6, level - 1))))
+
+
+def check_content(level):
+    """El mapa contra el plan, tramo a tramo. Devuelve lo que no cuadra."""
+    world = [b for b in art.parse(ROOT / "assets" / "art" / f"tiles{level}.txt")[2] if b.kind == "metatile"]
+    columns, spawns, _ = assets.read_level(ROOT / "assets" / f"level{level}.txt", world)
+    foes, chunks = plan(level)
+    letters, wrong, there = assets.FOES + assets.ITEMS, [], [Counter() for _ in range(12)]
+    for c, r, code, param in spawns:
+        there[c // 16][letters[(code & ~assets.HARD) - 1] + ("+" if code & assets.HARD else "")] += 1
+    for n, (want, have) in enumerate(zip(chunks, there)):
+        for hard, mark in ((want["foes"], ""), (want["hard"], "+")):
+            got = "".join(sorted(ch * have[ch + mark] for ch in assets.FOES if ch != "M"))
+            if sorted(got) != sorted(hard):
+                wrong.append(f"tramo {n}: enemigos{' de HARD' if mark else ''} '{got}', el plan dice '{hard}'")
+        if level > 1 and have["J"] != ("J" in want["prizes"]):
+            wrong.append(f"tramo {n}: {have['J']} fragmentos")
+        if level > 2:
+            for name, ch in PRIZES.items():
+                if have[ch] != (ch in want["prizes"]):
+                    wrong.append(f"tramo {n}: {have[ch]} de '{ch}' ({name}), debía haber {int(ch in want['prizes'])}")
+            if have["K"] != (want["beacon"] > 0):
+                wrong.append(f"tramo {n}: {have['K']} balizas")
+            if have["H"] < want["capsules"]:
+                wrong.append(f"tramo {n}: falta su cápsula")
+    solid = [art.collision(b) == "solid" for b in world]
+    if not all(solid[col[r]] for col in columns[176:] for r in (11, 12)):
+        wrong.append("la arena (tramo 11) necesita suelo en las filas 11 y 12 de sus 16 columnas")
+    if sum(there[11].values()):
+        wrong.append("en la arena no va ningún objeto")
+    return wrong
+
+
+# ------------------------------------------------------------------ trabajos, cada uno en su proceso con su núcleo
+
+def begin_worker():
+    global G, STATES
+    G = Game("fceumm", ROOT / "build", None)
+    G.run(90)
+    STATES = {"title": G.e.save()}
+
+
+def item_taken(letter):
+    """Función que dice si ya se ha recogido el objeto de esa letra."""
+    code = assets.type_of(letter)
+    types = G.level_data("level_tables", 0x400)[0x380:0x3C0]
+    at = G.e.symbols["spawn_state"] + types.index(code)
+    return lambda: G.e[at] == 3
+
+
+def job_cross(level, part):
+    """De una baliza a la siguiente con las voces que se tienen; y luego lo mismo con enemigos, invulnerable y disparando, para medir."""
+    e = G.e
+    start = start_level(G, STATES, level, checkpoint=part)
+    goal = (lambda: e["boss_state"]) if part == 3 else (lambda: e["checkpoint"] > part)
+    state, way, tried = search(G, start, goal, voices_at(level))
+    if not state:
+        return f"FALLO de la baliza {part} no se llega a la siguiente: lo más lejos, x={way} (tramo {way // 256}, columna {way % 256 // 16})", 0, 0
+    e.load(start)
+    lag, crowded, frames, most, sym = e["lag_count"], 0, 0, 0, e.symbols
+    for move in way:
+        if isinstance(move, int):
+            use(G, move)
+            continue
+        before = e.save()
+        for tries in range(2):            # si con los disparos se cae, la repite sin disparar
+            for n, pressed in enumerate(presses(G, move)):
+                if e["dead_timer"] or e["boss_state"]:
+                    break
+                e["invuln"], e["hp"], e["energy"] = 60, e["max_hp"], 16
+                e.run(1, *pressed, *(["B"] if not tries and n % 8 < 4 and "B" not in pressed else []))
+                lines = Counter()
+                for i in range(1, 64):
+                    y = e.ram[0x200 + i * 4]
+                    if y < 239:
+                        lines.update(range(y, y + 16))
+                top = max(lines.values(), default=0)
+                most, frames, crowded = max(most, top), frames + 1, crowded + (top > 8)
+            if not e["dead_timer"]:
+                break
+            e.load(before)
+    lost = (e["lag_count"] - lag) % 256
+    text = (f"baliza {part}: {len(way)} jugadas ({tried} probadas); con enemigos y disparando, {100 * crowded // max(frames, 1)} % de cuadros "
+            f"con más de 8 sprites en una línea ({most} como mucho), {lost} perdidos")
+    return ("FALLO " if lost else "") + text, crowded, frames
+
+
+def reach_chunk(level, chunk, beacons):
+    """Deja a Aria en el suelo al principio de ese tramo, habiendo pasado los de antes como toca."""
+    part = sum(b < chunk for b in beacons)
+    start = start_level(G, STATES, level, checkpoint=part)
+    if chunk == 0:
+        return start
+    state, way, _ = search(G, start, lambda: G.e["px", 2] >= chunk * 256 + 4, voices_at(level))
+    check(state, f"no se llega al tramo {chunk}: lo más lejos, x={way}")
+    return state
+
+
+def job_gate(level, chunk, voice, beacons):
+    """Sin esa voz no se pasa de ese tramo, aunque se prueben todas las demás."""
+    e = G.e
+    start = reach_chunk(level, chunk, beacons)
+    others = tuple(v for v in voices_at(level) if v != voice)
+    if e["px", 2] >= (chunk + 1) * 256:
+        return f"FALLO la puerta de {VOICES[voice]} del tramo {chunk} ya se ha pasado al llegar"
+    goal = lambda: e["boss_state"] or e["px", 2] >= (chunk + 1) * 256 + 8  # noqa: E731
+    state, way, tried = search(G, start, goal, others, area=(chunk * 256 - 128, 0xFFFF))
+    if state:
+        return f"FALLO el tramo {chunk} se cruza sin {VOICES[voice]}: {way}"
+    return f"tramo {chunk}: sin {VOICES[voice]} no se pasa (lo más lejos, columna {way % 256 // 16}; {tried} jugadas)"
+
+
+def job_prize(level, chunk, letter, voice, beacons):
+    """El premio se alcanza con las voces que se tienen y no sin la que pide."""
+    name = next(n for n, ch in PRIZES.items() if ch == letter)
+    start = reach_chunk(level, chunk, beacons)
+    taken, area = item_taken(letter), (chunk * 256 - 256, chunk * 256 + 512)
+    state, way, tried = search(G, start, taken, voices_at(level), area)
+    if not state:
+        return f"FALLO no se alcanza {name} en el tramo {chunk} ({tried} jugadas)"
+    if voice:
+        others = tuple(v for v in voices_at(level) if v != voice)
+        if search(G, start, taken, others, area)[0]:
+            return f"FALLO {name} del tramo {chunk} se coge sin {VOICES[voice]}"
+    return f"{name} del tramo {chunk}: en {len(way)} jugadas" + (f", y sin {VOICES[voice]} no se llega" if voice else "")
+
+
+def field(e):
+    """El campo de juego sin sprites."""
+    shown = e["ppumask"]
+    e["ppumask"] = 0x0A
+    e.run(2)
+    data = bytes(e.raw[0])
+    e["ppumask"] = shown
+    e.run(1)
+    return data
+
+
+def job_photos(level, first, menu):
+    """Tres tramos desde first: la foto de cada uno con sus enemigos y, si toca, que el menú no deje restos."""
+    e, wrong, alive, types = G.e, [], G.e.symbols["spawn_state"], G.e.symbols["o_type"]
+    start = start_level(G, STATES, level, dif=HARD)
+    for chunk in range(first, first + 3):
+        e.load(start)
+        travel(G, max(chunk * 256 + 116, 60))
+        e.ram[types:types + MAX_OBJ] = bytes(MAX_OBJ)            # y ahora, cada uno en su sitio
+        for i in range(assets.MAX_SPAWNS):
+            e[alive + i] = 3 * (e[alive + i] == 3)
+        for _ in range(12):
+            e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2], e["invuln"], e["hp"] = max(chunk * 256 + 116, 60), 20, 0, 0, 0, 16
+            e.run(1)
+        e.screenshot(ROOT / "build" / f"nivel{level}" / f"tramo{chunk:02}.png", 3)
+        if not menu or e["boss_state"]:
+            continue
+        hold(G, 3)
+        e.ram[types:types + MAX_OBJ] = bytes(MAX_OBJ)            # sin golpes, premios ni nadie que aparezca: el marcador no cambia
+        e["pal_dirty"], e["invuln"], e["spawn_end"] = 1, 90, 1
+        e.run(2)
+        before = field(e)
+        for _ in range(2):
+            e.press("START", 14)
+        if e["state"] != PLAY or field(e) != before:
+            wrong.append(chunk)
+    return f"FALLO el menú deja restos en los tramos {wrong}" if wrong else f"tramos {first} a {first + 2}: fotos" + (" y menú limpio" if menu else "")
+
+
+def job_foe(level, letter, want):
+    """Vida y elemento del plan, y lo que cuesta cada cuadro con Aria cerca, lejos y saltando."""
+    e, t = G.e, kind(letter) - 1
+    stage(G, STATES, level)
+    hp, elem = G.level_data("foe_hp", 11)[t], G.level_data("foe_elem", 11)[t]
+    wrong = []
+    if want and want[1] != hp:
+        wrong.append(f"tiene {hp} de vida, el plan dice {want[1]}")
+    if want and want[0] not in (None, elem):
+        wrong.append(f"su elemento es {elem}, el plan dice {want[0]}")
+    worst, sprites, buttons = 0, 0, ((), ("LEFT",), ("RIGHT",), ("A",), ("RIGHT", "A"))
+    for dx in (-90, 40, 100):
+        stage(G, STATES, level)
+        foe(G, letter, dx)
+        for n in range(480):
+            e["invuln"], e["hp"] = 60, e["max_hp"]
+            e.run(1, *buttons[n // 48 % 5])
+            if not e["o_type"]:
+                break
+            if n % 6 == 0:
+                cpu = frozen(G)
+                cpu["obj_i"] = 0
+                cost = cpu.call("bk_update", x=0)
+                cpu = frozen(G)
+                cpu["oam_left"], cpu["oam_idx"], cpu["obj_draw"] = 50, 36, 0
+                cost += cpu.call("draw_object", x=0)
+                sprites = max(sprites, 50 - cpu["oam_left"])
+                worst = max(worst, cost)
+    if worst > COST_LIMIT:
+        wrong.append(f"cuesta {worst} ciclos por cuadro (máximo {COST_LIMIT})")
+    text = f"{letter}: vida {hp}, elemento {elem}, {worst} ciclos, {sprites} sprites"
+    return f"FALLO {text}: {'; '.join(wrong)}" if wrong else text
+
+
+# ------------------------------------------------------------------ el jefe
+
+ACTIONS = [lambda k: [], lambda k: ["LEFT"], lambda k: ["RIGHT"], lambda k: ["A"] * (k < 22), lambda k: ["LEFT"] + ["A"] * (k < 22),
+           lambda k: ["RIGHT"] + ["A"] * (k < 22), lambda k: ["DOWN"],
+           lambda k: [["LEFT"], ["DOWN"], ["DOWN", "A"]][k] if k < 3 else [], lambda k: [["RIGHT"], ["DOWN"], ["DOWN", "A"]][k] if k < 3 else []]
+
+
+def trigger(e, n):
+    """Carga y suelta; con otra voz, especiales mientras quede barra y luego toques."""
+    if e["voice"] and e["energy"] < 4:
+        return ["B"] if n % 10 < 3 else []
+    return ["B"] if e["charge"] < e["charge_full"] else []
+
+
+def job_fight(level, seed, dif, slips, voice=CRIMSON, still=False):
+    """Un combate de 100 s como mucho. El robot mira 36 cuadros por delante y se equivoca slips de cada vez. Devuelve cómo acaba."""
+    e, frames, light, flashes, lit = G.e, 0, None, [], 0
+    arena(G, STATES, level, voice, dif)
+    random.seed(seed)
+    e.run(random.randrange(1, 60))
+    over = lambda: e["dead_timer"] or e["boss_state"] >= B_DYING  # noqa: E731
+    lag = e["lag_count"]
+
+    def worth():
+        d = e["boss_x", 2] + 11 - e["px", 2]
+        return (e["hp"] * 100 * (not e["dead_timer"]) - e["boss_hp"] * 12 - abs(abs(d) - 90) * .15
+                - (20 if (d > 0) == (e["facing"] == 1) else 0) + random.random() * 30)
+    while frames < 6000 and not over():
+        now, action = e.save(), ACTIONS[0]
+        if not still:
+            values = []
+            for a in ACTIONS:
+                e.load(now)
+                for k in range(36):
+                    e.run(1, *trigger(e, frames + k), *a(k))
+                values.append(worth())
+            e.load(now)
+            action = random.choice(ACTIONS) if random.random() < slips else ACTIONS[values.index(max(values))]
+        for k in range(16):
+            e.run(1, *trigger(e, frames), *action(k))
+            frames += 1
+            if seed == 0 and frames % 2 == 0:
+                level_now = brightness(e)
+                if light is not None and abs(level_now - light) > 25:
+                    flashes.append(frames)
+                light = level_now
+            if over():
+                break
+    won = e["boss_state"] >= B_DYING and not e["dead_timer"]
+    per_second = max((sum(f <= g < f + 60 for g in flashes) for f in flashes), default=0)
+    return dict(won=won, hp=e["hp"] if won else 0, left=e["boss_hp"], time=frames // 60, lag=(e["lag_count"] - lag) % 256, flashes=per_second)
+
+
+def brightness(e):
+    """Luz media de la pantalla, de 0 a 255."""
+    return sum(e.image().convert("L").resize((16, 15)).getdata()) / 240
+
+
+def check_boss(level, pool):
+    def fights(count, *args, **more):
+        return [pool.submit(job_fight, level, i, *args, **more) for i in range(count)]
+    weak = {3: FIRE, 4: ICE, 5: WIND, 6: THUNDER, 7: WATER}.get(level)
+    groups = {"quieto y disparando": fights(2, NORMAL, 0, still=True), "NORMAL, CRIMSON, sin fallos": fights(10, NORMAL, 0),
+              "EASY, CRIMSON, 3 fallos de 10": fights(10, EASY, .3), "HARD, CRIMSON, sin fallos": fights(10, HARD, 0)}
+    if weak:
+        groups[f"NORMAL, {VOICES[weak]}, sin fallos"] = fights(6, NORMAL, 0, voice=weak)
+    ok, times = True, {}
+    for name, jobs in groups.items():
+        done = [j.result() for j in jobs]
+        wins = sum(d["won"] for d in done)
+        times[name] = sum(d["time"] for d in done) / len(done)
+        good = wins == 0 if "quieto" in name else wins >= len(done) * (.6 if "EASY" in name else .7)
+        good &= not any(d["lag"] for d in done) and max(d["flashes"] for d in done) <= 2
+        ok &= good
+        print(f"  {'OK   ' if good else 'FALLO'} {name}: gana {wins} de {len(done)}, {times[name]:.0f} s de media, vida al ganar "
+              f"{sum(d['hp'] for d in done) / max(wins, 1):.0f}, {sum(d['lag'] for d in done)} cuadros perdidos, "
+              f"{max(d['flashes'] for d in done)} cambios fuertes de luz en un segundo", flush=True)
+    if weak and times[f"NORMAL, {VOICES[weak]}, sin fallos"] >= times["NORMAL, CRIMSON, sin fallos"]:
+        ok = False
+        print(f"  FALLO con {VOICES[weak]}, que es su debilidad, no cae antes")
+    return ok
+
+
+# ------------------------------------------------------------------ todo junto
+
+def modules(names):
+    """Esos archivos de pruebas en los tres núcleos a la vez."""
+    names = [n for n in names if (ROOT / "tests" / f"{n}.py").exists()]
+    if not names:
+        print("  FALLO no hay archivo de pruebas")
+        return False
+    runs = [subprocess.Popen([sys.executable, str(ROOT / "tests" / "playtest.py"), core, "--only", *names], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, encoding="utf-8") for core in CORES]
+    ok = True
+    for core, run in zip(CORES, runs):
+        text = run.communicate()[0]
+        ok &= run.returncode == 0
+        print(f"  {'OK   ' if run.returncode == 0 else 'FALLO'} pruebas en {core}")
+        if run.returncode or core == "fceumm":
+            print(text)
+    return ok
+
+
+def report(jobs):
+    ok = True
+    for job in jobs:
+        try:
+            text = job.result()
+        except AssertionError as e:
+            text = f"FALLO {e}"
+        text = text if isinstance(text, str) else text[0]
+        ok &= not text.startswith("FALLO")
+        print("  " + (text if text.startswith("FALLO") else "OK    " + text), flush=True)
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("level", type=int)
+    for name in ("mapa", "enemigos", "jefe", "fotos"):
+        ap.add_argument(f"--{name}", action="store_true")
+    args = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    everything = not (args.mapa or args.enemigos or args.jefe or args.fotos)
+    level = args.level
+    built = subprocess.run([sys.executable, str(ROOT / "build.py")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
+    print("\n".join(line for line in built.stdout.splitlines() if built.returncode or f"nivel {level}:" in line or f"jefe {level - 1}:" in line or "bancos" in line))
+    if built.returncode:
+        sys.exit(1)
+    foes, chunks = plan(level)
+    ok = True
+    with ProcessPoolExecutor(12, initializer=begin_worker) as pool:
+        if args.mapa or everything:
+            print("Mapa:")
+            wrong = check_content(level)
+            print("\n".join("  FALLO " + w for w in wrong) or "  OK    cada tramo lleva lo que dice el plan")
+            beacons = [n for n, c in enumerate(chunks) if c["beacon"]]
+            crossings = [pool.submit(job_cross, level, part) for part in range(4)]
+            jobs = crossings + [pool.submit(job_gate, level, n, v, beacons) for n, c in enumerate(chunks) for v in c["gates"]]
+            jobs += [pool.submit(job_prize, level, n, ch, v, beacons) for n, c in enumerate(chunks) for ch, v in c["prizes"].items()]
+            jobs += [pool.submit(job_photos, level, first, True) for first in (0, 3, 6, 9)]
+            ok &= report(jobs) and not wrong
+            crowded, frames = (sum(j.result()[i] for j in crossings if not j.exception()) for i in (1, 2))
+            share = 100 * crowded / max(frames, 1)
+            ok &= share <= FLICKER_LIMIT
+            print(f"  {'OK   ' if share <= FLICKER_LIMIT else 'FALLO'} en todo el nivel, {share:.0f} % de cuadros con más de 8 sprites en una línea (máximo {FLICKER_LIMIT})")
+        elif args.fotos:
+            ok &= report([pool.submit(job_photos, level, first, False) for first in (0, 3, 6, 9)])
+        if args.enemigos or everything:
+            print("Enemigos:")
+            ok &= report([pool.submit(job_foe, level, letter, foes[letter]) for letter in foes])
+            ok &= modules([f"world{level}"])
+        if args.jefe or everything:
+            print("Jefe:")
+            ok &= check_boss(level, pool)
+            ok &= level <= 2 or modules([f"boss{level}"])
+    print(f"nivel {level}: " + ("TODO OK" if ok else "hay FALLOS"))
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

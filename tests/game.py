@@ -26,6 +26,11 @@ PLATFORM = 11                     # M: lo único de los enemigos que no lo es
 B_INTRO, B_IDLE = 1, 2
 B_SHOOT, B_SHOCK, B_WARN, B_CHARGE, B_LEAP, B_RAGE, B_DYING = 3, 4, 5, 6, 7, 0x80, 0x81
 MAX_OBJ, EBULLETS = 10, 8
+VOICES = ("CRIMSON", "FIRE", "ICE", "WIND", "THUNDER", "WATER")
+BEATS = {FIRE: ICE, ICE: WIND, WIND: THUNDER, THUNDER: WATER, WATER: FIRE}      # la voz -> el elemento al que vence
+FLOOR = 148                       # py de Aria de pie en la fila 11, la del suelo llano
+MAX_CAM = 192 * 16 - 256
+STAGE = 40                        # primera columna del escenario de stage()
 GROUP_LIMIT = 150                 # segundos: un grupo que tarda más está colgado
 
 
@@ -135,18 +140,165 @@ def hold(g, frames, *buttons):
         g.run(1, *buttons)
 
 
-def stand_at(g, states, x):
-    """Deja a Aria quieta en el suelo en x, con la cámara ya colocada."""
+def use(g, voice):
+    """Se pone esa voz con la barra llena."""
+    g.e["voice"], g.e["energy"] = voice, 16
+
+
+def tap(g, frames=0):
+    g.run(1, "B")
+    g.run(frames)
+
+
+def special(g, frames=0):
+    """Carga el especial y lo suelta."""
     e = g.e
-    e.load(states["start"])
+    e["charge"] = e["charge_full"]
+    e["buttons"] = 0x40               # B ya venía apretado: no sale el toque
+    g.run(1, "B")
+    g.run(1)
+    g.run(frames)
+
+
+def travel(g, x):
+    """Lleva a Aria por el aire hasta x, sin que nada la toque, al paso de la cámara."""
+    e = g.e
     cur = e["px", 2]
     while cur != x:
         cur = min(cur + 4, x) if cur < x else max(cur - 4, x)
-        e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2] = cur, 100, 0, 0
-        e["invuln"], e["hp"] = 60, 16
+        e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2], e["invuln"] = cur, 20, 0, 0, 60
         hold(g, 1)
+
+
+def stand_at(g, states, x):
+    """Deja a Aria quieta en el suelo en x, con la cámara ya colocada."""
+    g.e.load(states["start"])
+    travel(g, x)
     hold(g, 60)
-    e["invuln"] = 0
+    g.e["invuln"], g.e["hp"] = 0, 16
+
+
+def blocks_for(g, chars):
+    """Qué bloque del nivel hace de cada carácter. Significan lo que en tiles_room.txt; si el nivel no lo tiene, se inventa en la RAM."""
+    e, meaning, found, kinds = g.e, {}, {}, list(art.KINDS)
+    for b in art.parse(ROOT / "assets" / "art" / "tiles_room.txt")[2]:
+        meaning[b.args[2]] = art.COLLISIONS.index(art.collision(b)), kinds.index(b.args[1]) + 1 if b.args[1] in kinds else 0
+    coll, effect = e.symbols["mt_coll"], e.symbols["mt_kind"]
+    under = 0x6000 + e["px", 2] // 16 * 16
+    air, floor = e[under + (e["py", 2] + 8) // 16], e[under + (e["py", 2] + 28) // 16]
+    free = 126
+    for ch in chars:
+        want = meaning[ch]
+        if ch in ".#":
+            found[ch] = air if ch == "." else floor
+            continue
+        found[ch] = next((i for i in range(1, 128) if (e[coll + i], e[effect + i]) == want), None)
+        if found[ch] is None:             # y detrás, el sólido en el que se convierten el ventilador, la lava y el conductor
+            found[ch], look = free, floor if want[0] else air
+            for i, (c, k) in ((free, want), (free + 1, (1, 0))):
+                e[coll + i], e[effect + i] = c, k
+                for part in ("mt_tl", "mt_tr", "mt_bl", "mt_br", "mt_pal"):
+                    e[e.symbols[part] + i] = e[e.symbols[part] + (floor if c == 1 else look)]
+            free -= 2
+    return found
+
+
+def stage(g, states, level, rows=None, voice=CRIMSON, dif=NORMAL):
+    """Un escenario a medida en ese nivel, con Aria de pie en la columna 15 de 32 y nada más.
+
+    rows son 13 filas de 32 caracteres (los de tiles_room.txt: . aire, # suelo, = plataforma, ^ púas, w agua, ~ lava...);
+    sin ellas, suelo llano en la fila 11. La pantalla enseña de la columna 8 a la 23.
+    """
+    e, key = g.e, ("stage", level, tuple(rows or ()), dif)
+    if key not in states:
+        rows = rows or ["." * 32] * 11 + ["#" * 32] * 2
+        check(len(rows) == 13 and all(len(r) == 32 for r in rows), "el escenario son 13 filas de 32 caracteres")
+        e.load(start_level(g, states, level, dif=dif))
+        ids = blocks_for(g, sorted(set("".join(rows)) | set(".#")))
+        for i in range(64):
+            e[e.symbols["spawn_state"] + i] = 3
+        for r, row in enumerate(["." * 32] * 11 + ["#" * 32] * 2):
+            for c in range(16, 192):
+                at = c - STAGE
+                e[0x6000 + c * 16 + r] = ids[rows[r][at] if 0 <= at < 32 else row[0]]
+        travel(g, (STAGE + 15) * 16 + 3)
+        hold(g, 60)
+        states[key] = e.save()
+    e.load(states[key])
+    use(g, voice)
+    e["hp"], e["invuln"] = e["max_hp"], 0
+
+
+def foe(g, letter, dx, y=None, slot=0, **fields):
+    """Pone al enemigo de esa letra a dx píxeles de Aria, con los pies en la fila 11 y mirando hacia ella, recién aparecido.
+
+    Devuelve una función que lee sus campos: read("o_hp"). Con el mismo argumento se cambian: o_state=2.
+    """
+    e, data = g.e, {n: g.level_data(n, 11)[kind(letter) - 1] for n in ("box_oy", "box_h", "foe_hp", "foe_elem")}
+    y = 176 - data["box_oy"] - data["box_h"] if y is None else y
+    return put_enemy(g, kind(letter), e["px", 2] + dx, y, data["foe_hp"], int(dx > 0), slot,
+                     **{"o_elem": data["foe_elem"], "o_spawn": 0xFE, **fields})
+
+
+def left(read):
+    """La x en el nivel de ese enemigo; read es lo que devuelve foe."""
+    return read("o_x") + 256 * read("o_xh")
+
+
+def lost(g):
+    """La vida que ha perdido Aria."""
+    return g.e["max_hp"] - g.e["hp"]
+
+
+def during(g, read, state, limit=120):
+    """Cuadros que el enemigo pasa en ese estado, contados desde que entra en él."""
+    for _ in range(limit):
+        if read("o_state") == state:
+            break
+        g.run(1)
+    check(read("o_state") == state, f"no llega al estado {state}")
+    n = 0
+    while read("o_state") == state and n < limit:
+        g.run(1)
+        n += 1
+    return n
+
+
+def hits_to_kill(g, read, letter, dy):
+    """Disparos normales, a la altura dy de su dibujo, que hacen falta para matarlo."""
+    n = 0
+    while read("o_type") == kind(letter) and n < 20:
+        put_shot(g.e, 0, 1, left(read) - 10, read("o_y") + dy)
+        g.run(12)
+        n += 1
+    return n
+
+
+def flying(g):
+    """Las balas enemigas en vuelo: (x, y) de cada una."""
+    s = g.e.symbols
+    return [(g.e[s["e_x"] + i] + 256 * g.e[s["e_xh"] + i], g.e[s["e_y"] + i]) for i in range(EBULLETS) if g.e[s["e_type"] + i]]
+
+
+def arena(g, states, level, voice=CRIMSON, dif=NORMAL):
+    """El combate con el jefe de ese nivel, recién acabada su entrada, con Aria en el suelo a la izquierda."""
+    e, key = g.e, ("arena", level, dif)
+    if key not in states:
+        e.load(start_level(g, states, level, checkpoint=3, dif=dif))
+        for i in range(64):
+            e[e.symbols["spawn_state"] + i] = 3
+        travel(g, MAX_CAM + 128)
+        travel(g, MAX_CAM + 40)
+        for _ in range(600):
+            e["invuln"] = 60
+            g.run(1)
+            if e["boss_state"] > B_INTRO:
+                break
+        check(e["boss_state"] > B_INTRO, "el jefe no empieza a pelear")
+        states[key] = e.save()
+    e.load(states[key])
+    use(g, voice)
+    e["hp"], e["invuln"] = e["max_hp"], 0
 
 
 def put_enemy(g, kind, x, y, hp=2, direction=1, slot=0, **extra):
@@ -162,7 +314,7 @@ def put_enemy(g, kind, x, y, hp=2, direction=1, slot=0, **extra):
 
 def put_shot(e, slot, kind, x, y):
     """Coloca un disparo de Aria que vuela hacia la derecha."""
-    for name, value in (("s_type", kind), ("s_x", x & 255), ("s_xh", x >> 8), ("s_y", y), ("s_dir", 0)):
+    for name, value in (("s_type", kind), ("s_x", x & 255), ("s_xh", x >> 8), ("s_y", y), ("s_dir", 0), ("s_hit", 0), ("s_hith", 0)):
         e[e.symbols[name] + slot] = value
 
 
@@ -193,60 +345,99 @@ def looks_like(g, block, x, y, flip):
     return all(len(seen) == 1 for seen in colors.values()) and len(set.union(*colors.values())) == len(colors)
 
 
-# Movimientos del explorador: (botones, cuadros con ellos, botones después, cuadros)
+# Movimientos del explorador: botones y cuadros, uno detrás de otro
 MOVES = [
-    (("RIGHT",), 12, (), 0),
-    (("RIGHT", "A"), 26, ("RIGHT",), 18),
-    (("RIGHT", "A"), 7, ("RIGHT",), 14),
-    (("A",), 16, ("RIGHT",), 24),
-    (("DOWN",), 2, ("DOWN", "A"), 40),
-    ((), 16, (), 0),
-    (("LEFT",), 10, (), 0),
-    (("LEFT", "A"), 24, ("LEFT",), 12),
+    (("RIGHT", 12),),
+    (("RIGHT A", 26), ("RIGHT", 18)),
+    (("RIGHT A", 7), ("RIGHT", 14)),
+    (("A", 16), ("RIGHT", 24)),
+    (("DOWN", 2), ("DOWN A", 40)),
+    (("DOWN", 2), ("DOWN A", 14), ("", 1), ("A", 16)),        # sale del derrape saltando
+    (("", 16),),
+    (("LEFT", 10),),
+    (("LEFT A", 24), ("LEFT", 12)),
 ]
+TAPS = [(("B", 2), ("", 22)), (("DOWN", 4), ("DOWN B", 20)), (("A", 14), ("A B", 20))]      # de pie, agachada y saltando
+GLIDES = [(("RIGHT A", 100),), (("LEFT A", 100),)]                                          # hasta tocar suelo
+
+
+def presses(g, move):
+    """Los botones de cada cuadro de una jugada, hasta que acaba con Aria en el suelo."""
+    frames, flown = [tuple(buttons.split()) for buttons, n in move for _ in range(n)], False
+    for i in range(len(frames) + 90):
+        if g.e["grounded"] and (i >= len(frames) or flown and move in GLIDES):
+            return
+        yield frames[i] if i < len(frames) else ()
+        flown = flown or not g.e["grounded"]
+
+
+def do_move(g, move, each=lambda: None):
+    """Hace una jugada sin enemigos. Devuelve False si Aria recibe daño o no acaba en el suelo."""
+    e = g.e
+    if isinstance(move, int):             # ponerse esa voz
+        use(g, move)
+        g.clear_enemies()
+        e.run(1)
+        return True
+    for buttons in presses(g, move):
+        g.clear_enemies()
+        each()
+        e.run(1, *buttons)
+        if e["hp"] < e["max_hp"] or e["dead_timer"]:
+            return False
+    return bool(e["grounded"])
+
+
+def place_key(g):
+    """Lo que distingue un sitio de otro para el explorador: dónde está, su voz, cómo ha dejado el mapa y dónde van las plataformas."""
+    e, at = g.e, g.e.symbols
+    boats = tuple((e[at["o_x"] + i] >> 4, e[at["o_y"] + i] >> 4) for i in g.objects(PLATFORM))
+    return (e["px", 2] // 12, e["py", 2] // 8, e["voice"], e["gust_dir"], boats, hash(bytes(memoryview(e.wram)[:0xC00])))
+
+
+def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000):
+    """Busca desde start jugadas que cumplan goal() sin enemigos, sin recibir daño y solo con esas voces.
+
+    Devuelve (partida al llegar, jugadas, cuántas ha probado). Sin camino, la partida es None y las jugadas, lo más lejos que llegó.
+    """
+    e = g.e
+    moves = MOVES + (TAPS if len(voices) > 1 or voices[0] else []) + (GLIDES if WIND in voices else []) + (list(voices) if len(voices) > 1 else [])
+    e.load(start)
+    use(g, voices[0])
+    stack, seen, tried, best = [(e.save(), 0, None)], set(), 0, 0
+    while stack:
+        state, n, path = stack.pop()
+        if n >= len(moves):
+            continue
+        stack.append((state, n + 1, path))
+        e.load(state)
+        move = moves[n]
+        if move == e["voice"] and isinstance(move, int) or move in GLIDES and e["voice"] != WIND or move in TAPS and not e["voice"]:
+            continue
+        tried += 1
+        check(tried < limit, f"no acaba de buscar: {tried} jugadas y lo más lejos fue x={best}")
+        if not do_move(g, move) or not area[0] <= e["px", 2] < area[1]:
+            continue
+        best = max(best, e["px", 2])
+        if goal():
+            steps = [move]
+            while path:
+                steps.append(path[0])
+                path = path[1]
+            return e.save(), steps[::-1], tried
+        key = place_key(g)
+        if key not in seen:
+            seen.add(key)
+            stack.append((e.save(), 0, (move, path)))
+    return None, best, tried
 
 
 def explore(g, start):
-    """Recorre un nivel sin enemigos hasta el jefe. Devuelve la partida guardada allí y los movimientos probados."""
-    g.e.load(start)
-    seen, tried, best = set(), 0, 0
-    stack = [(g.e.save(), 0)]
-    while stack:
-        state, move = stack.pop()
-        if move >= len(MOVES):
-            continue
-        stack.append((state, move + 1))
-        g.e.load(state)
-        hold, n, then, m = MOVES[move]
-        ok = True
-        for frame in range(n + m):
-            g.clear_enemies()
-            g.run(1, *(hold if frame < n else then))
-            if g.e["hp"] < 16 or g.e["dead_timer"]:
-                ok = False
-                break
-        tried += 1
-        check(tried < 60000, f"sin camino: lo más lejos fue x={best}")
-        if not ok:
-            continue
-        for _ in range(40):   # deja terminar el salto antes de puntuar
-            if g.e["grounded"]:
-                break
-            g.clear_enemies()
-            g.run(1)
-        if not g.e["grounded"] or g.e["hp"] < 16 or g.e["dead_timer"]:
-            continue
-        if g.e["boss_state"]:
-            check(g.e["checkpoint"] == 3, f"no se activaron los checkpoints: {g.e['checkpoint']}")
-            return g.e.save(), tried
-        key = (g.e["px", 2] // 12, g.e["py", 2] // 8)
-        if key in seen:
-            continue
-        seen.add(key)
-        if g.e["px", 2] > best:
-            best = g.e["px", 2]
-        stack.append((g.e.save(), 0))
-    raise AssertionError(f"sin camino: lo más lejos fue x={best}")
+    """Recorre un nivel sin enemigos hasta el jefe. Devuelve la partida guardada allí y las jugadas probadas."""
+    state, way, tried = search(g, start, lambda: g.e["boss_state"], limit=60000)
+    check(state, f"sin camino: lo más lejos fue x={way}")
+    check(g.e["checkpoint"] == 3, f"no se activaron los checkpoints: {g.e['checkpoint']}")
+    return state, tried
 
 
 def fight(g, cheat):

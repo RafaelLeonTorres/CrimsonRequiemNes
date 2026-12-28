@@ -116,21 +116,7 @@ spawn_object:
     sta o_dir,y
     lda #1
     sta spawn_state,x
-    lda #0
-    sta o_xsub,y
-    sta o_timer,y
-    sta o_flash,y
-    sta o_state,y
-    sta o_ysub,y
-    sta o_vxl,y
-    sta o_vxh,y
-    sta o_vyl,y
-    sta o_vyh,y
-    sta o_aux,y
-    sta o_elem,y
-    sta o_ice,y
-    sta o_solid,y
-    ldx o_type,y
+    jsr object_new
     lda box_oy-1,x        ; el dibujo cuya caja pasa de 16 px sube para que los pies toquen el suelo
     clc
     adc box_h-1,x
@@ -147,10 +133,6 @@ spawn_object:
     sta o_base,y
     cpx #OBJ_CRYSTAL
     bcs @item
-    lda foe_hp-1,x
-    sta o_hp,y
-    lda foe_elem-1,x
-    sta o_elem,y
     ldx o_spawn,y
     lda spawn_param,x     ; en las plataformas, su número: la primera M del mapa es la 1
     sta o_aux,y
@@ -165,6 +147,32 @@ spawn_object:
     ldx o_spawn,y
     lda spawn_param,x     ; el número de la baliza
     sta o_hp,y
+    rts
+
+; Y = objeto, con su tipo ya puesto: lo demás a cero, menos la vida y el elemento, que son los de su tipo. Deja X = tipo.
+object_new:
+    lda #0
+    sta o_xsub,y
+    sta o_timer,y
+    sta o_flash,y
+    sta o_state,y
+    sta o_ysub,y
+    sta o_vxl,y
+    sta o_vxh,y
+    sta o_vyl,y
+    sta o_vyh,y
+    sta o_aux,y
+    sta o_elem,y
+    sta o_ice,y
+    sta o_solid,y
+    ldx o_type,y
+    cpx #OBJ_CRYSTAL
+    bcs @done
+    lda foe_hp-1,x
+    sta o_hp,y
+    lda foe_elem-1,x
+    sta o_elem,y
+@done:
     rts
 
 objects_update:

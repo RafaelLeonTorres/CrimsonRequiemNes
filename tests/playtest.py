@@ -830,7 +830,7 @@ def main():
     begin = time.time()
     if args.shots:
         args.shots.mkdir(parents=True, exist_ok=True)
-    names = sorted(p.stem for p in (ROOT / "tests").glob("*.py") if p.stem not in ("game", "nivel", "test_asm"))
+    names = sorted(p.stem for p in (ROOT / "tests").glob("*.py") if p.stem not in ("game", "nivel", "cpu", "test_asm"))
     failed = run_modules(args.only or names, args.core, args.build, args.shots)
     print(f"{args.core}: " + ("TODO OK" if not failed else f"{failed} pruebas fallan") + f" en {time.time() - begin:.0f} s")
     sys.exit(1 if failed else 0)

@@ -2,20 +2,12 @@
 from game import *  # noqa: F401,F403
 
 ROOM = 27                         # el mundo 26, contando desde 1
-FLOOR = 148                       # py de Aria sobre el suelo de la sala
-VOICES = ("CRIMSON", "FIRE", "ICE", "WIND", "THUNDER", "WATER")
-BEATS = {FIRE: ICE, ICE: WIND, WIND: THUNDER, THUNDER: WATER, WATER: FIRE}
 TAP, SPECIAL = 0, 3               # huecos de los disparos
 
 
 def col(chunk, c):
     """x del borde izquierdo de esa columna de ese tramo."""
     return (chunk * 16 + c) * 16
-
-
-def use(g, voice):
-    """Se pone esa voz con la barra llena."""
-    g.e["voice"], g.e["energy"] = voice, 16
 
 
 def at(g, states, x, voice=CRIMSON, dif=NORMAL, y=FLOOR):
@@ -25,11 +17,7 @@ def at(g, states, x, voice=CRIMSON, dif=NORMAL, y=FLOOR):
         states[key] = start_level(g, states, ROOM, dif=dif)
     if (key, x) not in states:
         e.load(states[key])
-        cur = e["px", 2]
-        while cur != x:
-            cur = min(cur + 4, x) if cur < x else max(cur - 4, x)
-            e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2], e["invuln"] = cur, 20, 0, 0, 60
-            hold(g, 1)
+        travel(g, x)
         states[key, x] = e.save()
     e.load(states[key, x])
     e["px", 2], e["py", 2], e["pvy", 2], e["pvx", 2], e["invuln"] = x, y, 0, 0, 0
@@ -43,21 +31,6 @@ def block(g, chunk, c, r):
     """El bloque del mapa que hay ahora en la RAM, por su nombre en tiles_room.txt."""
     names = [b.name for b in art.parse(ROOT / "assets" / "art" / "tiles_room.txt")[2]]
     return names[g.e[0x6000 + (chunk * 16 + c) * 16 + r]]
-
-
-def tap(g, frames=0):
-    g.run(1, "B")
-    g.run(frames)
-
-
-def special(g, frames=0):
-    """Carga el especial y lo suelta."""
-    e = g.e
-    e["charge"] = e["charge_full"]
-    e["buttons"] = 0x40               # B ya venía apretado: no sale el toque
-    g.run(1, "B")
-    g.run(1)
-    g.run(frames)
 
 
 def dummy(g, x, y=FLOOR + 8, hp=100, **extra):
@@ -558,11 +531,7 @@ def test_menu_clean(g, states):
         start = start_level(g, states, level)
         for x in xs:
             e.load(start)
-            cur = e["px", 2]
-            while cur != x:
-                cur = min(cur + 4, x)
-                e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2], e["invuln"] = cur, 20, 0, 0, 60
-                hold(g, 1)
+            travel(g, x)
             hold(g, 3)
             e["pal_dirty"] = 1
             g.run(2)

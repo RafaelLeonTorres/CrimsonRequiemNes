@@ -1,6 +1,6 @@
 # CRIMSON REQUIEM
 
-Demo original de plataformas y acción para NES. Aria atraviesa dos niveles con su jefe: **The Automaton Forest**, un bosque antiguo lleno de maquinaria en ruinas, y **The Iron Cathedral**. Tras el primer jefe sale LEVEL CLEAR y Start lleva al segundo mundo; las vidas y los cristales se conservan.
+Juego original de plataformas y acción para NES, en desarrollo. Aria atraviesa dos niveles con su jefe: **The Automaton Forest**, un bosque antiguo lleno de maquinaria en ruinas, y **The Iron Cathedral**. Tras cada jefe Start lleva al nivel siguiente; las vidas y los cristales se conservan. Lo que falta, hasta el nivel 10 y los dos finales, está en [PLAN.md](PLAN.md).
 
 ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) · 256 KB de PRG + 256 KB de CHR + 8 KB de RAM · NTSC
 
@@ -19,12 +19,14 @@ ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) �
 | Abajo | Agacharse. Las balas a la altura del pecho le pasan por encima, y puede disparar agachada |
 | Abajo + A | Derrapar. Pasa por huecos de un bloque de alto; pulsar A otra vez lo corta con un salto. Mientras derrapa no dispara, pero no pierde la carga |
 | B | Disparo de energía (3 en pantalla como mucho) |
-| Mantener B y soltar | Disparo cargado (1 segundo): 4 de daño y atraviesa a los que destruye |
-| Start | Empezar y pausar |
+| Mantener B y soltar | El especial de la voz (1 segundo). Con CRIMSON, disparo cargado: 4 de daño y atraviesa a los que destruye |
+| Start | Empezar. En la partida, pausa y abre la lista de voces: arriba y abajo eligen, Start o A cierran |
 | Select | Vuelve al título al acabarse las vidas |
 
 ## Reglas
 
+- **Dificultad**, al empezar: en EASY recibes la mitad de daño y caer al vacío no mata; en HARD hay más enemigos, pegan más y el jefe se enfurece antes.
+- **Voces**: Aria empieza con CRIMSON y cada Centinela, desde el del nivel 2, guarda otra. Cada una cambia su color, su disparo y su especial, que gasta la barra de voz, y hace el doble de daño a un elemento: FIRE a ICE, ICE a WIND, WIND a THUNDER, THUNDER a WATER y WATER a FIRE. Por ahora el juego entrega FIRE; las demás se prueban en la sala de `tests/room.py`.
 - **Vida**: 8 corazones (16 puntos). **Vidas**: 3. Al acabarse las vidas, Start continúa desde la última baliza con 3 vidas y 0 cristales; Select vuelve al título.
 - **Cristales**: 20 dan una vida extra (hay 23 en el bosque y 16 en la catedral).
 - **Cápsula de corazón**: recupera 3 corazones.
@@ -39,10 +41,20 @@ El rayo normal quita 1, con Surge 2 y el cargado 4.
 
 | Enemigo | Aguante | Qué hace |
 |---|---|---|
-| Andante mecánico | 2 | Aparece mirando hacia Aria y camina hacia ella |
-| Dron | 2 | Vuela en onda. Si tiene a Aria debajo, se pone rojo un instante y baja en picado; al subir es lento y es buen momento para darle |
+| **En los dos niveles** | | |
 | Torreta | 4 | Fija; solo dispara cuando ya se la ve en pantalla. Parpadea un instante (20 cuadros) antes de cada disparo |
 | Guardián | 3 | Su escudo para los disparos normales de frente. Se rompe con el disparo cargado, o se le da por la espalda: tarda medio segundo en girarse |
+| **En el bosque** | | |
+| Andante mecánico | 2 | Aparece mirando hacia Aria y camina hacia ella |
+| Dron | 2 | Vuela en onda. Si tiene a Aria debajo, se pone rojo un instante y baja en picado; al subir es lento y es buen momento para darle |
+| Cepo | 2 | Tiembla cuando te acercas y se cierra de golpe: quita 3. Se salta, o se rompe de lejos disparando agachada |
+| Cuervo de latón | 1 | Posado. Si te acercas grazna y cruza una vez en diagonal hacia donde estabas |
+| **En la catedral** | | |
+| Monaguillo | 3 | Anda despacio y voltea un incensario a su alrededor. Se le dispara desde fuera del círculo |
+| Murciélago de campana | 2 | Cuelga de una cadena. Se balancea, cae y se va en zigzag hacia ti |
+| Campana viva | 3 | Vibra cuando pasas por debajo y cae a plomo. En el suelo suelta una onda baja por cada lado, y vuelve a subir |
+| Cirio | 2 | No se mueve. Se le aviva la llama y suelta una gota ardiendo que rueda hacia ti. Es de FIRE |
+| **Los jefes** | | |
 | The Crimson Sentinel | 48 | Disparo a tres alturas, onda de choque por el suelo y embestida. A media vida se enfurece: el cielo se vuelve rojo, ataca con menos pausa y salta hacia Aria |
 | The Black Sentinel | 48 | Los mismos ataques, pero empieza ya enfurecido: salta hacia Aria y ataca con menos pausa desde el primer momento |
 
@@ -90,7 +102,7 @@ src/
   main.asm          reparto del cartucho en bancos, arranque y vectores
   defs.asm          registros, constantes y mapa de RAM
   system.asm        cambio de bancos, NMI, interrupción del marcador, paletas, mandos, textos
-  screens.asm       título, presentación, pausa, fin de juego y victoria
+  screens.asm       título, dificultad, presentación, fin de juego y victoria
   play.asm          bucle del nivel y cámara
   level.asm         carga del nivel en la RAM del cartucho, colisión y columnas al desplazar
   player.asm        física y estados de Aria
@@ -102,9 +114,14 @@ src/
   audio.asm         motor de música y efectos
   world1.asm...     banco de cada nivel: sus enemigos y sus mecánicas
   foe_*.asm         enemigos que comparten varios niveles
+  foelib.asm        ayudas para programar enemigos
+  voices.asm        las seis voces: disparos, especiales y daño por elementos
+  blocks.asm        bloques con efecto: hielo, cintas, agua, lava, rejas...
+  menu.asm          el menú de Start
+  room.asm          sala de pruebas, con todas las voces y todos los bloques
   boss1.asm         banco de los centinelas: ataques y dibujo
   bank.asm          lo que lleva todo banco de nivel o de jefe
-assets/             gráficos y los dos niveles en texto (ver docs/ASSETS.md)
+assets/             gráficos y los dos niveles en texto (ver docs/ASSETS.md; para hacer un nivel, docs/NIVELES.md)
 tools/              ensamblador, conversores y banco de pruebas
 tests/              pruebas del ensamblador y de la partida
 ```
@@ -114,7 +131,7 @@ tests/              pruebas del ensamblador y de la partida
 - El **bucle principal** calcula un cuadro (física, enemigos, OAM, cambios pendientes de vídeo) y espera a la **NMI**, que los vuelca en el vblank: OAM por DMA, una columna del nivel, paleta, cola de VRAM y páginas de gráficos.
 - El **HUD** queda fijo gracias a la interrupción por línea del MMC3: el scroll cambia en la línea 31 sin que el juego espere.
 - Cada **nivel** mide 192×13 metatiles de 16×16 y se carga columna a columna según avanza la cámara, en los dos sentidos. Al empezar se copia entero a la RAM del cartucho (`$6000`), así que el juego puede cambiar bloques.
-- **Bancos de programa**, de 8 KB: el motor está siempre en `$C000`; en `$8000` van las pantallas (y la música mientras suena) y en `$A000` el nivel o el jefe. `src/main.asm` tiene el reparto.
+- **Bancos de programa**, de 8 KB: el motor está siempre en `$C000`; en `$8000` van las voces y el menú (y la música mientras suena) y en `$A000` el nivel, el jefe o las pantallas. `src/main.asm` tiene el reparto.
 - **Gráficos**, en páginas de 1 KB: 4 de fondo por nivel, 1 para la pose de Aria (hay dos y se turnan), 1 de objetos y disparos y 2 de enemigos o de jefe.
 - **Sprites** de 8×16. Aria tiene huecos fijos de OAM; el resto rota cada cuadro, así que con más de 8 en una línea parpadean en vez de desaparecer. Pasa sobre todo cuando sus disparos coinciden con un guardián, una torreta o el jefe. Chispas, explosiones y polvo se dibujan en cuadros alternos para dejar sitio a lo demás.
 
@@ -125,6 +142,8 @@ python tests/playtest.py fceumm
 ```
 
 Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo de los dos niveles, la continuación de la partida tras quedarse sin vidas, los dos jefes, el picado del dron, el aviso de la torreta, el escudo del guardián, la compuerta, las púas, las cápsulas, la caída del botín, que lo que se ve coincida con los dibujos y varios casos límite. Las pruebas van por grupos, cada uno en su proceso. Necesita Pillow solo para `--shots`.
+
+`python tests/nivel.py 2` comprueba un nivel entero: un robot lo cruza con las voces que se tienen al llegar, cada enemigo avisa y hace el daño del plan, el jefe se puede ganar y nada pasa de los límites de la consola. Deja fotos de sus doce tramos en `build/nivel2/`.
 
 `tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia.
 

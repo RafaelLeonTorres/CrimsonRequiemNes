@@ -29,7 +29,7 @@ chunk
 ...........C.C..
 ..........=====.
 ................
-.........W......
+.........N......
 AAAAAA[GGGGGG]BA
 aaaaaaggggggggaa
 aaaaaaaaCaaCaaaa
@@ -46,13 +46,14 @@ chunk
 ............deh.
 ......CC....mnrs
 ....D.......yz%&
-.........T.+,,:,
+...........+,,:,
 AA}.....SSSVVVVV
 aaa.==..SSSaaaaa
 aaa.....SSSaaWaa
 GG].....[GGGGGGG
 ggg.....gggggggg
 end
+hard N 15 10
 
 ; 3 - ruinas: escalones y la torreta arriba
 chunk
@@ -66,7 +67,7 @@ chunk
 >{AAABASSBBABAAA
 VpaaaaSSS[GGGGGG
 apaaSSSSSggggggg
-apaWSSSSSggggggg
+apaNSSSSSggggggg
 GGGGGGGGGggggggg
 gggggggggggggggg
 end
@@ -96,8 +97,8 @@ chunk
 ................
 ................
 .......CCC......
-................
-.......SSSS...D.
+..........O.....
+.......SSSS.....
 A}...{BSSSSAA}..
 aa...aaaaaWaaa..
 G]...[GGGGGGG]..
@@ -121,14 +122,15 @@ MMMMMMaaaMMMMaaE
 MMMMMMMMMMMMMMMM
 MMMMMMMMMMMMMMMM
 end
+hard D 8 4
 
 ; 7 - abajo púas y túnel; arriba, dron y Surge
 chunk
 ................
 ................
-.......D........
 ................
-...C..CUC...C...
+................
+...C..CUCO..C...
 ===..=====..===.
 ................
 ................
@@ -148,7 +150,7 @@ chunk
 ................
 .===............
 ................
-........{AAWAATB
+........{AAWAANB
 BABBBBAB[GGGGGGG
 aKaaaaaagggggggg
 GGGGGGGGgggggggg
@@ -172,6 +174,7 @@ gggggggggggggSS.
 gggggggggggggSS.
 gggggggggggggSS.
 end
+hard O 12 7
 
 ; 10 - antesala: guardián, cápsula y tercera baliza. La última columna solo usa dibujos de la arena: asoma cuando tiembla
 chunk

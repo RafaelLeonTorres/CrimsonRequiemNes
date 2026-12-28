@@ -9,8 +9,8 @@ Todo el arte, el nivel, la música y los efectos se crearon para este proyecto. 
 | `sprites.txt` | Aria (28 poses de 24×32; la del derrape mide 32×32), objetos, disparos y efectos |
 | `foes.txt` | Enemigos que comparten varios niveles: andante (`W0`, `W1`), dron (`D`), torreta (`T`) y guardián (`E`) |
 | `boss1.txt` | El centinela (32×48, 4 poses) |
-| `tiles1.txt`, `tiles2.txt` | metatiles de 16×16 de cada nivel, con su paleta y colisión. El primero es el aire que queda bajo los objetos |
-| `sprites{N}.txt` | opcional: enemigos propios del nivel N, o su versión de uno de `foes.txt` si tiene el mismo nombre |
+| `tiles1.txt`, `tiles2.txt`, `tiles_room.txt` | metatiles de 16×16 de cada nivel, con su paleta y colisión. El primero es el aire que queda bajo los objetos |
+| `sprites{N}.txt` | enemigos propios del nivel N, o su versión de uno de `foes.txt` si tiene el mismo nombre |
 | `title.txt` | Logotipo y escena del título |
 | `font.txt` | Fuente propia de 5×7: una línea por carácter, 7 filas en hexadecimal |
 | `hud.txt` | Corazones, barra del jefe, Surge e iconos del marcador |
@@ -42,7 +42,9 @@ Paletas: 4 de fondo y 4 de sprites, con 3 colores cada una más el transparente.
 
 Bloques `chunk` … `end` de 13 filas × 16 columnas que se unen de izquierda a derecha (12 bloques = 192 columnas). Cada carácter es un metatile de `tiles{N}.txt` o un objeto:
 
-`P` inicio · `W` andante · `D` dron · `T` torreta · `E` guardián · `C` cristal · `H` cápsula · `U` Surge · `L` vida · `K` punto de control
+`P` inicio · `W` andante · `D` dron · `T` torreta · `E` guardián · `N` `O` `Q` `X` `Y` `Z` enemigos propios del nivel · `M` plataforma móvil · `C` cristal · `H` cápsula · `U` Surge · `L` vida · `K` punto de control · `J` fragmento de la última página
+
+Tras un tramo, `hard <letra> <columna> <fila>` pone un enemigo que solo sale en HARD. Cómo se hace un nivel de principio a fin: [NIVELES.md](NIVELES.md).
 
 El salto llega a 3 metatiles. Agachada mide 14 px de alto, así que derrapando pasa por huecos de un metatile; de pie necesita dos. El conversor exige suelo bajo `P`, `K`, `W`, `T` y `E`. El guardián mide 32 px de alto: necesita dos metatiles libres. Un túnel necesita dos metatiles de suelo libre antes y después. Una pared más alta que 3 metatiles no se salta. Para que algo solo se alcance desde arriba tiene que estar a más de 5 metatiles del suelo. `tests/playtest.py` comprueba que el nivel se puede recorrer de principio a fin.
 
@@ -50,7 +52,7 @@ El último tramo es la arena: el combate empieza cuando la cámara llega al fina
 
 ## Música y efectos (`tools/audio.py`)
 
-Seis temas (título, nivel, catedral, jefe, victoria, fin de juego) en cuatro canales: dos pulsos, triángulo y ruido. Se escriben como `NOTA:duración`, con `|` entre compases de 16 pasos; el conversor comprueba que cada compás cuadre. Los 20 efectos usan el segundo pulso o el ruido, con prioridad para que no se pisen.
+Seis temas (título, nivel, catedral, jefe, victoria, fin de juego) en cuatro canales: dos pulsos, triángulo y ruido. Se escriben como `NOTA:duración`, con `|` entre compases de 16 pasos; el conversor comprueba que cada compás cuadre. Los efectos usan el segundo pulso o el ruido, con prioridad para que no se pisen.
 
 ## Límites
 
