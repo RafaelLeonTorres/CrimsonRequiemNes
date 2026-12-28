@@ -29,11 +29,13 @@ ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 3 (CNROM) 
 - **Cristales**: 20 dan una vida extra (hay 23 en el nivel).
 - **Cápsula de corazón**: recupera 3 corazones.
 - **Surge** (rayo): unos 8 segundos de disparos carmesí con el doble de daño y carga en la mitad de tiempo.
-- **Vida extra**: hay una escondida en lo alto.
 - **Balizas**: son los 3 puntos de control. Basta con pasar por ellas; al morir reapareces en la última.
-- **Peligros**: púas y fosos.
-- Los enemigos destruidos vuelven cuando te alejas y regresas. Lo que recoges no vuelve.
+- **Vida extra**: hay una escondida en lo alto, y solo se llega por la ruta alta de pasarelas.
+- **Peligros**: las púas quitan media vida; los fosos, una vida entera.
+- Los enemigos destruidos vuelven cuando te alejas y regresas. Lo que recoges no vuelve, salvo las cápsulas de corazón: reaparecen si mueres.
 - Lo que sueltan los enemigos cae al suelo, parpadea en el último segundo y desaparece a los 4 segundos.
+
+El rayo normal quita 1, con Surge 2 y el cargado 4.
 
 | Enemigo | Aguante | Qué hace |
 |---|---|---|
@@ -43,11 +45,19 @@ ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 3 (CNROM) 
 | Guardián | 3 | Su escudo para los disparos normales de frente. Se rompe con el disparo cargado, o se le da por la espalda: tarda medio segundo en girarse |
 | The Crimson Sentinel | 24 | Disparo directo, onda de choque por el suelo y embestida |
 
-El rayo normal quita 1, con Surge 2 y el cargado 4.
-
 Si Aria y el jefe caen a la vez, cuenta como victoria.
 
 **Consejos para el jefe**: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca. Tras cada golpe el jefe es invulnerable un instante (16 cuadros), así que rinde más el disparo cargado que pulsar rápido.
+
+## El nivel
+
+- Ruinas con torreta en lo alto, tras las primeras plataformas.
+- Primera baliza y guardián, con una bajada llena de púas al salir.
+- Islote que se cruza por un túnel, con un andante dentro, o por encima.
+- Instalación con dos rutas: la alta de pasarelas sube a la vida escondida.
+- Campo de púas abajo; arriba, dron y Surge.
+- Compuerta de bloques que solo se cruza derrapando.
+- Antesala con guardián, cápsula y tercera baliza antes de la arena del jefe.
 
 ## Construir desde el código
 
@@ -96,7 +106,7 @@ tests/              pruebas del ensamblador y de la partida
 python tests/playtest.py fceumm
 ```
 
-Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo del nivel, el jefe, el picado del dron, el aviso de la torreta, el escudo del guardián, la caída del botín y varios casos límite. Necesita Pillow solo para `--shots`.
+Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo del nivel, el jefe, el picado del dron, el aviso de la torreta, el escudo del guardián, la compuerta, las púas, las cápsulas, la caída del botín y varios casos límite. Necesita Pillow solo para `--shots`.
 
 `tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia.
 

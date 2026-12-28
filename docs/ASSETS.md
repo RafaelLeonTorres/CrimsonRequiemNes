@@ -40,7 +40,7 @@ Bloques `chunk` … `end` de 13 filas × 16 columnas que se unen de izquierda a 
 
 `P` inicio · `W` andante · `D` dron · `T` torreta · `E` guardián · `C` cristal · `H` cápsula · `U` Surge · `L` vida · `K` punto de control
 
-El salto llega a 3 metatiles. Agachada mide 14 px de alto, así que derrapando pasa por huecos de un metatile; de pie necesita dos. El conversor exige suelo bajo `P`, `K`, `W`, `T` y `E`. El guardián mide 32 px de alto: necesita dos metatiles libres. `tests/playtest.py` comprueba que el nivel se puede recorrer de principio a fin.
+El salto llega a 3 metatiles. Agachada mide 14 px de alto, así que derrapando pasa por huecos de un metatile; de pie necesita dos. El conversor exige suelo bajo `P`, `K`, `W`, `T` y `E`. El guardián mide 32 px de alto: necesita dos metatiles libres. Un túnel necesita dos metatiles de suelo libre antes y después. Una pared más alta que 3 metatiles no se salta. Para que algo solo se alcance desde arriba tiene que estar a más de 5 metatiles del suelo. `tests/playtest.py` comprueba que el nivel se puede recorrer de principio a fin.
 
 ## Música y efectos (`tools/audio.py`)
 

@@ -217,6 +217,7 @@ MOVES = [
     (("RIGHT", "A"), 26, ("RIGHT",), 18),
     (("RIGHT", "A"), 7, ("RIGHT",), 14),
     (("A",), 16, ("RIGHT",), 24),
+    (("DOWN",), 2, ("DOWN", "A"), 40),
     ((), 16, (), 0),
     (("LEFT",), 10, (), 0),
     (("LEFT", "A"), 24, ("LEFT",), 12),
@@ -576,6 +577,51 @@ def test_slide_tunnel(g, states):
     check(e["facing"] == 1 and e["pvx", 2] >= 0x8000, "no puede dar la vuelta dentro del túnel")
 
 
+def test_slide_gate(g, states):
+    e = g.e
+    stand_at(g, states, 2330)
+    hold(g, 40, "RIGHT")
+    for _ in range(3):        # tres intentos de saltarla
+        hold(g, 30, "RIGHT", "A")
+        hold(g, 20, "RIGHT")
+    check(e["px", 2] <= 2358, f"de pie atraviesa la compuerta: px={e['px', 2]}")
+    hold(g, 2, "DOWN")
+    hold(g, 1, "DOWN", "A")
+    hold(g, 80)
+    check(e["px", 2] >= 2464, f"el derrape no cruza la compuerta: px={e['px', 2]}")
+
+
+def test_spikes(g, states):
+    e = g.e
+    stand_at(g, states, 1220)
+    e["hp"] = 16
+    before = e["hp"]
+    n = 0
+    while e["hp"] == before and n < 40:
+        hold(g, 1)
+        n += 1
+    check(e["hp"] == 8, f"las púas dejan a {e['hp']} de vida (deben dejar 8)")
+
+
+def test_capsule_returns(g, states):
+    e = g.e
+    e.load(states["start"])
+    rom = (g.build / "crimson_requiem.nes").read_bytes()
+    start = 16 + e.symbols["spawn_type"] - 0x8000
+    n = e.symbols["SPAWN_COUNT"]
+    types = list(rom[start:start + n])
+    check(6 in types, "el nivel no tiene ninguna cápsula de corazón")
+    for i in range(n):
+        e[e.symbols["spawn_state"] + i] = 3
+    g.die()
+    for i in range(n):
+        state = e.ram[e.symbols["spawn_state"] + i]
+        if types[i] == 6:     # OBJ_HEALTH: la cápsula vuelve
+            check(state != 3, f"la cápsula {i} no vuelve tras morir")
+        else:
+            check(state == 3, f"lo recogido {i} vuelve tras morir")
+
+
 # ---------------------------------------------------------------- casos límite (hallados en QA)
 def arena(g, states):
     """La pelea, con el jefe ya en el suelo y sin atacar todavía."""
@@ -677,7 +723,7 @@ def test_knockback(g, states):
 def test_beacon_jump(g, states):
     e = g.e
     e.load(states["start"])
-    e["px", 2] = 950
+    e["px", 2], e["py", 2] = 950, 60
     for _ in range(260):      # la cámara la alcanza
         g.clear_enemies()
         e["invuln"] = 2
@@ -711,6 +757,7 @@ def main():
     for test in (test_title, test_start, test_movement, test_jump, test_shots, test_combat, test_items,
                  test_drone_dive, test_turret_warning, test_walker_direction, test_guard_shield,
                  test_loot_falls, test_pause, test_crouch, test_slide, test_slide_tunnel,
+                 test_slide_gate, test_spikes, test_capsule_returns,
                  test_death_and_gameover, test_level_completable, test_boss,
                  test_double_ko, test_boss_left_edge, test_dying_boss_falls, test_surge_charge,
                  test_charge_sound, test_knockback, test_beacon_jump, test_bass):

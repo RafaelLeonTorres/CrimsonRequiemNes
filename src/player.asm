@@ -700,7 +700,7 @@ player_hazards:
     cmp #COL_HAZARD
     bne @done
 @hurt:
-    lda #4
+    lda #8                ; las púas quitan media vida
     jmp player_damage
 @done:
     rts

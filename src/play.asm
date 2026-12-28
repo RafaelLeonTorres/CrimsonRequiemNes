@@ -53,11 +53,15 @@ reset_actors:
     sta $0400,x           ; objetos, disparos, balas y efectos
     inx
     bne @page
-    ldx #127
+    ldx #SPAWN_COUNT-1    ; spawn_type solo tiene SPAWN_COUNT entradas
 @spawn:
     lda spawn_state,x
-    cmp #3                ; lo recogido no reaparece
-    beq @keep
+    cmp #3                ; lo recogido no reaparece, salvo las cápsulas de corazón
+    bne @reset
+    lda spawn_type,x
+    cmp #OBJ_HEALTH
+    bne @keep
+@reset:
     lda #0
     sta spawn_state,x
 @keep:
