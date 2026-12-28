@@ -1,6 +1,6 @@
 # CRIMSON REQUIEM
 
-Juego original de plataformas y acción para NES, en desarrollo. Aria atraviesa dos niveles con su jefe: **The Automaton Forest**, un bosque antiguo lleno de maquinaria en ruinas, y **The Iron Cathedral**. Tras cada jefe Start lleva al nivel siguiente; las vidas y los cristales se conservan. Lo que falta, hasta el nivel 10 y los dos finales, está en [PLAN.md](PLAN.md).
+Juego original de plataformas y acción para NES, en desarrollo. Aria atraviesa dos niveles con su jefe: **The Automaton Forest**, un bosque antiguo lleno de maquinaria en ruinas, y **The Iron Cathedral**. Una intro de seis escenas cuenta por qué. Tras cada jefe Start lleva al nivel siguiente; las vidas y los cristales se conservan. Lo que falta, hasta el nivel 10 y los dos finales, está en [PLAN.md](PLAN.md).
 
 ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) · 256 KB de PRG + 256 KB de CHR + 8 KB de RAM · NTSC
 
@@ -20,8 +20,12 @@ ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) �
 | Abajo + A | Derrapar. Pasa por huecos de un bloque de alto; pulsar A otra vez lo corta con un salto. Mientras derrapa no dispara, pero no pierde la carga |
 | B | Disparo de energía (3 en pantalla como mucho) |
 | Mantener B y soltar | El especial de la voz (1 segundo). Con CRIMSON, disparo cargado: 4 de daño y atraviesa a los que destruye |
-| Start | Empezar. En la partida, pausa y abre la lista de voces: arriba y abajo eligen, Start o A cierran |
+| Start | Empezar, y saltarse la historia. En la partida, pausa y abre la lista de voces: arriba y abajo eligen, Start o A cierran |
 | Select | Vuelve al título al acabarse las vidas |
+
+## Seguir otro día
+
+Al pasar de nivel, el juego enseña una melodía de ocho notas en un pentagrama, con su número debajo: es la contraseña (A la repite). Vuelve a salir al acabarse las vidas. En el título, CONTINUE la pide de vuelta: izquierda y derecha eligen la nota, arriba y abajo la cambian y Start la canta. Guarda el nivel, la dificultad y los fragmentos de la última página; las vidas y los cristales empiezan de nuevo.
 
 ## Reglas
 
@@ -103,6 +107,9 @@ src/
   defs.asm          registros, constantes y mapa de RAM
   system.asm        cambio de bancos, NMI, interrupción del marcador, paletas, mandos, textos
   screens.asm       título, dificultad, presentación, fin de juego y victoria
+  scene.asm         reproductor de escenas: texto letra a letra, figuras y tintes
+  story.asm         lo que se mueve en cada escena de la intro
+  song.asm          la contraseña: la melodía que se enseña y la que se canta
   play.asm          bucle del nivel y cámara
   level.asm         carga del nivel en la RAM del cartucho, colisión y columnas al desplazar
   player.asm        física y estados de Aria
@@ -121,7 +128,7 @@ src/
   room.asm          sala de pruebas, con todas las voces y todos los bloques
   boss1.asm         banco de los centinelas: ataques y dibujo
   bank.asm          lo que lleva todo banco de nivel o de jefe
-assets/             gráficos y los dos niveles en texto (ver docs/ASSETS.md; para hacer un nivel, docs/NIVELES.md)
+assets/             gráficos, historia y los dos niveles en texto (ver docs/ASSETS.md; para hacer un nivel, docs/NIVELES.md; una escena, docs/HISTORIA.md)
 tools/              ensamblador, conversores y banco de pruebas
 tests/              pruebas del ensamblador y de la partida
 ```
@@ -143,12 +150,11 @@ python tests/playtest.py fceumm
 
 Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo de los dos niveles, la continuación de la partida tras quedarse sin vidas, los dos jefes, el picado del dron, el aviso de la torreta, el escudo del guardián, la compuerta, las púas, las cápsulas, la caída del botín, que lo que se ve coincida con los dibujos y varios casos límite. Las pruebas van por grupos, cada uno en su proceso. Necesita Pillow solo para `--shots`.
 
-`python tests/nivel.py 2` comprueba un nivel entero: un robot lo cruza con las voces que se tienen al llegar, cada enemigo avisa y hace el daño del plan, el jefe se puede ganar y nada pasa de los límites de la consola. Deja fotos de sus doce tramos en `build/nivel2/`.
+`python tests/nivel.py 2` comprueba un nivel entero: un robot lo cruza con las voces que se tienen al llegar, cada enemigo avisa y hace el daño del plan, el jefe se puede ganar y nada pasa de los límites de la consola. Deja fotos de sus doce tramos en `build/nivel2/`. `python tests/escena.py intro1` hace lo mismo con una escena, en `build/escenas/`.
 
 `tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia.
 
 ## Límites conocidos
 
-- Sin guardado.
 - Probada en emuladores, no en una consola real.
 - Temporizada para NTSC: en PAL iría más lenta.

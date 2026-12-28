@@ -14,6 +14,7 @@ Formato (las líneas que empiezan con ';' son comentarios):
     ...filas...
     end
     compose <nombre> <ancho> [<sprite> <dx> <dy>]...    junta varios sprites, cada uno con su paleta
+    place <image> <x> <y> [<veces> <dx> <dy>]           en las escenas: pone una imagen en la pantalla, una o varias veces
 
 Píxeles: '.' = 0 (transparente / fondo), '1' = 1, '2' = 2, '3' = 3.
 """
@@ -89,6 +90,10 @@ def parse(path):
             if len(rest) < 5 or len(rest) % 3 != 2:
                 raise SystemExit(f"{where}: compose lleva nombre, ancho y grupos de sprite, dx y dy")
             blocks.append(Block(word, rest[0], rest[1:], where))
+        elif word == "place":
+            if len(rest) not in (3, 6):
+                raise SystemExit(f"{where}: place lleva imagen, x, y y, si se repite, veces, dx y dy")
+            blocks.append(Block(word, rest[0], [int(v) for v in rest[1:]], where))
         elif word in ("sprite", "metatile", "image", "glyph"):
             cur = Block(word, rest[0], rest[1:], where)
         else:

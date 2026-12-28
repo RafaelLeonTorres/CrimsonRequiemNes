@@ -1,6 +1,6 @@
 # Recursos del juego
 
-Todo el arte, el nivel, la música y los efectos se crearon para este proyecto. Son texto editable: `python build.py` los convierte en CHR-ROM y datos.
+Todo el arte, los niveles, la música y los efectos se crearon para este proyecto. Son texto editable: `python build.py` los convierte en CHR-ROM y datos.
 
 ## Gráficos (`assets/art/`)
 
@@ -12,6 +12,7 @@ Todo el arte, el nivel, la música y los efectos se crearon para este proyecto. 
 | `tiles1.txt`, `tiles2.txt`, `tiles_room.txt` | metatiles de 16×16 de cada nivel, con su paleta y colisión. El primero es el aire que queda bajo los objetos |
 | `sprites{N}.txt` | enemigos propios del nivel N, o su versión de uno de `foes.txt` si tiene el mismo nombre |
 | `title.txt` | Logotipo y escena del título |
+| `scene_*.txt` | Escenas de la historia: su mapa, sus bloques y sus figuras. Cómo se hace una: [HISTORIA.md](HISTORIA.md) |
 | `font.txt` | Fuente propia de 5×7: una línea por carácter, 7 filas en hexadecimal |
 | `hud.txt` | Corazones, barra del jefe, Surge e iconos del marcador |
 
@@ -26,6 +27,7 @@ image <nombre> <paleta>
 <filas de píxeles: . 1 2 3>
 end
 compose <nombre> <ancho> [<sprite> <dx> <dy>]...     junta sprites de paletas distintas
+place <imagen> <x> <y> [<veces> <dx> <dy>]           solo en las escenas: pone una imagen en la pantalla, y la repite
 ```
 
 Vista previa en PNG (necesita Pillow):
@@ -52,7 +54,7 @@ El último tramo es la arena: el combate empieza cuando la cámara llega al fina
 
 ## Música y efectos (`tools/audio.py`)
 
-Seis temas (título, nivel, catedral, jefe, victoria, fin de juego) en cuatro canales: dos pulsos, triángulo y ruido. Se escriben como `NOTA:duración`, con `|` entre compases de 16 pasos; el conversor comprueba que cada compás cuadre. Los efectos usan el segundo pulso o el ruido, con prioridad para que no se pisen.
+Un tema por nivel, por jefe y por escena, en cuatro canales: dos pulsos, triángulo y ruido. Se escriben como `NOTA:duración`, con `|` entre compases de 16 pasos; el conversor comprueba que cada compás cuadre. Los efectos usan el segundo pulso o el ruido, con prioridad para que no se pisen.
 
 ## Límites
 

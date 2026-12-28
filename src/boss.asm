@@ -201,7 +201,8 @@ b_dead:
     dec boss_timer
     bne @done
     jsr fade_out
-    jmp victory_enter
+    lda #SCR_VICTORY
+    jmp open_screen
 @done:
     rts
 

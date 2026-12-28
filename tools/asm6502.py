@@ -212,6 +212,7 @@ class Assembler:
         self.charmap = charmap or {}
         self.symbols = {}
         self.offsets = {}     # etiqueta -> posición en la ROM
+        self.crossings = {}   # (banco, banco de la etiqueta que usa) -> dónde
         self.choice = {}
         self.rom = bytearray([0xFF]) * size
         self.used = bytearray(size)
@@ -223,6 +224,7 @@ class Assembler:
             key = self.space + key
         if key not in self.symbols:
             raise Undefined(f"símbolo sin definir: {name}")
+        self.last = key
         return self.symbols[key]
 
     def value(self, expr):
@@ -406,8 +408,10 @@ class Assembler:
         if not self.final:
             self.pc += SIZE[mode]
             return
-        opcode_pc = self.pc
+        opcode_pc, self.last = self.pc, None
         value = None if mode in ("imp", "acc") else self.value(expr)
+        if SIZE[mode] == 3 and self.last in self.offsets and self.offsets[self.last] // BANK != self.bank:
+            self.crossings.setdefault((self.bank, self.offsets[self.last] // BANK), f"{self.where}: {mnem} {operand}")
         self.emit(modes[mode])
         if mode == "rel":
             offset = value - (opcode_pc + 2)

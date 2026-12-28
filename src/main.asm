@@ -1,7 +1,8 @@
 ; CRIMSON REQUIEM: montaje del cartucho (MMC3, 32 bancos de 8 KB).
 ;   0-9   niveles 1 a 10, en $A000        20-22 música y efectos, en $8000
-;   10-19 jefes, en $A000                 23    voces, bloques, ayudas de los enemigos, menú y pantallas, en $8000
-;   26    sala de pruebas, en $A000       30-31 el motor, siempre en $C000
+;   10-19 jefes, en $A000                 23    voces, bloques, ayudas de los enemigos y menú, en $8000
+;   26    sala de pruebas, en $A000       24    pantallas, historia y contraseña, en $A000
+;   30-31 el motor, siempre en $C000      25, 27-29 los dibujos de las escenas, en $8000
 .include "../build/gen/constants.asm"
 .include "defs.asm"
 
@@ -28,7 +29,7 @@ boot:
     stx MMC_MIRROR        ; espejado vertical
     lda #6                ; de paso, modo de programa y de gráficos 0
     sta MMC_SEL
-    lda #BANK_SCREENS
+    lda #BANK_PLAY
     sta MMC_DATA
     lda #$80
     sta MMC_WRAM
@@ -36,15 +37,22 @@ boot:
 .org $FFFA
     .word nmi, boot, irq
 
-.bank BANK_SCREENS, $8000
+.bank BANK_PLAY, $8000
 .include "voices.asm"
 .include "blocks.asm"
 .include "foelib.asm"
 .include "menu.asm"
+
+.bank BANK_STORY, $A000
 .include "screens.asm"
+.include "scene.asm"
+.include "story.asm"
+.include "song.asm"
+.include "../build/gen/story.asm"
 .include "../build/gen/screens.asm"
 
 .include "../build/gen/music.asm"
+.include "../build/gen/scenes.asm"
 
 .bank 0, $A000
 .scope world1

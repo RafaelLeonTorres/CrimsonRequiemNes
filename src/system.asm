@@ -31,7 +31,7 @@ reset:
     bpl @vb2
     lda #1
     sta rng_seed
-    lda #BANK_SCREENS
+    lda #BANK_PLAY
     jsr bank_a
     lda #CHR_VOICE
     sta chr_r+3
@@ -40,7 +40,8 @@ reset:
     sta ppuctrl
     sta PPUCTRL
     cli
-    jsr title_enter
+    lda #SCR_STORY
+    jsr open_screen
 main_loop:
     jsr wait_frame
     jsr read_input
@@ -56,8 +57,25 @@ state_update:
     lda state_table,x
     pha
     rts
-state_table:              ; todas menos la partida están en el banco de pantallas, que es el que queda puesto
+state_table:              ; las pantallas están en el banco de la historia, que pone open_screen
     .word title_update-1, intro_update-1, play_update-1, menu_update-1, end_update-1, end_update-1, mode_update-1
+    .word story_update-1, song_update-1, sing_update-1
+
+; A = pantalla (SCR_x): pone su banco y la abre
+open_screen:
+    pha
+    lda #BANK_STORY
+    jsr bank_b
+    pla
+    asl a
+    tax
+    lda screen_table+1,x
+    pha
+    lda screen_table,x
+    pha
+    rts
+screen_table:
+    .word title_enter-1, gameover_enter-1, victory_enter-1, intro_story-1, next_world-1
 
 ; A = banco de 8 KB que se ve en $8000. Conserva X e Y. La NMI puede entrar entre dos escrituras:
 ; por eso el valor se apunta antes, y ella deja el registro elegido como lo encontró.
@@ -192,7 +210,7 @@ nmi:
     bit PPUSTATUS
     lda nmi_sx
     sta PPUSCROLL
-    lda #0
+    lda scroll_y
     sta PPUSCROLL
     lda ppuctrl
     ora nmi_snt
@@ -388,6 +406,9 @@ screen_off:
     sta split_on
     sta col_pending
     jsr wait_frame
+    lda #0
+    sta scroll_y
+    sta MMC_MIRROR
     lda #1
     sta ppu_busy
     rts

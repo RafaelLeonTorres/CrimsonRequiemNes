@@ -4,6 +4,8 @@ import re
 
 import art
 import audio
+import scenes
+from tiles import CHR_SIZE, BgTable, ChrRom, SpriteTable, add_font, byte_lines, cells, crop, fail, mirror, palette, read_font
 
 ARIA = ["idle0", "idle1", "walk0", "walk1", "walk2", "walk3", "run0", "run1", "run2", "run3", "jump", "fall",
         "shoot", "shoot_air", "charge", "hurt", "dead0", "dead1", "crouch", "slide",
@@ -27,10 +29,9 @@ HARD = 0x80                     # en el tipo de un objeto: solo sale en HARD
 
 # nivel -> jefe que lo cierra y su música; jefe -> su música
 LEVELS = [(1, "LEVEL"), (1, "CATHEDRAL")]
-BOSSES = ["BOSS"]
+BOSSES = {1: "BOSS"}
 
-CHR_SIZE = 0x40000
-BANK_LEVEL, BANK_BOSS, BANK_MUSIC, BANK_SCREENS, BANK_ROOM = 0, 10, 20, 23, 26
+BANK_LEVEL, BANK_BOSS, BANK_MUSIC, BANK_PLAY, BANK_STORY, BANK_ROOM = 0, 10, 20, 23, 24, 26
 # Los bancos de nivel y de jefe empiezan igual: 6 saltos y estas tablas, seguidas. El motor las lee con el mismo nombre.
 FIELDS = {"box_ox": 17, "box_oy": 17, "box_w": 17, "box_h": 17, "foe_hp": 11, "foe_dmg": 11, "foe_elem": 11,
           "bullet_ptr": 2, "ms_ptr": 4, "bank_info": 10, "start_x": 8, "start_y": 4}
@@ -42,148 +43,7 @@ HEAD = {name: 0xA012 + sum(list(FIELDS.values())[:i]) for i, name in enumerate(F
 BOSS_INFO = ["HIT_X", "HIT_Y", "HIT_W", "HIT_H", "TOUCH_X", "TOUCH_Y", "TOUCH_W", "TOUCH_H", "TOUCH_DMG", "STAND"]
 
 
-def fail(msg):
-    raise SystemExit("assets: " + msg)
-
-
-def chr_tile(pixels):
-    """pixels: 8 filas de 8 índices -> 16 bytes en el formato 2bpp de la PPU."""
-    planes = bytearray(16)
-    for y, row in enumerate(pixels):
-        for x, p in enumerate(row):
-            planes[y] |= (p & 1) << (7 - x)
-            planes[y + 8] |= (p >> 1) << (7 - x)
-    return bytes(planes)
-
-
-def crop(rows, x, y, w, h):
-    return tuple(tuple(rows[y + j][x:x + w]) for j in range(h))
-
-
-class BgTable:
-    def __init__(self):
-        self.tiles, self.index = [bytes(16)], {bytes(16): 0}
-
-    def add(self, pixels, unique=False):
-        data = chr_tile(pixels)
-        if unique or data not in self.index:
-            self.tiles.append(data)
-            self.index.setdefault(data, len(self.tiles) - 1)
-            return len(self.tiles) - 1
-        return self.index[data]
-
-    def chr(self, name):
-        if len(self.tiles) > 256:
-            fail(f"el fondo {name} necesita {len(self.tiles)} dibujos de 8x8 (máximo 256)")
-        return b"".join(self.tiles).ljust(4096, b"\0")
-
-
-def mirror(cell):
-    return tuple(tuple(reversed(row)) for row in cell)
-
-
-def cells(block):
-    """(x, y, celda) de cada trozo de 8x16 que tenga algo dibujado."""
-    for y in range(0, block.height, 16):
-        for x in range(0, block.width, 8):
-            cell = crop(block.rows, x, y, 8, 16)
-            if any(any(row) for row in cell):
-                yield x, y, cell
-
-
-class SpriteTable:
-    """Celdas de 8x16 que ocupan un hueco fijo de $1000-$1FFF. La celda k es el tile 2k+1 de la OAM."""
-
-    def __init__(self, first, size):
-        self.first, self.size, self.cells, self.index = first, size, [], {}
-
-    def add(self, cell):
-        """Devuelve (tile OAM, bit de espejo horizontal)."""
-        flip = 0
-        if cell not in self.index and mirror(cell) in self.index:
-            cell, flip = mirror(cell), 0x40
-        if cell not in self.index:
-            self.index[cell] = len(self.cells)
-            self.cells.append(cell)
-        return 2 * (self.first + self.index[cell]) + 1, flip
-
-    def cut(self, sprites, name):
-        """Metasprite: ancho, luego (dx, dy, tile, atributo)... y $80."""
-        b = sprites[name]
-        if b.kind == "compose":
-            width = int(b.args[0])
-            parts = [(sprites[b.args[i]], int(b.args[i + 1]), int(b.args[i + 2])) for i in range(1, len(b.args), 3)]
-        else:
-            width, parts = b.width, [(b, 0, 0)]
-        data = [width]
-        for piece, dx, dy in parts:
-            pal = int(piece.args[0][-1])
-            for x, y, cell in cells(piece):
-                tile, flip = self.add(cell)
-                data += [dx + x, dy + y, tile, pal | flip]
-        return data + [0x80]
-
-    def chr(self, name):
-        if len(self.cells) > self.size:
-            fail(f"{name}: {len(self.cells)} dibujos de 8x16 (máximo {self.size})")
-        return b"".join(chr_tile(c[:8]) + chr_tile(c[8:]) for c in self.cells).ljust(self.size * 32, b"\0")
-
-
-class ChrRom:
-    """Páginas de 1 KB, que es lo que cambia el MMC3."""
-
-    def __init__(self):
-        self.data = bytearray()
-
-    def add(self, data):
-        """Devuelve el número de la primera página. Los fondos (4 KB) empiezan en página par."""
-        if len(data) == 4096 and len(self.data) % 2048:
-            self.data += bytes(1024)
-        page = len(self.data) // 1024
-        self.data += data
-        if len(self.data) > CHR_SIZE:
-            fail("no quedan gráficos libres en el cartucho")
-        return page
-
-
-def read_font(path):
-    glyphs = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip() or line.startswith(";"):
-            continue
-        ch, *rows = line.split()
-        px = [[0] * 8 for _ in range(8)]
-        for y, value in enumerate(int(r, 16) for r in rows):
-            for x in range(5):
-                if value & (16 >> x):
-                    px[y][x + 1] = 3
-        for y in range(7, 0, -1):          # sombra
-            for x in range(7, 0, -1):
-                if px[y][x] == 0 and px[y - 1][x - 1] == 3:
-                    px[y][x] = 1
-        glyphs[ch] = px
-    return glyphs
-
-
-def add_font(table, glyphs, background=0):
-    charmap = {" ": 0}
-    for ch, px in glyphs.items():
-        charmap[ch] = table.add([[p or background for p in row] for row in px], unique=True)
-    return charmap
-
-
-def byte_lines(label, data):
-    out = f"{label}:\n" if label else ""
-    return out + "".join("    .byte " + ",".join(f"${b & 255:02X}" for b in data[i:i + 16]) + "\n"
-                         for i in range(0, len(data), 16))
-
-
-def palette(backdrop, bg, sprites):
-    out = []
-    for group, prefix in ((bg, "bg"), (sprites, "sp")):
-        for i in range(4):
-            out += [backdrop] + group.get(f"{prefix}{i}", [0x00, 0x10, 0x30])
-    return out
+TITLE_MENU = 23                    # fila de NEW GAME; CONTINUE va dos más abajo
 
 
 def title_screen(images, charmap, table):
@@ -213,7 +73,8 @@ def title_screen(images, charmap, table):
     place(images["logo"], (32 - images["logo"].width // 8) // 2, 3)
     place(images["title_scene"], 0, 14)
     text("THE AUTOMATON FOREST", 12)
-    text("PRESS START", 24)        # la fila 24, columna 10, parpadea desde el código
+    text("NEW GAME", TITLE_MENU)
+    text("CONTINUE", TITLE_MENU + 2)
     text("AN ORIGINAL ADVENTURE", 27)
     attrs = [0] * 64
     for cy in range(15):
@@ -392,10 +253,16 @@ def generate(root, out):
           + byte_lines("pal_title", palette(title_backdrop, title_pals, spr_pals))
           + byte_lines("pal_text", palette(0x0F, title_pals, spr_pals)))
 
+    scene_consts, scene_data, scene_tables, lines = scenes.generate(root, rom, glyphs, spr_pals)
+    consts += scene_consts + [f"P_{pose} = {i}" for i, pose in enumerate(ARIA)]
+    summary += lines
+    write("scenes", scene_data)
+    write("story", scene_tables)
+
     # --- niveles
     classic = {b.name: b for b in art.parse(art_dir / "foes.txt")[2]}
     boss_pages = {}
-    for n in range(1, len(BOSSES) + 1):
+    for n in BOSSES:
         table = SpriteTable(64, 64)
         blocks = {b.name: b for b in art.parse(art_dir / f"boss{n}.txt")[2]}
         data = {name: table.cut(blocks, name) for name in blocks}
@@ -432,7 +299,7 @@ def generate(root, out):
 
         text = bank_head(letters)
         text += field("bank_info", [rom.add(table.chr(f"de tiles{n}.txt")), rom.add(foes.chr(f"nivel {n}, enemigos")), f"MUS_{song}",
-                                    len(spawns), BANK_BOSS + boss - 1, boss_pages[boss], f"MUS_{BOSSES[boss - 1]}"])
+                                    len(spawns), BANK_BOSS + boss - 1, boss_pages[boss], f"MUS_{BOSSES[boss]}"])
         x = [c * 16 + 3 for c, _ in starts]      # la P y sus 3 balizas
         text += field("start_x", [v & 255 for v in x] + [v >> 8 for v in x])
         text += field("start_y", [(r + 1) * 16 - PLAYER_H for _, r in starts])
@@ -453,13 +320,13 @@ def generate(root, out):
     music_consts, fixed_audio, music_data = audio.generate()
     write("common", common + fixed_audio)
     write("music", music_data)
-    consts += [f"HUD_FONT_OFS = {hud_font_ofs}", f"CHAR_0 = {charmap['0']}", f"CHAR_X = {charmap['x']}", f"CHAR_DASH = {charmap['-']}"]
+    consts += [f"HUD_FONT_OFS = {hud_font_ofs}", f"CHAR_0 = {charmap['0']}", f"CHAR_X = {charmap['x']}", f"CHAR_DASH = {charmap['-']}", f"TITLE_MENU = {TITLE_MENU}"]
     consts += [f"{name.upper()} = {i}" for name, i in hud_ids.items()]
     consts += [f"OBJ_{ch} = {i}" for i, ch in enumerate(FOES, 1)]
     consts += [f"K_{kind.upper()} = {i}" for i, kind in enumerate(art.KINDS, 1)]
     consts += [f"V_{voice} = {i}" for i, voice in enumerate(VOICES)]
     consts += [f"{name} = ${at:04X}" for name, at in HEAD.items()]
-    consts += [f"{k} = {v}" for k, v in (("BANK_LEVEL", BANK_LEVEL), ("BANK_MUSIC", BANK_MUSIC), ("BANK_SCREENS", BANK_SCREENS), ("BANK_ROOM", BANK_ROOM),
+    consts += [f"{k} = {v}" for k, v in (("BANK_LEVEL", BANK_LEVEL), ("BANK_MUSIC", BANK_MUSIC), ("BANK_PLAY", BANK_PLAY), ("BANK_STORY", BANK_STORY), ("BANK_ROOM", BANK_ROOM),
                                          ("MAX_TILES", MAX_TILES), ("MAX_SPAWNS", MAX_SPAWNS), ("LEVEL_COUNT", len(LEVELS)))]
     write("constants", "\n".join(consts) + "\n" + music_consts)
     summary.append(f"gráficos: {len(rom.data) // 1024} de {CHR_SIZE // 1024} KB")

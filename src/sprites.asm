@@ -220,6 +220,8 @@ draw_all:
     jsr draw_projectiles
     jmp draw_objects
 
+voice_colors: .byte $16, $27, $21, $2A, $38, $12
+
 ; Los 8 huecos de Aria, en orden.
 oam_fixed:
     lda #4

@@ -15,6 +15,11 @@ HEADER = b"NES\x1a" + bytes([16, 32, 0x41, 0x00, 1]) + bytes(7)
 BANK = 0x2000
 
 
+def legal(source, target):
+    """¿Puede el código de un banco usar una etiqueta de otro? El motor está siempre; las voces, durante la partida."""
+    return target >= 30 or target == assets.BANK_PLAY and (source >= 30 or source < assets.BANK_MUSIC or source == assets.BANK_ROOM)
+
+
 def main():
     charmap, chr_rom, summary = assets.generate(ROOT, ROOT / "build" / "gen")
     asm = asm6502.Assembler(charmap, 32 * BANK)
@@ -22,6 +27,9 @@ def main():
         prg, symbols = asm.run(ROOT / "src" / "main.asm")
     except asm6502.AsmError as e:
         raise SystemExit(str(e))
+    wrong = [f"{where} usa algo del banco {b}, que no está puesto" for (a, b), where in asm.crossings.items() if not legal(a, b)]
+    if wrong:
+        raise SystemExit("\n".join(wrong))
     rom = ROOT / "build" / "crimson_requiem.nes"
     rom.write_bytes(HEADER + prg + chr_rom)
     # nombre, valor y, si es una etiqueta de la ROM, su posición en ella

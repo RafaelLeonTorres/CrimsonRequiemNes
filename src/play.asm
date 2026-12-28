@@ -11,6 +11,7 @@ new_game:
     sta voice
     sta reach
     sta pages
+    sta all_voices
 ; Un nivel que se empieza de nuevo: todo lo recogido vuelve a estar.
 clear_spawns:
     lda #0
@@ -116,10 +117,10 @@ play_update:
     jsr spawn_update
     jsr objects_update
     jsr boss_update
-    jsr bk_tick
-    lda state             ; el jefe puede haber pasado a la victoria
+    lda state             ; el jefe puede haber pasado a la victoria, que está en otro banco
     cmp #ST_PLAY
     bne @done
+    jsr bk_tick
     jsr shots_update
     jsr ebullets_update
     jsr fx_update
@@ -137,7 +138,8 @@ respawn:
     jsr fade_out
     jmp level_enter
 @over:
-    jmp gameover_enter
+    lda #SCR_GAMEOVER
+    jmp open_screen
 
 surge_update:
     lda surge_timer

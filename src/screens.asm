@@ -1,17 +1,5 @@
 ; Pantallas sin scroll: título, dificultad, tarjeta de nivel, fin y victoria.
 
-intro_text:
-    .byte $21, $4C
-    .text "LEVEL 01", $FF
-    .byte $21, $A6
-    .text "THE AUTOMATON FOREST", $FF
-    .byte 0
-intro_text2:
-    .byte $21, $4C
-    .text "LEVEL 02", $FF
-    .byte $21, $A7
-    .text "THE IRON CATHEDRAL", $FF
-    .byte 0
 gameover_text:
     .byte $21, $8C
     .text "GAME OVER", $FF
@@ -20,25 +8,9 @@ gameover_text:
     .byte $22, $88
     .text "SELECT TITLE", $FF
     .byte 0
-voice_text:
-    .byte $21, $04
-    .text "THE VOICE OF FIRE IS FREE", $FF
-    .byte $22, $47
-    .text "TAP: A SHORT FLAME", $FF
-    .byte $22, $86
-    .text "HOLD: A BURNING DASH", $FF
-    .byte $22, $C6
-    .text "ICE CANNOT HOLD YOU", $FF
-    .byte $23, $26
-    .text "START CHANGES VOICE", $FF
-    .byte 0
 clear_text:
     .byte $20, $AA
     .text "LEVEL CLEAR", $FF
-    .byte $21, $07
-    .text "THE IRON CATHEDRAL", $FF
-    .byte $21, $4D
-    .text "AWAITS", $FF
     .byte $22, $4A
     .text "CRYSTALS", $FF
     .byte $23, $2B
@@ -48,6 +20,8 @@ clear_text:
 ; Prepara una pantalla fija: apagada, banco de título, sin scroll.
 screen_begin:
     jsr screen_off
+    lda #BANK_PLAY        ; las escenas ponen otro
+    jsr bank_a
     lda #CHR_TITLE
     jsr chr_background
     lda #0
@@ -88,53 +62,89 @@ title_enter:
     lda #>pal_title
     sta ptr+1
     jsr load_palette
+    lda mus_now           ; puede venir sonando desde la última escena de la intro
+    cmp #MUS_TITLE
+    beq @playing
     lda #MUS_TITLE
     jsr play_music
+@playing:
     lda #ST_TITLE
     sta state
     lda #0
-    sta state_timer
+    sta title_idle
+    sta title_pick
+    jsr title_cursor
     jmp show_faded
 
+title_idle = level_vars   ; cuadros/4 sin tocar nada
+title_pick = level_vars+1 ; 0 NEW GAME, 1 CONTINUE
 title_update:
-    inc state_timer
-    lda state_timer
-    and #$1F
-    bne @input
-    lda #$23              ; fila 24, columna 10
-    ldx #$0A
-    ldy #11
-    jsr vram_open
-    ldx #0
-@letter:
-    lda state_timer
-    and #$20
-    bne @blank
-    lda str_press,x
-    bne @put
-@blank:
-    lda #0
-@put:
-    jsr vram_put
-    inx
-    cpx #11
-    bne @letter
-@input:
     lda pressed
-    and #BTN_START
+    bne @input
+    lda frame
+    and #3
+    bne @done
+    inc title_idle
+    lda title_idle
+    cmp #225              ; 15 segundos: se repite la historia
+    bne @done
+    jsr fade_out
+    jmp intro_story
+@input:
+    ldx #0
+    stx title_idle
+    and #BTN_START|BTN_A
+    bne @choose
+    lda pressed
+    and #BTN_UP|BTN_DOWN|BTN_SELECT
     beq @done
+    lda title_pick
+    eor #1
+    sta title_pick
+    lda #SFX_CURSOR
+    jsr play_sfx
+    jmp title_cursor
+@done:
+    rts
+@choose:
     lda frame             ; el momento de la pulsación siembra el azar
     ora #1
     sta rng_seed
     lda #SFX_START
     jsr play_sfx
     jsr fade_out
+    lda title_pick
+    bne @continue
     jsr new_game
     jmp mode_enter
-@done:
-    rts
-str_press:
-    .text "PRESS START"
+@continue:
+    jmp sing_enter
+
+title_cursor:             ; el cristal, junto a la opción señalada
+    lda title_pick
+    asl a
+    asl a
+    asl a
+    asl a
+    adc #TITLE_MENU*8-4
+    ldx #80
+; Un cristal en x = X, y = A, y ningún otro sprite
+cursor_at:
+    sta spr_y
+    stx spr_x
+    jsr hide_oam
+    jsr oam_fixed
+    lda #0
+    sta spr_x+1
+    sta spr_y+1
+    sta spr_flip
+    lda #$FF
+    sta spr_pal
+    lda #<ms_crystal0
+    sta ptr
+    lda #>ms_crystal0
+    sta ptr+1
+    jmp draw_metasprite
 
 ; La dificultad: arriba y abajo mueven el cristal; Start o A eligen.
 mode_text:
@@ -172,29 +182,14 @@ mode_enter:
 
 ; El cristal junto a la opción y, abajo, qué significa
 mode_show:
-    jsr hide_oam
-    jsr oam_fixed
-    lda #0
-    sta spr_x+1
-    sta spr_y+1
-    sta spr_flip
-    lda #$FF
-    sta spr_pal
-    lda #88
-    sta spr_x
     lda state_timer
     asl a
     asl a
     asl a
     asl a
-    clc
     adc #92
-    sta spr_y
-    lda #<ms_crystal0
-    sta ptr
-    lda #>ms_crystal0
-    sta ptr+1
-    jsr draw_metasprite
+    ldx #88
+    jsr cursor_at
     lda #$22
     ldx #$A2
     ldy #HINT_LEN
@@ -246,15 +241,17 @@ mode_update:
 
 intro_enter:
     jsr screen_begin
-    ldx #<intro_text
-    ldy #>intro_text
-    lda world
-    beq @draw
-    ldx #<intro_text2     ; el nombre del mundo actual
-    ldy #>intro_text2
-@draw:
-    stx ptr
-    sty ptr+1
+    lda world             ; la sala de pruebas no tiene rótulo: sale el del 1
+    cmp #10
+    bcc @known
+    lda #0
+@known:
+    asl a
+    tax
+    lda level_text,x
+    sta ptr
+    lda level_text+1,x
+    sta ptr+1
     jsr draw_strings
     lda #$22              ; "x n" vidas
     ldx #$30
@@ -310,6 +307,13 @@ intro_update:
 
 gameover_enter:
     jsr fade_out
+    lda world
+    beq @plain
+    lda #<over_text       ; desde el nivel 2, con la melodía
+    ldx #>over_text
+    jsr song_saved
+    jmp @music
+@plain:
     jsr screen_begin
     lda #<gameover_text
     sta ptr
@@ -317,6 +321,7 @@ gameover_enter:
     sta ptr+1
     jsr draw_strings
     jsr load_text_palette
+@music:
     lda #MUS_GAMEOVER
     jsr play_music
     lda #ST_GAMEOVER
@@ -326,19 +331,18 @@ gameover_enter:
     jmp show_faded
 
 victory_enter:
+    lda world
+    beq @clear
+    cmp #6
+    bcs @clear
+    jmp voice_story
+@clear:
     jsr screen_begin
-    ldx #<clear_text      ; el primer mundo anuncia la catedral; el segundo, el final
-    ldy #>clear_text
-    lda world
-    beq @draw
-    ldx #<voice_text
-    ldy #>voice_text
-@draw:
-    stx ptr
-    sty ptr+1
+    lda #<clear_text
+    sta ptr
+    lda #>clear_text
+    sta ptr+1
     jsr draw_strings
-    lda world
-    bne @portrait
     lda #$22              ; cristales recogidos en toda la partida
     ldx #$53
     jsr ppu_addr
@@ -353,7 +357,6 @@ victory_enter:
     clc
     adc #CHAR_0
     sta PPUDATA
-@portrait:
     jsr load_text_palette
     lda #120
     ldx #104
@@ -386,22 +389,8 @@ end_update:
     jsr fade_out
     jmp intro_enter
 @victory:
-    inc world             ; el siguiente mundo empieza desde su principio
-    lda world
-    cmp reach
-    bcc @known
-    sta reach
-@known:
-    cmp #LEVEL_COUNT      ; shortcut: aún no hay más mundos; el juego vuelve al primero con lo ganado
-    bcc @next
-    lda #0
-    sta world
-@next:
-    lda #0
-    sta checkpoint
-    jsr clear_spawns
     jsr fade_out
-    jmp intro_enter
+    jmp next_world
 @title:
     jsr fade_out
     jmp title_enter

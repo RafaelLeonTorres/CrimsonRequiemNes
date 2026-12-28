@@ -1310,7 +1310,6 @@ around_aria:
     jmp screen_pos
 
 ; ------------------------------------------------------------ color y ventajas
-voice_colors: .byte $16, $27, $21, $2A, $38, $12
 voice_names:
     .text "CRIMSON "
     .text "FIRE    "

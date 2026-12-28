@@ -78,7 +78,7 @@ def test_cartridge(g, states):
         rows = g.level_data("level_map", 192 * 13)
         got = [bytes(e[0x6000 + 16 * c + r] for r in range(13)) for c in range(192)]
         check(got == [rows[13 * c:13 * c + 13] for c in range(192)], f"el mapa del nivel {level} no llega entero a la RAM")
-        check(e["prg_b"] == level - 1 and e["prg_a"] == e.symbols["BANK_SCREENS"], "bancos de programa mal puestos")
+        check(e["prg_b"] == level - 1 and e["prg_a"] == e.symbols["BANK_PLAY"], "bancos de programa mal puestos")
 
     def lines(first, last):
         data, _, h, pitch = e.raw
@@ -274,6 +274,8 @@ def test_boss(g, states):
     g.e["lives"] = 5
     g.e["crystals"] = 7
     g.e.press("START", 90)
+    check(g.e["state"] == SONG, f"tras el nivel no sale la melodía (estado {g.e['state']})")
+    g.e.press("START", 60)
     wait_play(g)
     got = [g.e[k] for k in ("world", "checkpoint", "boss_state", "lives", "crystals")]
     check(got == [1, 0, 0, 5, 7], f"la victoria del primer mundo no lleva al segundo: {got}")
@@ -320,10 +322,19 @@ def test_ending(g, states):
     reach_arena(g, states, 2)
     check(g.e["boss_rage"] == 1, "el centinela negro no empieza enfurecido")
     fight(g, cheat=True)
-    check(g.e["state"] == VICTORY, f"no hay victoria final (estado {g.e['state']})")
-    g.run(300)
+    g.run(12)
+    e = g.e
+    check(e["state"] == STORY and e["sc_now"] == e.symbols["SC_voice"], f"no se libera la voz (estado {e['state']})")
+    while e["sc_t", 2] < 10:
+        g.run(1)
+    e.press("START", 60)
+    check(e["state"] == STORY and e["sc_now"] == e.symbols["SC_voice"], "quien aún estaba disparando al jefe se salta la escena")
+    g.run(330)
+    seen = [line.strip() for line in read_screen(g)]
+    for line in ("THE VOICE OF FIRE IS FREE", "TAP: A SHORT FLAME", "HOLD: A BURNING DASH", "ICE WILL NOT HOLD YOU", "PRESS START TO CHOOSE"):
+        check(line in seen, f"en la escena de la voz no se lee {line}")
     g.shot("16_ending")
-    g.e.press("START", 90)
+    e.press("START", 90)
     wait_play(g)
     got = [g.e[k] for k in ("world", "reach", "voice_count", "checkpoint", "boss_state")]
     check(got == [0, 2, 2, 0, 0], f"tras la catedral no se sigue con FIRE: {got}")
@@ -830,7 +841,7 @@ def main():
     begin = time.time()
     if args.shots:
         args.shots.mkdir(parents=True, exist_ok=True)
-    names = sorted(p.stem for p in (ROOT / "tests").glob("*.py") if p.stem not in ("game", "nivel", "cpu", "test_asm"))
+    names = sorted(p.stem for p in (ROOT / "tests").glob("*.py") if p.stem not in ("game", "nivel", "escena", "cpu", "test_asm"))
     failed = run_modules(args.only or names, args.core, args.build, args.shots)
     print(f"{args.core}: " + ("TODO OK" if not failed else f"{failed} pruebas fallan") + f" en {time.time() - begin:.0f} s")
     sys.exit(1 if failed else 0)

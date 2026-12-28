@@ -23,6 +23,7 @@ audio_init:
 ; A = canción
 play_music:
     inc snd_lock          ; la NMI no toca el motor mientras cambia
+    sta mus_now
     tax
     lda prg_a
     pha
@@ -74,6 +75,8 @@ play_music:
 stop_music:
     lda #0
     sta mus_on
+    lda #$FF
+    sta mus_now
 silence_music:
     lda #$30
     sta SQ1_VOL

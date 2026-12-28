@@ -17,8 +17,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import art  # noqa: E402
 from emu import Emu  # noqa: E402
+from tiles import read_font  # noqa: E402
 
-TITLE, INTRO, PLAY, MENU, GAMEOVER, VICTORY, MODE = range(7)
+TITLE, INTRO, PLAY, MENU, GAMEOVER, VICTORY, MODE, STORY, SONG, SING = range(10)
 NORMAL, EASY, HARD = range(3)
 CRIMSON, FIRE, ICE, WIND, THUNDER, WATER = range(6)
 CRYSTAL, HEALTH, SURGE, ONEUP, BEACON, PAGE = range(12, 18)
@@ -131,6 +132,32 @@ def start_level(g, states, level, checkpoint=0, dif=NORMAL):
     wait_play(g)
     g.run(90)                     # pasa la invulnerabilidad inicial
     return g.e.save()
+
+
+def open_scene(g, states, name, voice=FIRE):
+    """Abre una escena de la historia: vuelve en su primer cuadro, ya a plena luz. voice es la que se libera en la de las voces."""
+    e = g.e
+    if "story" not in states:
+        e.load(states["title"])
+        e["title_idle"] = 224             # el título se cansa de esperar
+        for _ in range(120):
+            g.run(1)
+            if e["state"] == STORY and e["sc_t", 2] == 2:
+                break
+        states["story"] = e.save()
+    e.load(states["story"])
+    target = e.symbols[f"SC_{name}"]
+    if name == "voice":
+        e["world"], e["sc_exit"] = voice, e.symbols["SCR_VICTORY"]
+        e.press("START", 0)
+    elif target:
+        e["sc_now"], e["sc_end"] = target - 1, target + 1
+        e.press("A", 0)
+    for _ in range(120):
+        if e["sc_now"] == target and 0 < e["sc_t", 2] < 3:
+            return
+        g.run(1)
+    raise AssertionError(f"no se abre la escena {name}")
 
 
 def hold(g, frames, *buttons):
@@ -345,6 +372,20 @@ def looks_like(g, block, x, y, flip):
     return all(len(seen) == 1 for seen in colors.values()) and len(set.union(*colors.values())) == len(colors)
 
 
+GLYPHS = {tuple(tuple(p == 3 for p in row) for row in px): ch for ch, px in read_font(ROOT / "assets/art/font.txt").items()}
+
+
+def read_screen(g):
+    """El texto que hay en pantalla: 30 filas de 32 letras, con un espacio donde no hay ninguna."""
+    img = g.e.image()
+    left, top, pixels = (256 - img.width) // 2, (240 - img.height) // 2, img.load()
+
+    def white(x, y):
+        return 0 <= x < img.width and 0 <= y < img.height and min(pixels[x, y]) > 200
+    return ["".join(GLYPHS.get(tuple(tuple(white(col * 8 + x - left, row * 8 + y - top) for x in range(8)) for y in range(8)), " ")
+                    for col in range(32)) for row in range(30)]
+
+
 # Movimientos del explorador: botones y cuadros, uno detrás de otro
 MOVES = [
     (("RIGHT", 12),),
@@ -487,11 +528,22 @@ def reach_arena(g, states, level):
     g.e.load(states[key])
 
 
+def boot(core, build=ROOT / "build", shots=None):
+    """Enciende la consola y se salta la historia. Devuelve (partida, estados) con el título ya en pantalla."""
+    g, begun = Game(core, build, shots), False
+    for _ in range(600):
+        begun |= g.e["state"] == STORY
+        g.run(1, *(["START"] if begun and g.e["frame"] % 32 < 4 else []))
+        if begun and g.e["state"] == TITLE:
+            break
+    g.run(60)
+    return g, {"title": g.e.save()}
+
+
 def run_group(core, build, shots, tests):
     """Las pruebas de un grupo, en este proceso. Todas empiezan con el título ya cargado en states."""
-    g = Game(core, build, shots)
-    g.run(90)
-    states, failed, begin = {"title": g.e.save()}, 0, time.time()
+    g, states = boot(core, build, shots)
+    failed, begin = 0, time.time()
     for test in tests:
         try:
             note = test(g, states)

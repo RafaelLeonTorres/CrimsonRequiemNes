@@ -98,9 +98,7 @@ def check_content(level):
 
 def begin_worker():
     global G, STATES
-    G = Game("fceumm", ROOT / "build", None)
-    G.run(90)
-    STATES = {"title": G.e.save()}
+    G, STATES = boot("fceumm")
 
 
 def item_taken(letter):
@@ -387,7 +385,7 @@ def main():
     everything = not (args.mapa or args.enemigos or args.jefe or args.fotos)
     level = args.level
     built = subprocess.run([sys.executable, str(ROOT / "build.py")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
-    print("\n".join(line for line in built.stdout.splitlines() if built.returncode or f"nivel {level}:" in line or f"jefe {level - 1}:" in line or "bancos" in line))
+    print("\n".join(line for line in built.stdout.splitlines() if built.returncode or f"nivel {level}:" in line or f"jefe {level}:" in line or "bancos" in line))
     if built.returncode:
         sys.exit(1)
     foes, chunks = plan(level)

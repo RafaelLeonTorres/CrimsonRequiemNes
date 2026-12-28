@@ -53,6 +53,15 @@ ST_MENU     = 3
 ST_GAMEOVER = 4
 ST_VICTORY  = 5
 ST_MODE     = 6          ; elegir la dificultad
+ST_STORY    = 7
+ST_SONG     = 8          ; la melodía que guarda la partida
+ST_SING     = 9          ; CONTINUE: cantarla de vuelta
+
+SCR_TITLE    = 0         ; las pantallas que abre el motor, con open_screen
+SCR_GAMEOVER = 1
+SCR_VICTORY  = 2
+SCR_STORY    = 3         ; la intro
+SCR_NEXT     = 4         ; el nivel siguiente
 
 ; del 1 al 11, los enemigos y las plataformas (OBJ_W, OBJ_D... OBJ_M): su código está en el banco del nivel
 OBJ_CRYSTAL = 12      ; de aquí en adelante, objetos que lleva el motor
@@ -183,7 +192,8 @@ frame:        .res 1
 ppuctrl:      .res 1
 ppumask:      .res 1
 scroll_x:     .res 1
-scroll_nt:    .res 1
+scroll_nt:    .res 1     ; bit 0, la pantalla de la derecha; bit 1, la de abajo
+scroll_y:     .res 1     ; solo en las escenas
 nmi_sx:       .res 1     ; scroll ya confirmado, el que usa la NMI
 nmi_snt:      .res 1
 split_on:     .res 1
@@ -441,6 +451,7 @@ mt_kind     = $7000   ; por bloque: su efecto (K_x), 0 si no tiene
 
 .enum $0600
 mus_on:       .res 1
+mus_now:      .res 1     ; la última canción puesta; $FF = ninguna
 mus_bank:     .res 1
 mus_paused:   .res 1
 mus_tempo:    .res 1

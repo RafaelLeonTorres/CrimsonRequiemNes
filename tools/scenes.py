@@ -1,0 +1,157 @@
+"""Convierte las escenas (assets/art/scene_*.txt) y los textos (assets/story.txt) en los datos que usa src/scene.asm.
+
+Una escena es una pantalla de 256x240, o dos apiladas si algo baja de la línea 240, hecha de imágenes puestas con `place`.
+Sus `sprite` y `compose` son las figuras que mueve su rutina tick_: en el código se piden por su número, <escena>.MS_<figura>.
+"""
+import re
+
+import art
+from tiles import BgTable, SpriteTable, add_font, byte_lines, crop, fail, palette
+
+BANKS = {"intro": 25, "voice": 27, "song": 27, "end": 28, "page": 29}      # el nombre sin su número -> banco
+TEXT_ROWS = (23, 25, 27)                    # donde va el texto de una escena si no dice otra cosa
+
+
+def paint(path, images, places):
+    """Pinta la escena punto a punto. Devuelve (filas de puntos, paleta de cada bloque de 16x16)."""
+    spots = []
+    for p in places:
+        if p.name not in images:
+            fail(f"{p.where}: no hay ninguna image {p.name}")
+        x, y, times, dx, dy = (p.args + [1, 0, 0])[:5]
+        spots += [(images[p.name], x + i * dx, y + i * dy, p.where) for i in range(times)]
+    height = 480 if any(y + b.height > 240 for b, _, y, _ in spots) else 240
+    canvas, pals = [[0] * 256 for _ in range(height)], [[None] * 16 for _ in range(height // 16)]
+    for block, x, y, where in spots:
+        pal = int(block.args[0][-1])
+        for j, row in enumerate(block.rows):
+            for i, v in enumerate(row):
+                if v and 0 <= x + i < 256 and 0 <= y + j < height:
+                    canvas[y + j][x + i] = v
+                    cell = pals[(y + j) // 16]
+                    if cell[(x + i) // 16] not in (None, pal):
+                        fail(f"{where}: {block.name} mezcla las paletas bg{cell[(x + i) // 16]} y bg{pal} "
+                             f"en el bloque de 16x16 de x={(x + i) // 16 * 16}, y={(y + j) // 16 * 16}")
+                    cell[(x + i) // 16] = pal
+    return canvas, pals
+
+
+def pack(data):
+    """Repeticiones: $80+n y un byte, n veces; o n y esos n bytes tal cual. Un 0 acaba."""
+    out, plain, i = [], [], 0
+
+    def flush():
+        while plain:
+            part = plain[:127]
+            del plain[:127]
+            out.extend([len(part), *part])
+    while i < len(data):
+        n = 1
+        while n < 127 and i + n < len(data) and data[i + n] == data[i]:
+            n += 1
+        if n > 2:
+            flush()
+            out.extend([0x80 + n, data[i]])
+        else:
+            plain.extend(data[i:i + n])
+        i += n
+    flush()
+    return out + [0]
+
+
+def nametable(table, canvas, pals):
+    """960 dibujos y 64 atributos de una pantalla de 240 líneas; lo que no lleva dibujo queda con la paleta del texto."""
+    tiles = [table.add(crop(canvas, x, y, 8, 8)) for y in range(0, 240, 8) for x in range(0, 256, 8)]
+    attrs = [0] * 64
+    for cy in range(16):
+        for cx in range(16):
+            pal = pals[cy][cx] if cy < 15 else None
+            attrs[cy // 2 * 8 + cx // 2] |= (3 if pal is None else pal) << (cy % 2 * 4 + cx % 2 * 2)
+    return tiles + attrs
+
+
+def read_story(path):
+    """[(clase, argumentos, líneas)] de assets/story.txt."""
+    blocks = []
+    for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith(";"):
+            continue
+        word, *rest = line.split()
+        if word in ("scene", "level", "voice"):
+            blocks.append((word, rest, []))
+        elif blocks:
+            if len(line) > 30:
+                fail(f"{path.name}:{n}: la línea mide {len(line)} letras (máximo 30)")
+            blocks[-1][2].append(line)
+        else:
+            fail(f"{path.name}:{n}: texto antes del primer scene, level o voice")
+    return blocks
+
+
+def strings(label, lines):
+    """Textos como los lee draw_strings: dirección, letras, $FF... y un 0. lines = [(columna o None, fila, texto)]."""
+    out = f"{label}:\n"
+    for col, row, text in lines:
+        at = 0x2000 + row * 32 + ((32 - len(text)) // 2 if col is None else col)
+        out += f"    .byte ${at >> 8:02X}, ${at & 255:02X}\n    .text \"{text}\", $FF\n"
+    return out + "    .byte 0\n"
+
+
+def generate(root, rom, glyphs, sprite_palettes):
+    """Devuelve (constantes, datos por bancos, tablas para el banco de la historia, resumen)."""
+    art_dir = root / "assets" / "art"
+    code = "\n".join(p.read_text(encoding="utf-8") for p in sorted((root / "src").glob("*.asm")))
+    story = read_story(root / "assets" / "story.txt")
+    order = [args[0] for word, args, _ in story if word == "scene"]
+    drawn = {p.stem[6:] for p in art_dir.glob("scene_*.txt")}
+    if set(order) != drawn or len(set(order)) != len(order):
+        fail(f"las escenas de story.txt y los archivos scene_*.txt no son los mismos: {sorted(drawn ^ set(order))}")
+    data, summary, bank, bg_page, figure_page = "", [], {}, {}, {}
+    for name in sorted(order, key=lambda n: BANKS.get(n.rstrip("0123456789"), 0)):
+        bank[name] = BANKS.get(name.rstrip("0123456789"))
+        if bank[name] is None:
+            fail(f"la escena {name} no tiene banco en tools/scenes.py")
+        pals, backdrop, found = art.parse(art_dir / f"scene_{name}.txt")
+        images, places = {b.name: b for b in found if b.kind == "image"}, [b for b in found if b.kind == "place"]
+        figures = {b.name: b for b in found if b.kind in ("sprite", "compose")}
+        sprites, table = SpriteTable(64, 64), BgTable()
+        cut = {n: sprites.cut(figures, n) for n in figures}
+        figure_page[name] = rom.add(sprites.chr(f"scene_{name}.txt, figuras"))
+        add_font(table, glyphs)
+        canvas, block_pals = paint(name, images, places)
+        packed = [b for top in range(0, len(canvas), 240)
+                  for b in pack(nametable(table, canvas[top:top + 240], block_pals[top // 16:top // 16 + 15]))]
+        bg_page[name] = rom.add(table.chr(f"scene_{name}.txt"))
+        header = [len(canvas) // 480] + palette(backdrop, {"bg3": [0x0F, 0x16, 0x30]} | pals, sprite_palettes | pals)
+        if f".bank {bank[name]}," not in data:
+            data += f".bank {bank[name]}, $8000\n"
+        data += f".scope {name}\n" + "".join(f"MS_{n} = {i}\n" for i, n in enumerate(cut)) + byte_lines("picture", header + packed)
+        data += "figures:\n" + "".join(f"    .word ms_{n}\n" for n in cut) + "".join(byte_lines(f"ms_{n}", d) for n, d in cut.items()) + ".endscope\n"
+        summary.append(f"escena {name}: fondo {len(table.tiles)}/256, figuras {len(sprites.cells)}/64 celdas")
+
+    text, consts = "", [f"SC_{name} = {i}" for i, name in enumerate(order)]
+    rows = {"scene_bank": [bank[n] for n in order], "scene_bg": [bg_page[n] for n in order],
+            "scene_foes": [figure_page[n] for n in order]}
+    timing, names = [], {"scene": [], "level": [], "voice": []}
+    for word, args, lines in story:
+        if word == "scene":
+            col, row = (int(args[2]), int(args[3])) if len(args) > 2 else (None, None)
+            places = [(col, row + 2 * i if row is not None else TEXT_ROWS[i], line) for i, line in enumerate(lines)]
+            timing.append(int(args[1]) * 15)              # de 4 en 4 cuadros
+            label = f"text_{args[0]}"
+        elif word == "level":
+            places = [(None, 8, f"LEVEL {int(args[0]):02}"), (None, 10, " ".join(args[1:])), *((None, 20 + 2 * i, line) for i, line in enumerate(lines))]
+            label = f"text_level{args[0]}"
+        else:
+            places = [(None, 3, f"THE VOICE OF {args[0]} IS FREE"), *((None, 19 + 2 * i, line) for i, line in enumerate(lines))]
+            label = f"text_voice{len(names[word]) + 1}"
+        names[word].append(label)
+        text += strings(label, places)
+    text += "".join(byte_lines(label, values) for label, values in (rows | {"scene_time": timing}).items())
+    text += "scene_ptr: .word " + ", ".join(f"{n}.picture" for n in order) + "\n"
+    text += "scene_ms: .word " + ", ".join(f"{n}.figures" for n in order) + "\n"
+    text += "scene_tick: .word " + ", ".join(f"tick_{n}-1" if re.search(rf"^tick_{n}:", code, re.M) else "scene_still-1" for n in order) + "\n"
+    for word, labels in names.items():
+        text += f"{word}_text: .word " + ", ".join(labels) + "\n"
+    return consts, data, text, summary
