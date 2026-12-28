@@ -8,6 +8,9 @@ new_game:
     sta total_crystals
     sta checkpoint
     sta world
+    sta voice
+    sta reach
+    sta pages
 ; Un nivel que se empieza de nuevo: todo lo recogido vuelve a estar.
 clear_spawns:
     lda #0
@@ -21,7 +24,9 @@ clear_spawns:
 level_enter:
     jsr screen_off
     jsr level_load
+    jsr perks
     jsr reset_actors
+    jsr bk_start
     jsr player_spawn
     jsr camera_snap
     jsr clear_nametables
@@ -33,6 +38,7 @@ level_enter:
     lda #>level_palette
     sta ptr+1
     jsr load_palette
+    jsr voice_look
     lda #MAX_SPAWNS/16    ; 16 entradas por vuelta: puebla todo lo visible
     sta lv_n
 @spawn:
@@ -52,9 +58,15 @@ reset_actors:
     lda #0
     tax
 @page:
-    sta $0400,x           ; objetos, disparos, balas y efectos
+    sta $0400,x           ; objetos, disparos y efectos; y todo lo que cambia en el nivel
+    sta boss_elem,x
     inx
     bne @page
+    ldx #o_ysub-e_type-1  ; las balas; lo demás lo pone a cero cada objeto al aparecer
+@bullets:
+    sta e_type,x
+    dex
+    bpl @bullets
     ldx #MAX_SPAWNS-1
 @spawn:
     lda spawn_state,x
@@ -77,6 +89,8 @@ reset_actors:
     sta surge_timer+1
     sta respawn_flag
     sta spawn_cursor
+    sta fan_timer
+    sta live_timer
     lda #$FF
     ldx #31
 @slots:
@@ -91,13 +105,14 @@ play_update:
     lda pressed
     and #BTN_START
     beq @go
-    jmp pause_enter
+    jmp menu_enter
 @go:
     jsr player_update
     lda respawn_flag
     bne respawn
     jsr camera_update
     jsr level_stream
+    jsr blocks_update
     jsr spawn_update
     jsr objects_update
     jsr boss_update

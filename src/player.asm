@@ -30,12 +30,36 @@ player_spawn:
     sta p_frame
     sta duck
     sta slide_timer
+    sta dash
+    sta whirl
+    sta ride
+    sta env
+    sta legs
+    sta floor
+    jsr player_dry
     lda #1
     sta grounded
-    lda #MAX_HP
+    lda px
+    sta safe_x
+    lda px+1
+    sta safe_x+1
+    lda py
+    sta safe_y
+    lda max_hp
     sta hp
+    lda #ENERGY_FULL
+    sta energy
     lda #60
     sta invuln
+    rts
+
+; Nada la empuja.
+player_dry:
+    lda #0
+    sta wet
+    sta lift
+    sta push
+    sta push+1
     rts
 
 player_update:
@@ -55,6 +79,10 @@ player_update:
     beq @t3
     dec shoot_timer
 @t3:
+    lda whirl
+    beq @t4
+    dec whirl
+@t4:
     jsr player_crouch
     jsr player_horizontal
     jsr player_jump
@@ -62,9 +90,11 @@ player_update:
     jsr player_move_y
     lda dead_timer        ; pudo caer en un foso
     bne @done
+    jsr player_env
     jsr player_hazards
     lda dead_timer
     bne @done
+    jsr player_safe
     jsr player_shooting
     jmp player_animate
 @done:
@@ -72,6 +102,10 @@ player_update:
 
 ; ABAJO en el suelo agacha; ABAJO + A derrapa. Bajo un techo bajo no se puede poner de pie.
 player_crouch:
+    lda dash
+    beq @walk
+    jmp player_dash
+@walk:
     lda hurt_timer
     beq @able
     jmp @stop
@@ -172,7 +206,8 @@ ceiling:
 
 player_horizontal:
     lda hurt_timer        ; durante el retroceso no hay control
-    ora slide_timer       ; y en el derrape la velocidad es fija
+    ora slide_timer       ; y en el derrape y la embestida la velocidad es fija
+    ora dash
     bne @done
     lda buttons
     and #BTN_LEFT|BTN_RIGHT
@@ -188,10 +223,13 @@ player_horizontal:
     lda #0
     sta tmp
     sta tmp+1
-    ldx #DECEL
-    lda grounded
-    bne @go
     ldx #AIR_DECEL
+    lda grounded
+    beq @go
+    ldx #DECEL
+    jsr on_ice
+    bcc @go
+    ldx #ICE_DECEL
     bne @go
 @right:
     lda #0
@@ -222,6 +260,10 @@ player_horizontal:
     eor tmp+1
     bpl @count
     ldx #TURN             ; cambia de sentido: frena más fuerte
+    jsr on_ice
+    bcc @grip
+    ldx #ICE_TURN
+@grip:
     lda #0
     sta run_timer
 @count:
@@ -237,11 +279,27 @@ player_horizontal:
 @done:
     rts
 
-; tmp = velocidad tope: andar, o correr tras RUN_DELAY cuadros seguidos.
+; C=1 si patina: hielo bajo los pies, y no lleva FIRE. Conserva X.
+on_ice:
+    lda voice
+    cmp #V_FIRE
+    clc
+    beq @done
+    lda floor
+    cmp #K_ICE
+    beq @done             ; C=1
+    clc
+@done:
+    rts
+
+; tmp = velocidad tope: andar, o correr tras RUN_DELAY cuadros seguidos. En el agua no se corre.
 max_speed:
+    lda wet
+    bne @walk
     lda run_timer
     cmp #RUN_DELAY
     bcs @run
+@walk:
     lda #<WALK_MAX
     sta tmp
     lda #>WALK_MAX
@@ -322,9 +380,14 @@ player_jump:
     beq @nojump
     lda hurt_timer
     bne @nojump
-    lda #<(-JUMP_VEL)
-    sta pvy
+    ldx #<(-JUMP_VEL)
     lda #>(-JUMP_VEL)
+    ldy wet
+    beq @dry
+    ldx #<(-WET_JUMP)
+    lda #>(-WET_JUMP)
+@dry:
+    stx pvy
     sta pvy+1
     lda #0
     sta grounded
@@ -341,7 +404,8 @@ player_jump:
     beq @variable
     dec coyote
 @variable:
-    lda hurt_timer        ; el retroceso no es un salto: soltar A no lo recorta
+    lda hurt_timer        ; el retroceso no es un salto, ni una corriente de aire: soltar A no los recorta
+    ora lift
     bne gravity
     lda buttons           ; soltar A acorta el salto
     and #BTN_A
@@ -358,10 +422,20 @@ player_jump:
     lda #>(-JUMP_CUT)
     sta pvy+1
 gravity:
+    lda lift
+    bne @lift
+@fall:
     ldx #GRAVITY
+    ldy #GRAV_FALL
+    lda wet
+    beq @dry
+    ldx #WET_GRAVITY
+    ldy #WET_FALL
+@dry:
     lda pvy+1
     bmi @rising
-    ldx #GRAV_FALL
+    tya
+    tax
 @rising:
     txa
     clc
@@ -371,43 +445,91 @@ gravity:
     adc #0
     sta pvy+1
     bmi @done
+    ldx #<TERMINAL
+    ldy #>TERMINAL
+    lda wet
+    beq @glide
+    ldx #<WET_TERMINAL
+    ldy #>WET_TERMINAL
+@glide:
+    lda voice             ; con WIND y A apretada planea
+    cmp #V_WIND
+    bne @limit
+    lda buttons
+    and #BTN_A
+    beq @limit
+    lda hurt_timer
+    ora dead_timer
+    bne @limit
+    ldx #<GLIDE
+    ldy #>GLIDE
+@limit:
+    stx tmp
+    sty tmp+1
     lda pvy
-    cmp #<TERMINAL
+    cmp tmp
     lda pvy+1
-    sbc #>TERMINAL
+    sbc tmp+1
     bmi @done
-    lda #<TERMINAL
-    sta pvy
-    lda #>TERMINAL
-    sta pvy+1
+    stx pvy
+    sty pvy+1
 @done:
+    rts
+@lift:                    ; una corriente de aire: sube cada vez más, hasta LIFT_VEL
+    lda pvy
+    cmp #<(-LIFT_VEL)
+    lda pvy+1
+    sbc #>(-LIFT_VEL)
+    bmi @fall             ; ya sube más deprisa, por un salto
+    lda pvy
+    sec
+    sbc #$50
+    sta pvy
+    lda pvy+1
+    sbc #0
+    sta pvy+1
+    lda pvy
+    cmp #<(-LIFT_VEL)
+    lda pvy+1
+    sbc #>(-LIFT_VEL)
+    bpl @done
+    lda #<(-LIFT_VEL)
+    sta pvy
+    lda #>(-LIFT_VEL)
+    sta pvy+1
     rts
 
 probe_dy:
     .byte 0, 13, PH-1, DUCK_TOP, 20, PH-1
 
 player_move_x:
-    lda pvx
-    ora pvx+1
+    lda pvx               ; lo que anda más lo que la empujan
+    clc
+    adc push
+    sta mvx
+    lda pvx+1
+    adc push+1
+    sta mvx+1
+    ora mvx
     bne @move
     jmp @clamp
 @move:
     ldx #0
-    lda pvx+1
+    lda mvx+1
     bpl @positive
     dex
 @positive:
     lda px_sub
     clc
-    adc pvx
+    adc mvx
     sta px_sub
     lda px
-    adc pvx+1
+    adc mvx+1
     sta px
     txa
     adc px+1
     sta px+1
-    lda pvx+1
+    lda mvx+1
     bmi @edge_left
     lda px
     clc
@@ -451,7 +573,7 @@ player_move_x:
     lda cx
     and #$F0              ; borde izquierdo del tile que frena
     sta cx
-    lda pvx+1
+    lda mvx+1
     bmi @push_right
     lda cx
     sec
@@ -472,6 +594,10 @@ player_move_x:
 @stop:
     lda #0
     sta px_sub
+    lda pvx+1             ; si la han empujado contra la pared, puede seguir alejándose
+    eor mvx+1
+    bmi @clamp
+    lda #0
     sta pvx
     sta pvx+1
     sta run_timer
@@ -543,6 +669,7 @@ player_move_y:
     bpl @falling
     lda #0                ; subiendo: solo importa la cabeza
     sta grounded
+    sta ride
     jsr ceiling
     bcc @done
     lda py
@@ -557,6 +684,10 @@ player_move_y:
 @done:
     rts
 @falling:
+    lda #0
+    sta ride
+    jsr solid_feet        ; C=1 si pisa una plataforma o un enemigo congelado
+    bcs @stand
     lda py
     clc
     adc #PH
@@ -591,6 +722,7 @@ player_move_y:
     lda cy+1
     sbc #0
     sta py+1
+@stand:
     lda #0
     sta py_sub
     sta pvy
@@ -703,6 +835,13 @@ floor_class:
 player_pit:
     lda dead_timer
     bne @done
+    lda dif               ; en EASY quita 4 y la devuelve al último suelo firme
+    cmp #1
+    bne @fatal
+    lda hp
+    cmp #5
+    bcs player_rescue
+@fatal:
     lda #0
     sta hp
     jsr player_die
@@ -716,6 +855,36 @@ player_pit:
     sta hud_dirty
 @done:
     rts
+
+player_rescue:
+    sbc #4                ; C=1
+    sta hp
+    lda hud_dirty
+    ora #HUD_D_HP
+    sta hud_dirty
+    jsr player_dry
+    sta pvx
+    sta pvx+1
+    sta pvy
+    sta pvy+1
+    sta py+1
+    sta hurt_timer
+    sta slide_timer
+    sta dash
+    sta duck
+    sta run_timer
+    lda safe_x
+    sta px
+    lda safe_x+1
+    sta px+1
+    lda safe_y
+    sta py
+    lda #1
+    sta grounded
+    lda #90
+    sta invuln
+    lda #SFX_HURT
+    jmp play_sfx
 
 player_hazards:
     lda py
@@ -745,13 +914,41 @@ player_hazards:
 @done:
     rts
 
-; A = puntos de vida que quita
+; Lo que quita cada golpe en EASY y en HARD, según lo que quita en NORMAL
+dmg_easy: .byte 0, 1, 1, 2, 2, 3, 3, 4, 4
+dmg_hard: .byte 0, 2, 3, 5, 6, 8, 9, 11, 12
+
+; A = puntos de vida que quita, 8 como mucho
 player_damage:
-    ldx dead_timer
-    bne @done
-    ldx invuln
-    bne @done
+    ldx #0
+; X = elemento del golpe: la voz que lo vence recibe la mitad
+player_damage_by:
     sta tmp+6
+    lda dead_timer
+    ora invuln
+    ora dash
+    bne @done
+    txa
+    beq @whole
+    ldx voice
+    cmp beats,x
+    bne @whole
+    lda tmp+6
+    clc
+    adc #1
+    lsr a
+    sta tmp+6
+@whole:
+    ldx tmp+6
+    ldy dif
+    beq @normal
+    lda dmg_easy,x
+    dey
+    beq @scaled
+    lda dmg_hard,x
+@scaled:
+    sta tmp+6
+@normal:
     lda hud_dirty
     ora #HUD_D_HP
     sta hud_dirty
@@ -804,6 +1001,10 @@ player_die:
     sta hurt_timer
     sta shoot_timer
     sta grounded
+    sta slide_timer
+    sta dash
+    sta whirl
+    jsr player_dry
     lda #<(-$0300)
     sta pvy
     lda #>(-$0300)
@@ -845,6 +1046,7 @@ player_shooting:
     lda hurt_timer
     bne @reset
     lda slide_timer       ; derrapando no se dispara, pero la carga se conserva
+    ora dash
     beq @can
     lda buttons
     and #BTN_B
@@ -860,7 +1062,7 @@ player_shooting:
     and #BTN_B
     beq @release
     lda charge
-    cmp #CHARGE_FULL
+    cmp charge_full
     bcs @done
     inc charge
     lda surge_timer       ; con Surge carga el doble de rápido
@@ -869,7 +1071,7 @@ player_shooting:
     inc charge
 @cue:
     lda charge
-    cmp #CHARGE_FULL
+    cmp charge_full
     bcs @full
     cmp #CHARGE_SOUND
     bcc @done
@@ -883,11 +1085,10 @@ player_shooting:
     jmp play_sfx
 @release:
     lda charge
-    cmp #CHARGE_FULL
+    cmp charge_full
     bcc @early
-    lda s_type+3          ; el cargado anterior sigue en pantalla: se guarda la carga
-    bne @done
-    jsr fire_charged
+    jsr fire_special      ; C=1: aún no puede salir y se guarda la carga
+    bcs @done
 @reset:
     lda #0
     sta charge
@@ -910,6 +1111,11 @@ player_animate:
     lda #19
     jmp @set
 @noSlide:
+    lda dash              ; la embestida es la pose de disparar corriendo
+    beq @noDash
+    lda #24
+    jmp @set
+@noDash:
     lda duck
     beq @noDuck
     lda #18

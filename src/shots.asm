@@ -1,259 +1,4 @@
-; Disparos de Aria, balas enemigas, efectos y solapamiento de cajas.
-
-shot_w:   .byte 8, 8, 14          ; por tipo: normal, surge, cargado
-shot_h:   .byte 10, 10, 14        ; la caja baja más que el rayo: alcanza a los andantes
-shot_dmg: .byte 1, 2, 4
-
-fire_shot:
-    lda py+1
-    bne @done
-    ldx #0
-@find:
-    lda s_type,x
-    beq @free
-    inx
-    cpx #3                ; como mucho 3 disparos normales a la vez
-    bne @find
-@done:
-    rts
-@free:
-    lda #SHOT_NORMAL
-    ldy surge_timer
-    bne @surge
-    ldy surge_timer+1
-    beq @type
-@surge:
-    lda #SHOT_SURGE
-@type:
-    sta s_type,x
-    lda facing
-    sta s_dir,x
-    bne @left
-    lda px
-    clc
-    adc #PW
-    sta s_x,x
-    lda px+1
-    adc #0
-    sta s_xh,x
-    jmp @y
-@left:
-    lda px
-    sec
-    sbc #8
-    sta s_x,x
-    lda px+1
-    sbc #0
-    sta s_xh,x
-@y:
-    lda py
-    clc
-    adc #10
-    ldy duck
-    beq @high
-    adc #8
-@high:
-    sta s_y,x
-    lda #14
-    sta shoot_timer
-    lda #SFX_SHOOT
-    jmp play_sfx
-
-fire_charged:
-    lda s_type+3
-    bne @done
-    lda py+1
-    bne @done
-    lda #SHOT_CHARGE
-    sta s_type+3
-    lda facing
-    sta s_dir+3
-    bne @left
-    lda px
-    clc
-    adc #PW
-    sta s_x+3
-    lda px+1
-    adc #0
-    sta s_xh+3
-    jmp @y
-@left:
-    lda px
-    sec
-    sbc #16
-    sta s_x+3
-    lda px+1
-    sbc #0
-    sta s_xh+3
-@y:
-    lda py
-    clc
-    adc #5
-    ldy duck
-    beq @high
-    adc #8
-@high:
-    sta s_y+3
-    lda #18
-    sta shoot_timer
-    lda #SFX_BLAST
-    jmp play_sfx
-@done:
-    rts
-
-shots_update:
-    ldx #3
-@loop:
-    stx shot_i
-    lda s_type,x
-    beq @next
-    jsr move_shot
-    ldx shot_i
-    lda s_type,x
-    beq @next
-    jsr shot_hits
-@next:
-    ldx shot_i
-    dex
-    bpl @loop
-    rts
-
-move_shot:
-    lda s_dir,x
-    bne @left
-    lda s_x,x
-    clc
-    adc #4
-    sta s_x,x
-    lda s_xh,x
-    adc #0
-    sta s_xh,x
-    jmp @check
-@left:
-    lda s_x,x
-    sec
-    sbc #4
-    sta s_x,x
-    lda s_xh,x
-    sbc #0
-    sta s_xh,x
-@check:
-    lda s_x,x             ; se apaga fuera de [-16, 255] respecto a la cámara
-    sec
-    sbc cam_x
-    sta tmp
-    lda s_xh,x
-    sbc cam_x+1
-    beq @inside
-    cmp #$FF
-    bne @kill
-    lda tmp
-    cmp #$F0
-    bcs @inside
-@kill:
-    lda #0
-    sta s_type,x
-    rts
-@inside:
-    lda s_x,x
-    clc
-    adc #4
-    sta cx
-    lda s_xh,x
-    adc #0
-    sta cx+1
-    lda s_y,x
-    clc
-    adc #3
-    sta cy
-    lda #0
-    sta cy+1
-    jsr coll_at
-    cmp #COL_SOLID
-    bne @done
-    ldx shot_i
-    jmp shot_spend
-@done:
-    rts
-
-shot_hits:
-    ldx shot_i
-    lda s_x,x
-    sta a_x
-    lda s_xh,x
-    sta a_x+1
-    lda s_y,x
-    sta a_y
-    lda #0
-    sta a_y+1
-    ldy s_type,x
-    lda shot_w-1,y
-    sta a_w
-    lda shot_h-1,y
-    sta a_h
-    ldy #0
-@enemy:
-    lda o_type,y
-    beq @skip
-    cmp #OBJ_CRYSTAL
-    bcs @skip
-    jsr object_box
-    jsr boxes_overlap
-    bcc @skip
-    ldx shot_i
-    jsr bk_hit            ; C=1: el enemigo ya lo ha resuelto (un escudo)
-    bcs @done
-    lda s_type,x
-    tax
-    lda shot_dmg-1,x
-    sty tmp+7
-    jsr obj_damage        ; C=1 si lo destruye
-    ldy tmp+7
-    ldx shot_i
-    bcc @spend
-    lda s_type,x
-    cmp #SHOT_CHARGE      ; el cargado atraviesa a los que destruye
-    beq @skip
-@spend:
-    jmp shot_spend
-@skip:
-    iny
-    cpy #MAX_OBJ
-    bne @enemy
-    jsr boss_box          ; C=1 si el jefe está en combate; deja su caja en b_
-    bcc @done
-    jsr boxes_overlap
-    bcc @done
-    ldx shot_i
-    lda s_type,x
-    tax
-    lda shot_dmg-1,x
-    jsr boss_damage
-    ldx shot_i
-    jmp shot_spend
-@done:
-    rts
-
-; X = disparo (se conserva): se gasta con su chispa.
-shot_spend:
-    lda #0
-    sta s_type,x
-shot_poof:
-    lda s_x,x
-    sta cx
-    lda s_xh,x
-    sta cx+1
-    lda s_y,x
-    sec
-    sbc #5
-    sta cy
-    lda #0
-    sta cy+1
-    stx tmp+6
-    lda #FX_POOF
-    jsr fx_spawn
-    ldx tmp+6
-    rts
+; Balas enemigas, efectos y solapamiento de cajas. Los disparos de Aria están en voices.asm.
 
 ; C=1 si las cajas a_ y b_ se solapan. No toca X ni Y.
 boxes_overlap:
@@ -336,7 +81,39 @@ player_box:
     rts
 
 ; ---------------------------------------------------------- balas enemigas
-; A = tipo, cx/cy = origen, tmp = vx (8.8), tmp+2 = vy (8.8)
+; Cada tipo son 8 bytes: daño, elemento, su caja desde (e_x, e_y) (dx, dy, ancho y alto), marcas BF_x y dibujo.
+; Los del motor; los de cada banco, desde EB_OWN, están en su tabla `bullets`.
+engine_bullets:
+    .byte 2, 0, 0, 0, 6, 6, 0, 0
+    .byte 3, 0, 0, 4, 12, 12, BF_GROUND|BF_STAY, 0
+
+; X = bala -> ptr2 = sus 8 bytes
+bullet_data:
+    lda e_type,x
+    cmp #EB_OWN
+    bcs @own
+    asl a
+    asl a
+    asl a
+    adc #<(engine_bullets-8)
+    sta ptr2
+    lda #>(engine_bullets-8)
+    adc #0
+    sta ptr2+1
+    rts
+@own:
+    sbc #EB_OWN
+    asl a
+    asl a
+    asl a
+    adc bullet_ptr
+    sta ptr2
+    lda bullet_ptr+1
+    adc #0
+    sta ptr2+1
+    rts
+
+; A = tipo, cx/cy = origen, tmp = vx (8.8), tmp+2 = vy (8.8). C=1 y X = su hueco si ha salido.
 ebullet_spawn:
     sta tmp+4
     ldx #0
@@ -344,8 +121,9 @@ ebullet_spawn:
     lda e_type,x
     beq @free
     inx
-    cpx #5
+    cpx #MAX_BULLET
     bne @find
+    clc
     rts
 @free:
     lda tmp+4
@@ -359,6 +137,7 @@ ebullet_spawn:
     lda #0
     sta e_xsub,x
     sta e_ysub,x
+    sta e_time,x
     lda tmp
     sta e_vxl,x
     lda tmp+1
@@ -367,22 +146,49 @@ ebullet_spawn:
     sta e_vyl,x
     lda tmp+3
     sta e_vyh,x
+    sec
     rts
 
 ebullets_update:
-    ldx #4
+    ldx #MAX_BULLET-1
 @loop:
-    stx shot_i
     lda e_type,x
     beq @next
+    stx shot_i
     jsr ebullet_step
-@next:
     ldx shot_i
+@next:
     dex
     bpl @loop
     rts
 
 ebullet_step:
+    jsr bullet_data
+    ldy #6
+    lda (ptr2),y
+    sta tmp+5             ; sus marcas, hasta el final
+    and #BF_FALL
+    beq @time
+    lda e_vyl,x
+    clc
+    adc #$20
+    sta e_vyl,x
+    lda e_vyh,x
+    adc #0
+    sta e_vyh,x
+    bmi @time
+    cmp #4
+    bcc @time
+    lda #4
+    sta e_vyh,x
+    lda #0
+    sta e_vyl,x
+@time:
+    lda e_time,x
+    beq @move
+    dec e_time,x
+    beq @off
+@move:
     ldy #0
     lda e_vxh,x
     bpl @positive
@@ -414,86 +220,158 @@ ebullet_step:
     sbc cam_x+1
     beq @visible
 @off:
-    jmp @kill
+    jmp bullet_gone
 @visible:
-    lda e_x,x
+    lda tmp+5
+    and #BF_GHOST
+    beq @terrain
+    jmp @touch
+@terrain:
+    ldy #4                ; el centro de su caja, contra las paredes
+    lda (ptr2),y
+    lsr a
+    ldy #2
     clc
-    adc #4
+    adc (ptr2),y
+    clc
+    adc e_x,x
     sta cx
     lda e_xh,x
     adc #0
     sta cx+1
+    ldy #5
+    lda (ptr2),y
+    lsr a
+    ldy #3
+    clc
+    adc (ptr2),y
+    clc
+    adc e_y,x
+    sta cy
     lda #0
     sta cy+1
-    lda e_type,x
-    cmp #EB_WAVE
-    beq @wave
-    lda e_y,x
-    clc
-    adc #3
-    sta cy
     jsr coll_at
-    cmp #COL_SOLID
-    bne @touch
     ldx shot_i
-    jmp @kill
-@wave:
-    lda e_y,x             ; la onda muere contra una pared o sin suelo debajo
+    cmp #COL_SOLID
+    beq @off
+    lda tmp+5
+    and #BF_GROUND|BF_ROLL
+    beq @touch
+    ldy #3                ; y lo que tiene justo debajo
+    lda (ptr2),y
+    ldy #5
     clc
-    adc #8
+    adc (ptr2),y
+    sta tmp+4
+    clc
+    adc e_y,x
     sta cy
     jsr coll_at
-    cmp #COL_SOLID
-    beq @kill_reload
     ldx shot_i
-    lda e_y,x
-    clc
-    adc #16
-    sta cy
-    jsr coll_at
     cmp #COL_SOLID
-    bne @kill_reload
+    beq @floor
+    cmp #COL_PLATFORM
+    beq @floor
+    lda tmp+5
+    bmi @off              ; BF_GROUND: se acabó el suelo
+    bpl @touch
+@floor:
+    lda tmp+5
+    and #BF_ROLL
+    beq @touch
+    lda e_vyh,x
+    bmi @touch
+    lda cy
+    and #$F0
+    sec
+    sbc tmp+4
+    sta e_y,x
+    lda #0
+    sta e_ysub,x
+    sta e_vyl,x
+    sta e_vyh,x
 @touch:
-    ldx shot_i
-    jsr player_box
-    lda e_x,x
+    lda e_x,x             ; lejos de Aria solo importa si la puede reventar un disparo
+    sec
+    sbc px
+    clc
+    adc #48
+    cmp #96
+    lda tmp+5
+    and #BF_POP
+    bne @box
+    bcc @box
+    rts
+@box:
+    ldy #2
+    lda (ptr2),y
+    clc
+    adc e_x,x
     sta b_x
     lda e_xh,x
+    adc #0
     sta b_x+1
-    lda #0
-    sta b_y+1
-    lda e_type,x
-    cmp #EB_WAVE
-    beq @wave_box
-    lda e_y,x
-    sta b_y
-    lda #6
-    sta b_w
-    sta b_h
-    jsr boxes_overlap
-    bcc @done
-    lda #0
-    sta e_type,x
-    lda #2
-    jmp player_damage
-@wave_box:
-    lda e_y,x
+    iny
+    lda (ptr2),y
     clc
-    adc #4
+    adc e_y,x
     sta b_y
-    lda #12
+    lda #0
+    adc #0
+    sta b_y+1
+    iny
+    lda (ptr2),y
     sta b_w
+    iny
+    lda (ptr2),y
     sta b_h
+    lda tmp+5
+    and #BF_POP
+    beq @whirl
+    jsr shot_pops
+    bcs @burst
+@whirl:
+    lda whirl             ; el torbellino borra las que se gastan
+    beq @aria
+    lda tmp+5
+    and #BF_STAY
+    bne @aria
+    jsr whirl_box
     jsr boxes_overlap
-    bcc @done
-    lda #3
-    jmp player_damage
-@kill_reload:
-    ldx shot_i
-@kill:
+    bcs @burst
+@aria:
+    jsr player_box
+    jsr boxes_overlap
+    bcc bullet_done
+    lda tmp+5
+    and #BF_STAY
+    bne @hurt
     lda #0
     sta e_type,x
-@done:
+@hurt:
+    ldy #1
+    lda (ptr2),y
+    tax
+    dey
+    lda (ptr2),y
+    beq bullet_done
+    jmp player_damage_by
+@burst:
+    lda b_x
+    sta cx
+    lda b_x+1
+    sta cx+1
+    lda b_y
+    sec
+    sbc #4
+    sta cy
+    lda #FX_POOF
+    jsr fx_spawn
+    ldx shot_i
+bullet_gone:
+    lda #0
+    sta e_type,x
+bullet_done:
     rts
 
 ; ----------------------------------------------------------------- efectos
@@ -505,7 +383,7 @@ fx_spawn:
     lda f_type,x
     beq @free
     inx
-    cpx #6
+    cpx #MAX_FX
     bne @find
     rts
 @free:
@@ -522,7 +400,7 @@ fx_spawn:
     rts
 
 fx_update:
-    ldx #5
+    ldx #MAX_FX-1
 @loop:
     lda f_type,x
     beq @next

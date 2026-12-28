@@ -1,7 +1,8 @@
-; E, guardián: su escudo para lo que llega de frente y solo lo rompe el disparo cargado.
+; E, guardián: su escudo para lo que llega de frente. Lo rompe cualquier especial.
 ; o_state: 0 con escudo, 1 sin él
 E_HP  = 3
 E_DMG = 3
+E_ELEM = 0
 E_DX  = 4
 E_DY  = 2
 E_W   = 16
@@ -126,6 +127,9 @@ hit_E:
     lda s_type,x
     cmp #SHOT_CHARGE
     beq @break
+    lda voice             ; la chispa de THUNDER lo atraviesa
+    cmp #V_THUNDER
+    beq @pass
     lda #SFX_CLINK
     jsr play_sfx
     jmp @spend

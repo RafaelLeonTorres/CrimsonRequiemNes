@@ -1,10 +1,7 @@
 ; HUD en las filas 0-3 (fijas: una interrupción cambia el scroll al terminar la 3):
-; fila 1: vida, vidas y cristales; fila 2: pausa, barra del jefe o Surge; fila 3: línea.
+; fila 1: vida, vidas y cristales; fila 2: la voz y su barra a la izquierda, y el jefe o el Surge a la derecha; fila 3: línea.
 
 str_aria:     .text "ARIA"
-str_pause:    .text "PAUSE"
-str_sentinel: .text "SENTINEL "
-str_surge:    .text "SURGE "
 
 ; A = tile de la fuente normal -> A = el mismo carácter con fondo negro
 hud_char:
@@ -75,7 +72,7 @@ hud_init:
     cpx #4
     bne @name
     lda #$20
-    ldx #$31
+    ldx #$32
     jsr ppu_addr
     lda #HUD_HEAD
     sta PPUDATA
@@ -112,27 +109,35 @@ hud_update:
     bcs @crystals
     lsr a
     bcs @to_status
+    lsr a
+    bcs @to_voice
 @done:
     rts
 @to_status:
     jmp hud_status
+@to_voice:
+    jmp hud_voice
 @hp:
     lda hud_dirty
     and #~HUD_D_HP
     sta hud_dirty
     lda #$20
     ldx #$27
-    ldy #8
+    ldy #10
     jsr vram_open
+    lda max_hp            ; 8 o 10 celdas de 2 puntos
+    lsr a
+    tay
     lda hp
     sta tmp
-    ldx #8
+    ldx #10
 @cell:
+    dey
+    bmi @none
     lda tmp
     beq @empty
     cmp #2
     bcc @half
-    sec
     sbc #2
     sta tmp
     lda #HUD_HP_FULL
@@ -141,6 +146,9 @@ hud_update:
     lda #0
     sta tmp
     lda #HUD_HP_HALF
+    bne @put
+@none:
+    lda #HUD_BLACK
     bne @put
 @empty:
     lda #HUD_HP_EMPTY
@@ -154,7 +162,7 @@ hud_update:
     and #~HUD_D_LIVES
     sta hud_dirty
     lda #$20
-    ldx #$33
+    ldx #$34
     ldy #1
     jsr vram_open
     lda lives
@@ -181,18 +189,15 @@ hud_update:
     adc #CHAR_0+HUD_FONT_OFS
     jmp vram_put
 
-; 25 tiles en la fila 2, columna 2
+; Fila 2, columnas 19 a 27: un icono y 8 celdas, del jefe o del Surge
 hud_status:
     lda hud_dirty
     and #~HUD_D_STATUS
     sta hud_dirty
     lda #$20
-    ldx #$42
-    ldy #25
+    ldx #$53
+    ldy #9
     jsr vram_open
-    lda state
-    cmp #ST_PAUSE
-    beq @pause
     lda boss_state
     beq @no_boss
     cmp #B_DEAD
@@ -201,64 +206,37 @@ hud_status:
     lda surge_timer
     ora surge_timer+1
     bne @surge
-    ldx #25
-    jmp blanks
-@pause:
-    ldx #8
-    jsr blanks
-    ldx #0
-@p:
-    lda str_pause,x
-    jsr hud_char
-    jsr vram_put
-    inx
-    cpx #5
-    bne @p
-    ldx #12
+    ldx #9
     jmp blanks
 @boss:
-    ldx #0
-@s:
-    lda str_sentinel,x
-    jsr hud_char
+    lda #HUD_BOSS
     jsr vram_put
-    inx
-    cpx #9
-    bne @s
     lda boss_hp
     sta tmp
-    ldx #16               ; 3 puntos por celda
-@b:
+    ldx #8
+@cell:
+    ldy #0                ; medias celdas que llena
+@half:
     lda tmp
-    beq @b_empty
-    cmp #3
-    bcc @b_half
+    beq @filled
     sec
-    sbc #3
-    sta tmp
-    lda #HUD_BOSS_FULL
-    bne @b_put
-@b_half:
+    sbc boss_half
+    bcs @left
     lda #0
+@left:
     sta tmp
-    lda #HUD_BOSS_HALF
-    bne @b_put
-@b_empty:
-    lda #HUD_HP_EMPTY
-@b_put:
+    iny
+    cpy #2
+    bne @half
+@filled:
+    lda boss_cells,y
     jsr vram_put
     dex
-    bne @b
-    rts                   ; 9 letras + 16 celdas = 25 justos
+    bne @cell
+    rts
 @surge:
-    ldx #0
-@u:
-    lda str_surge,x
-    jsr hud_char
+    lda #HUD_BLACK
     jsr vram_put
-    inx
-    cpx #6
-    bne @u
     lda surge_timer       ; celdas = (tiempo + 63) / 64
     clc
     adc #63
@@ -284,7 +262,65 @@ hud_status:
     jsr vram_put
     dex
     bne @c
-    ldx #11
+    rts
+boss_cells: .byte HUD_HP_EMPTY, HUD_BOSS_HALF, HUD_BOSS_FULL
+
+; Fila 2, columnas 2 a 17: el nombre de la voz y su barra. Con una sola voz no hacen falta.
+hud_voice:
+    lda hud_dirty
+    and #~HUD_D_VOICE
+    sta hud_dirty
+    lda #$20
+    ldx #$42
+    ldy #16
+    jsr vram_open
+    ldx #16
+    lda voice_count
+    cmp #2
+    bcc blanks
+    lda voice
+    asl a
+    asl a
+    asl a
+    tax
+    ldy #8
+@name:
+    lda voice_names,x
+    jsr hud_char
+    jsr vram_put
+    inx
+    dey
+    bne @name
+    ldx #0
+@cell:
+    jsr energy_cell
+    jsr vram_put
+    inx
+    cpx #8
+    bne @cell
+    rts
+
+; X = celda, 0 a 7 (se conserva) -> A = su dibujo según la barra de voz. Cambia tmp.
+energy_cell:
+    txa
+    asl a
+    sta tmp
+    lda energy
+    sec
+    sbc tmp
+    beq @empty
+    bcc @empty
+    cmp #2
+    bcs @full
+    lda #HUD_VOICE_HALF
+    rts
+@full:
+    lda #HUD_VOICE_FULL
+    rts
+@empty:
+    lda #HUD_VOICE_EMPTY
+    rts
+
 ; X = número de tiles negros
 blanks:
     lda #HUD_BLACK

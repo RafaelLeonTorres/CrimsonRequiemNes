@@ -1,103 +1,28 @@
 #!/usr/bin/env python3
 """Prueba la ROM construida en un núcleo libretro, leyendo y escribiendo la RAM de la NES.
 
-    python tests/playtest.py [fceumm|mesen|nestopia] [--shots CARPETA] [--build CARPETA]
+    python tests/playtest.py [fceumm|mesen|nestopia] [--shots CARPETA] [--build CARPETA] [--only ARCHIVO...]
 
-Las pruebas de recorrido usan estados guardados: si un movimiento falla, se vuelve atrás.
-Cada grupo corre en su propio proceso, a la vez que los demás.
+Aquí están las pruebas del motor y de los niveles 1 y 2. Las demás (la sala, cada nivel, la historia) están en sus
+propios archivos de tests/, y se ejecutan todas juntas.
 """
 import argparse
-import subprocess
 import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools"))
-import art  # noqa: E402
-from emu import Emu  # noqa: E402
-
-TITLE, INTRO, PLAY, PAUSE, GAMEOVER, VICTORY = range(6)
-WALKER, DRONE, TURRET, GUARD, CRYSTAL, HEALTH = 1, 2, 3, 4, 11, 12
-B_INTRO, B_IDLE = 1, 2
-B_SHOOT, B_SHOCK, B_WARN, B_CHARGE, B_LEAP, B_RAGE, B_DYING = 3, 4, 5, 6, 7, 0x80, 0x81
-MAX_OBJ, EBULLETS = 10, 5
+from game import *  # noqa: F401,F403
+from game import ROOT, run_modules
 
 
-class Game:
-    def __init__(self, core, build, shots):
-        self.e = Emu(core, build / "crimson_requiem.nes", build / "symbols.txt")
-        self.shots, self.max_line = shots, 0
-        self.rom_bytes = (build / "crimson_requiem.nes").read_bytes()[16:]
-
-    def shot(self, name):
-        if self.shots:
-            self.e.screenshot(self.shots / f"{name}.png")
-
-    def run(self, frames, *buttons):
-        for _ in range(frames):
-            self.e.run(1, *buttons)
-            self.sample_sprites()
-
-    def sample_sprites(self):
-        if self.e["state"] != PLAY:
-            return
-        lines = [0] * 256
-        for i in range(1, 64):
-            y = self.e.ram[0x200 + i * 4]
-            if y < 239:
-                for line in range(y + 1, min(y + 17, 240)):
-                    lines[line] += 1
-        self.max_line = max(self.max_line, max(lines))
-
-    def rom(self, label, count):
-        """Los primeros bytes de la ROM a partir de una etiqueta."""
-        return self.rom_bytes[self.e.offsets[label]:][:count]
-
-    def level_data(self, name, count):
-        """Lo que hay en esa dirección en el banco del nivel actual."""
-        return self.rom_bytes[self.e["world"] * 0x2000 + self.e.symbols[name] - 0xA000:][:count]
-
-    def objects(self, *kinds):
-        base = self.e.symbols["o_type"]
-        return [i for i in range(MAX_OBJ) if self.e.ram[base + i] in kinds]
-
-    def clear_enemies(self):
-        for i in self.objects(*range(1, CRYSTAL)):
-            self.e[self.e.symbols["o_type"] + i] = 0
-        for i in range(EBULLETS):
-            self.e[self.e.symbols["e_type"] + i] = 0
-
-    def die(self, checkpoint=None):
-        """Manda a Aria al vacío y espera a que termine la derrota."""
-        if checkpoint is not None:
-            self.e["checkpoint"] = checkpoint
-        self.e["py", 2] = 220
-        for _ in range(400):
-            self.run(1)
-            if self.e["state"] == GAMEOVER or (self.e["state"] == PLAY and not self.e["dead_timer"]
-                                               and self.e["py", 2] < 200 and self.e["hp"] == 16):
-                return
-        raise AssertionError("Aria no reapareció")
-
-
-def check(cond, msg):
-    if not cond:
-        raise AssertionError(msg)
-
-
-# ---------------------------------------------------------------- pruebas
 def test_title(g, states):
-    g.run(90)
     check(g.e["state"] == TITLE, "no arranca en el título")
     check(g.e.audio_peak > 1000, "el título no suena")
     g.shot("01_title")
-    states["title"] = g.e.save()
 
 
 def test_start(g, states):
-    g.e.press("START", 60)
-    check(g.e["state"] == INTRO, f"START no lleva a la presentación (estado {g.e['state']})")
+    new_game(g, states)
     g.shot("02_intro")
     for _ in range(600):
         g.run(1)
@@ -110,35 +35,11 @@ def test_start(g, states):
     states["start"] = g.e.save()
 
 
-def start_level(g, states, level, checkpoint=0):
-    """Empieza en ese nivel, con la partida recién estrenada."""
-    g.e.load(states["title"])
-    g.e.press("START", 60)
-    check(g.e["state"] == INTRO, "START no lleva a la presentación")
-    g.e["world"], g.e["checkpoint"] = level - 1, checkpoint
-    wait_play(g)
-    g.run(90)
-    return g.e.save()
-
-
-def looks_like(g, block, x, y, flip):
-    """El dibujo, tal como está en assets, se ve en (x, y): cada número tiene un solo color y no lo comparte."""
-    data, w, h, pitch = g.e.raw
-    size = 4 if g.e.pixel_format == 1 else 2
-    colors = {}
-    for r, row in enumerate(block.rows):
-        for c, index in enumerate(reversed(row) if flip else row):
-            if index:
-                at = (y + r - (240 - h) // 2) * pitch + (x + c - (256 - w) // 2) * size
-                colors.setdefault(index, set()).add(data[at:at + min(size, 3)])
-    return all(len(seen) == 1 for seen in colors.values()) and len(set.union(*colors.values())) == len(colors)
-
-
 def test_art(g, states):
     """Lo que se ve en pantalla es lo que hay en assets/art: detecta páginas de gráficos mal puestas."""
     files = {b.name: b for f in ("sprites.txt", "foes.txt") for b in art.parse(ROOT / "assets" / "art" / f)[2]}
     names = {WALKER: ("W0", "W1"), DRONE: ("D0", "D1"), TURRET: ("T0", "T1"), CRYSTAL: ("crystal0", "crystal1"),
-             HEALTH: ("health",), HEALTH + 1: ("surge",), HEALTH + 2: ("oneup",), HEALTH + 3: ("beacon_off", "beacon_on")}
+             HEALTH: ("health",), SURGE: ("surge",), ONEUP: ("oneup",), BEACON: ("beacon_off", "beacon_on")}
     e, seen = g.e, set()
     for level in (1, 2):
         start = start_level(g, states, level)
@@ -231,12 +132,6 @@ def test_jump(g, states):
     return f"salto largo {heights[0]} px, corto {heights[1]} px"
 
 
-def drawn(g, metasprite):
-    """Dice si el primer tile de ese metasprite está ahora en pantalla."""
-    tile = g.rom(metasprite, 4)[3]
-    return any(g.e.ram[i] < 239 and g.e.ram[i + 1] == tile for i in range(0x200, 0x300, 4))
-
-
 def test_landing(g, states):
     e = g.e
     stand_at(g, states, 170)
@@ -316,16 +211,19 @@ def test_items(g, states):
     check(g.e["crystals"] == 2, f"cristales recogidos: {g.e['crystals']}")
 
 
-def test_pause(g, states):
-    g.e.load(states["start"])
-    g.e.press("START", 10)
-    check(g.e["state"] == PAUSE, "START no pausa")
-    x = g.e["px", 2]
+def test_menu_pauses(g, states):
+    """Con una sola voz el menú es una pausa: congela el juego y no deja cambiar nada."""
+    e = g.e
+    e.load(states["start"])
+    e.press("START", 14)
+    check(e["state"] == MENU and e["menu_step"] == 6, "START no abre el menú")
+    x = e["px", 2]
     g.run(30, "RIGHT")
-    check(g.e["px", 2] == x, "el juego avanza en pausa")
-    g.shot("07_pause")
-    g.e.press("START", 10)
-    check(g.e["state"] == PLAY, "START no quita la pausa")
+    e.press("DOWN", 4)
+    check(e["px", 2] == x and e["voice"] == CRIMSON, "en el menú el juego avanza o sale una voz que no se tiene")
+    g.shot("07_menu")
+    e.press("START", 14)
+    check(e["state"] == PLAY, "START no cierra el menú")
 
 
 def test_death_and_gameover(g, states):
@@ -352,122 +250,10 @@ def test_death_and_gameover(g, states):
     check(g.e["state"] == TITLE, "SELECT no vuelve al título desde GAME OVER")
 
 
-# Movimientos del explorador: (botones, cuadros con ellos, botones después, cuadros)
-MOVES = [
-    (("RIGHT",), 12, (), 0),
-    (("RIGHT", "A"), 26, ("RIGHT",), 18),
-    (("RIGHT", "A"), 7, ("RIGHT",), 14),
-    (("A",), 16, ("RIGHT",), 24),
-    (("DOWN",), 2, ("DOWN", "A"), 40),
-    ((), 16, (), 0),
-    (("LEFT",), 10, (), 0),
-    (("LEFT", "A"), 24, ("LEFT",), 12),
-]
-
-
-def wait_play(g):
-    """Pasa la tarjeta de nivel y deja a Aria lista para jugar."""
-    for _ in range(600):
-        g.run(1)
-        if g.e["state"] == PLAY:
-            return
-    raise AssertionError(f"no empieza el nivel (estado {g.e['state']})")
-
-
-def explore(g, start):
-    """Recorre un nivel sin enemigos hasta el jefe. Devuelve la partida guardada allí y los movimientos probados."""
-    g.e.load(start)
-    seen, tried, best = set(), 0, 0
-    stack = [(g.e.save(), 0)]
-    while stack:
-        state, move = stack.pop()
-        if move >= len(MOVES):
-            continue
-        stack.append((state, move + 1))
-        g.e.load(state)
-        hold, n, then, m = MOVES[move]
-        ok = True
-        for frame in range(n + m):
-            g.clear_enemies()
-            g.run(1, *(hold if frame < n else then))
-            if g.e["hp"] < 16 or g.e["dead_timer"]:
-                ok = False
-                break
-        tried += 1
-        check(tried < 60000, f"sin camino: lo más lejos fue x={best}")
-        if not ok:
-            continue
-        for _ in range(40):   # deja terminar el salto antes de puntuar
-            if g.e["grounded"]:
-                break
-            g.clear_enemies()
-            g.run(1)
-        if not g.e["grounded"] or g.e["hp"] < 16 or g.e["dead_timer"]:
-            continue
-        if g.e["boss_state"]:
-            check(g.e["checkpoint"] == 3, f"no se activaron los checkpoints: {g.e['checkpoint']}")
-            return g.e.save(), tried
-        key = (g.e["px", 2] // 12, g.e["py", 2] // 8)
-        if key in seen:
-            continue
-        seen.add(key)
-        if g.e["px", 2] > best:
-            best = g.e["px", 2]
-        stack.append((g.e.save(), 0))
-    raise AssertionError(f"sin camino: lo más lejos fue x={best}")
-
-
 def test_level_completable(g, states):
     """Recorre el nivel sin enemigos: la geometría debe poder pasarse sin recibir daño."""
     _, tried = explore(g, states["start"])
     return f"{tried} movimientos probados, 3 checkpoints"
-
-
-def fight(g, cheat):
-    """Bot sencillo: mantiene la distancia, dispara y salta los ataques. Devuelve los estados vistos."""
-    seen, sym = set(), g.e.symbols
-    jump = 0
-    for frame in range(9000):
-        if g.e["state"] != PLAY:
-            break
-        boss, x = g.e["boss_state"], g.e["px", 2]
-        seen.add(boss)
-        if cheat:
-            g.e["invuln"] = 60
-        dist = g.e["boss_x", 2] - x
-        danger = any(g.e.ram[sym["e_type"] + i]
-                     and abs((g.e.ram[sym["e_x"] + i] + 256 * g.e.ram[sym["e_xh"] + i]) - x) < 46
-                     for i in range(EBULLETS))
-        danger |= boss == B_CHARGE and abs(dist) < 80
-        if danger and g.e["grounded"] and not jump:
-            jump = 28
-        buttons = []
-        left_edge = g.e["cam_x", 2] + 24
-        if abs(dist) < 70 and x > left_edge and dist > 0:
-            buttons.append("LEFT")
-        elif -24 < dist <= 0:     # encima del jefe: en el borde, los disparos nacen fuera de la pantalla
-            buttons.append("RIGHT")
-        elif abs(dist) > 120 or (g.e["facing"] == 1) != (dist < 0):
-            buttons.append("RIGHT" if dist > 0 else "LEFT")
-        if jump:
-            buttons.append("A")
-            jump -= 1
-        if frame % 10 < 2:
-            buttons.append("B")
-        g.run(1, *buttons)
-        if frame == 400:
-            g.shot("11_fight")
-        if boss == B_DYING and g.e["boss_timer"] == 60:
-            g.shot("12_boss_dying")
-    return seen
-
-
-def reach_arena(g, states, level):
-    """Carga la partida con el jefe de ese nivel recién aparecido."""
-    key = f"arena{level}"
-    if key not in states:
-        states[key], _ = explore(g, start_level(g, states, level, checkpoint=3))
-    g.e.load(states[key])
 
 
 def test_boss(g, states):
@@ -491,6 +277,7 @@ def test_boss(g, states):
     wait_play(g)
     got = [g.e[k] for k in ("world", "checkpoint", "boss_state", "lives", "crystals")]
     check(got == [1, 0, 0, 5, 7], f"la victoria del primer mundo no lleva al segundo: {got}")
+    check(g.e["voice_count"] == 1, "la catedral empieza con más de una voz")
     check(g.e["chr_r"] == g.level_data("level_bg", 1)[0], "la catedral no usa sus gráficos")
     g.run(60)                 # deja terminar el fundido
     pal, song = g.e.symbols["pal_buf"], g.e.symbols["mus_start"]
@@ -529,7 +316,7 @@ def test_second_world_retry(g, states):
 
 
 def test_ending(g, states):
-    """El jefe de la catedral cae y Start vuelve al título con la partida limpia."""
+    """El jefe de la catedral cae y entrega FIRE. Mientras no haya más mundos, el juego vuelve al primero con ella."""
     reach_arena(g, states, 2)
     check(g.e["boss_rage"] == 1, "el centinela negro no empieza enfurecido")
     fight(g, cheat=True)
@@ -537,43 +324,14 @@ def test_ending(g, states):
     g.run(300)
     g.shot("16_ending")
     g.e.press("START", 90)
-    check(g.e["state"] == TITLE, "el final no vuelve al título")
-    g.e.press("START", 10)
     wait_play(g)
-    fresh = [g.e[k] for k in ("world", "lives", "hp", "crystals", "checkpoint", "boss_state")]
-    check(fresh == [0, 3, 16, 0, 0, 0], f"la partida tras el final no empieza de cero: {fresh}")
-
-
-def hold(g, frames, *buttons):
-    """Mantiene los botones sin enemigos que estorben."""
-    for _ in range(frames):
-        g.clear_enemies()
-        g.run(1, *buttons)
-
-
-def stand_at(g, states, x):
-    """Deja a Aria quieta en el suelo en x, con la cámara ya colocada."""
-    e = g.e
-    e.load(states["start"])
-    cur = e["px", 2]
-    while cur != x:
-        cur = min(cur + 4, x) if cur < x else max(cur - 4, x)
-        e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2] = cur, 100, 0, 0
-        e["invuln"], e["hp"] = 60, 16
-        hold(g, 1)
-    hold(g, 60)
-    e["invuln"] = 0
-
-
-def put_enemy(g, kind, x, y, hp=2, direction=1, **extra):
-    """Coloca un objeto en el hueco 0 y devuelve una función que lee sus campos por nombre."""
-    e = g.e
-    fields = dict(o_type=kind, o_x=x & 255, o_xh=x >> 8, o_xsub=0, o_y=y, o_base=y, o_hp=hp, o_dir=direction,
-                  o_timer=0, o_flash=0, o_spawn=0xFF, o_state=0)
-    fields.update(extra)
-    for name, value in fields.items():
-        e[e.symbols[name]] = value
-    return lambda name: e.ram[e.symbols[name]]
+    got = [g.e[k] for k in ("world", "reach", "voice_count", "checkpoint", "boss_state")]
+    check(got == [0, 2, 2, 0, 0], f"tras la catedral no se sigue con FIRE: {got}")
+    g.run(60)
+    g.e.press("START", 14)
+    g.e.press("DOWN", 4)
+    check(g.e["voice"] == FIRE, "el menú no deja ponerse FIRE")
+    g.shot("17_fire")
 
 
 def test_drone_dive(g, states):
@@ -717,9 +475,7 @@ def test_crouch(g, states):
         stand_at(g, states, 170)
         hold(g, 4, *held)
         x = e["px", 2]
-        for name, value in (("e_type", 1), ("e_x", x & 255), ("e_xh", x >> 8), ("e_y", 152),
-                            ("e_vxl", 0), ("e_vxh", 0), ("e_vyl", 0), ("e_vyh", 0)):
-            e[e.symbols[name]] = value
+        put_bullet(g, 0, 1, x, 152)
         e["invuln"] = 0
         g.run(1, *held)
         hit[held] = e["hp"] < 16
@@ -753,9 +509,7 @@ def test_slide(g, states):
     hold(g, 1, "DOWN", "A")
     hold(g, 3, "DOWN")
     x = e["px", 2]
-    for name, value in (("e_type", 1), ("e_x", (x + 4) & 255), ("e_xh", (x + 4) >> 8), ("e_y", 168),
-                        ("e_vxl", 0), ("e_vxh", 0), ("e_vyl", 0), ("e_vyh", 0)):
-        e[e.symbols[name]] = value
+    put_bullet(g, 0, 1, x + 4, 168)
     g.run(2)                  # la bala golpea en un cuadro y el derrape se corta en el siguiente
     check(e["hp"] < 16 and e["slide_timer"] == 0, "el golpe no corta el derrape")
     hold(g, 60)
@@ -842,12 +596,6 @@ def arena(g, states):
             return g.e
         g.run(1)
     raise AssertionError("el jefe no termina de entrar")
-
-
-def put_shot(e, slot, kind, x, y):
-    """Coloca un disparo de Aria que vuela hacia la derecha."""
-    for name, value in (("s_type", kind), ("s_x", x & 255), ("s_xh", x >> 8), ("s_y", y), ("s_dir", 0)):
-        e[e.symbols[name] + slot] = value
 
 
 def test_double_ko(g, states):
@@ -963,9 +711,7 @@ def test_boss_volley(g, states):
         e["hp"], e["invuln"] = 16, 0
         e["boss_state"], e["boss_timer"] = B_IDLE, 250
         g.run(10, *held)
-        for name, value in (("e_type", 1), ("e_x", 2900 & 255), ("e_xh", 2900 >> 8), ("e_y", 150),
-                            ("e_vxl", 0), ("e_vxh", 254)):
-            e[e.symbols[name]] = value
+        put_bullet(g, 0, 1, 2900, 150, -512)
         g.run(40, *held)
         results[held] = e["hp"]
     check(results[()] < 16 and results[("DOWN",)] == 16,
@@ -1024,9 +770,7 @@ def test_knockback(g, states):
         e.load(states["start"])
         g.clear_enemies()
         x, ground = e["px", 2], e["py", 2]
-        for name, value in (("e_type", 1), ("e_x", x & 255), ("e_xh", x >> 8), ("e_y", ground + 8),
-                            ("e_vxl", 0), ("e_vxh", 0)):
-            e[e.symbols[name]] = value
+        put_bullet(g, 0, 1, x, ground + 8)
         g.run(1)
         check(e["hp"] < 16, "la bala no golpea")
         top = ground
@@ -1062,32 +806,17 @@ def test_bass(g, states):
 
 
 GROUPS = [
-    (test_title, test_start, test_cartridge, test_movement, test_jump, test_landing, test_shots, test_combat, test_items, test_drone_dive,
-     test_turret_warning, test_walker_direction, test_guard_shield, test_loot_falls, test_pause, test_crouch, test_slide,
-     test_slide_tunnel, test_slide_gate, test_spikes, test_capsule_returns, test_death_and_gameover, test_surge_charge,
-     test_charge_sound, test_knockback, test_beacon_jump, test_bass),
-    (test_title, test_start, test_level_completable),
-    (test_title, test_boss),
-    (test_title, test_double_ko, test_boss_left_edge, test_shake, test_boss_rage),
-    (test_title, test_boss_leap, test_boss_volley, test_dying_boss_falls),
-    (test_title, test_art, test_second_world_retry),
-    (test_title, test_second_world, test_ending),
+    (test_title, test_start, test_cartridge, test_movement, test_jump, test_landing, test_shots, test_combat, test_items,
+     test_menu_pauses, test_crouch, test_slide, test_slide_tunnel, test_slide_gate, test_spikes, test_capsule_returns),
+    (test_start, test_drone_dive, test_turret_warning, test_walker_direction, test_guard_shield, test_loot_falls,
+     test_death_and_gameover, test_surge_charge, test_charge_sound, test_knockback, test_beacon_jump, test_bass),
+    (test_start, test_level_completable),
+    (test_boss,),
+    (test_double_ko, test_boss_left_edge, test_shake, test_boss_rage),
+    (test_boss_leap, test_boss_volley, test_dying_boss_falls),
+    (test_art, test_second_world_retry),
+    (test_second_world, test_ending),
 ]
-
-
-def run_group(core, build, shots, tests):
-    g = Game(core, build, shots)
-    states, failed, begin = {}, 0, time.time()
-    for test in tests:
-        try:
-            note = test(g, states)
-            print(f"  OK    {test.__name__[5:]}" + (f"  ({note})" if note else ""))
-        except (AssertionError, KeyError) as e:
-            failed += 1
-            print(f"  FALLO {test.__name__[5:]}: {e!r}")
-    print(f"        cuadros perdidos desde el último arranque de nivel: {g.e['lag_count']}; "
-          f"máximo de sprites en una línea: {g.max_line}; {time.time() - begin:.0f} s")
-    return failed
 
 
 def main():
@@ -1095,17 +824,15 @@ def main():
     ap.add_argument("core", nargs="?", default="fceumm")
     ap.add_argument("--build", type=Path, default=ROOT / "build")
     ap.add_argument("--shots", type=Path)
-    ap.add_argument("--group", type=int, help="solo ese grupo, en este mismo proceso")
+    ap.add_argument("--only", nargs="+", help="solo esos archivos de pruebas, por su nombre sin .py")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    if args.group is not None:
-        sys.exit(run_group(args.core, args.build, args.shots, GROUPS[args.group]))
-    jobs = [subprocess.Popen([sys.executable, __file__, *sys.argv[1:], "--group", str(i)], stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, encoding="utf-8") for i in range(len(GROUPS))]
-    for job in jobs:
-        print(job.communicate()[0], end="")
-    failed = sum(job.returncode for job in jobs)
-    print(f"{args.core}: " + ("TODO OK" if not failed else f"{failed} pruebas fallan"))
+    begin = time.time()
+    if args.shots:
+        args.shots.mkdir(parents=True, exist_ok=True)
+    names = sorted(p.stem for p in (ROOT / "tests").glob("*.py") if p.stem not in ("game", "nivel", "test_asm"))
+    failed = run_modules(args.only or names, args.core, args.build, args.shots)
+    print(f"{args.core}: " + ("TODO OK" if not failed else f"{failed} pruebas fallan") + f" en {time.time() - begin:.0f} s")
     sys.exit(1 if failed else 0)
 
 

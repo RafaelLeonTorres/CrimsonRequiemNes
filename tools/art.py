@@ -8,7 +8,7 @@ Formato (las líneas que empiezan con ';' son comentarios):
     palette <nombre> <c1> <c2> <c3>     colores NES en hex para los índices 1, 2 y 3
     backdrop <color>                     color del índice 0 en fondos
     sprite <nombre> <paleta>             ancho múltiplo de 8, alto múltiplo de 16
-    metatile <nombre> <paleta> <colision> <char>    16x16; colision: air|solid|platform|hazard
+    metatile <nombre> <paleta> <colision> <char>    16x16; colision: air|solid|platform|hazard o una de KINDS
     image <nombre> <paleta>              ancho y alto múltiplos de 8
     glyph <char>                         8x8
     ...filas...
@@ -28,6 +28,16 @@ NES_RGB = [int(h, 16) for h in (
 ).split()]
 
 COLLISIONS = ("air", "solid", "platform", "hazard")
+# Bloques que además hacen algo, y la colisión que tienen. El motor los conoce por su puesto en la lista, desde 1 (K_ICE...).
+KINDS = {"ice": "solid", "belt_right": "solid", "belt_left": "solid", "hot": "solid", "melt": "solid", "grate": "solid",
+         "conductor": "solid", "fan": "solid", "gust_right": "air", "gust_left": "air", "gust_level": "air", "gust_up": "air",
+         "blow_right": "air", "blow_left": "air", "water": "air", "live": "air", "stream_right": "air", "stream_left": "air",
+         "lava": "air", "flame": "air"}
+
+
+def collision(block):
+    """La colisión de un metatile: air, solid, platform o hazard."""
+    return KINDS.get(block.args[1], block.args[1])
 
 
 def rgb(color):
@@ -96,7 +106,7 @@ def _check(b):
           "image": w % 8 == 0 and h % 8 == 0, "glyph": (w, h) == (8, 8)}[b.kind]
     if not ok:
         raise SystemExit(f"{b.where}: {b.kind} {b.name} mide {w}x{h}, tamaño no permitido")
-    if b.kind == "metatile" and b.args[1] not in COLLISIONS:
+    if b.kind == "metatile" and collision(b) not in COLLISIONS:
         raise SystemExit(f"{b.where}: colisión desconocida '{b.args[1]}'")
 
 

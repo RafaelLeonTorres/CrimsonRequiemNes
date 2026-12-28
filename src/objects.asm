@@ -121,6 +121,15 @@ spawn_object:
     sta o_timer,y
     sta o_flash,y
     sta o_state,y
+    sta o_ysub,y
+    sta o_vxl,y
+    sta o_vxh,y
+    sta o_vyl,y
+    sta o_vyh,y
+    sta o_aux,y
+    sta o_elem,y
+    sta o_ice,y
+    sta o_solid,y
     ldx o_type,y
     lda box_oy-1,x        ; el dibujo cuya caja pasa de 16 px sube para que los pies toquen el suelo
     clc
@@ -140,7 +149,11 @@ spawn_object:
     bcs @item
     lda foe_hp-1,x
     sta o_hp,y
+    lda foe_elem-1,x
+    sta o_elem,y
     ldx o_spawn,y
+    lda spawn_param,x     ; en las plataformas, su número: la primera M del mapa es la 1
+    sta o_aux,y
     rts
 @item:
     bne @param
@@ -205,7 +218,29 @@ object_step:
     lda o_type,x
     cmp #OBJ_CRYSTAL
     bcs @item
+    lda o_ice,x
+    beq @live
+    dec o_ice,x           ; congelado: quieto, y se puede pisar
+    bne @moved
+    lda o_solid,x
+    cmp #2                ; 2 = solo lo era por el hielo
+    bne @moved
+    lda #0
+    sta o_solid,x
+    beq @moved
+@live:
+    ldy ride
+    dey
+    cpy obj_i
+    beq @carry
     jsr bk_update
+    jmp @moved
+@carry:                   ; lleva a Aria encima: ella se mueve lo mismo
+    lda o_x,x
+    pha
+    jsr bk_update
+    pla
+    jsr carry
     jmp @moved
 @item:
     jsr upd_item
@@ -216,6 +251,13 @@ object_step:
     rts
 
 object_touch:
+    lda o_x,x             ; si está lejos no hace falta mirar más: ninguna caja pasa de 48 px
+    sec
+    sbc px
+    clc
+    adc #48
+    cmp #96
+    bcs @far
     jsr player_box
     ldy obj_i
     jsr object_box
@@ -236,8 +278,16 @@ object_touch:
     cmp #OBJ_CRYSTAL
     bcs collect
     tay
+    lda o_ice,x
+    bne @done
     lda foe_dmg-1,y
-    jmp player_damage
+    beq @done
+    pha
+    lda o_elem,x
+    tax
+    pla
+    jmp player_damage_by
+@far:
 @done:
     rts
 
@@ -261,6 +311,12 @@ collect:
     pla
     cmp #OBJ_CRYSTAL
     bne @health
+    ldy energy            ; un cristal, una unidad de la barra de voz
+    cpy #ENERGY_FULL
+    bcs @full
+    inc energy
+    jsr voice_dirty
+@full:
     inc total_crystals
     inc crystals
     lda crystals
@@ -282,14 +338,16 @@ collect:
 @health:
     cmp #OBJ_HEALTH
     bne @surge
+    ldy dif
     lda hp
     clc
-    adc #6
-    cmp #MAX_HP
+    adc capsule,y
+    cmp max_hp
     bcc @set
-    lda #MAX_HP
+    lda max_hp
 @set:
     sta hp
+    jsr energy_fill
     lda hud_dirty
     ora #HUD_D_HP
     sta hud_dirty
@@ -308,7 +366,16 @@ collect:
     lda #SFX_POWER
     jmp play_sfx
 @life:
-    jmp gain_life
+    cmp #OBJ_ONEUP
+    beq gain_life
+    ldx world             ; un fragmento de la última página: el del nivel 2 es el bit 0
+    lda page_bit-1,x
+    ora pages
+    sta pages
+    lda #SFX_LIFE
+    jmp play_sfx
+capsule:  .byte 6, 20, 4          ; NORMAL, EASY y HARD
+page_bit: .byte 1, 2, 4, 8, 16, 32, 64, 128
 
 gain_life:
     lda lives
@@ -328,6 +395,7 @@ beacon_touch:
     bcs @done             ; ya activado
     lda o_hp,x
     sta checkpoint
+    jsr energy_fill
     lda o_x,x
     clc
     adc #4
@@ -433,6 +501,8 @@ obj_damage:
 @free:
     lda #0
     sta o_type,y
+    sta o_ice,y
+    sta o_solid,y
     lda #FX_BOOM
     jsr fx_spawn
     lda #SFX_EXPLODE

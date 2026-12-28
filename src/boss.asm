@@ -29,7 +29,8 @@ boss_update:
     jsr boss_contact
     lda boss_state
     cmp #B_RAGE
-    beq b_rage
+    bne @done
+    jmp b_rage
 @done:
     rts
 
@@ -72,8 +73,15 @@ boss_start:
 @keep:
     dex
     bpl @clear
-    lda #BOSS_HP
-    sta boss_hp
+    ldx #$7F
+    lda #0
+@vars:
+    sta level_vars,x
+    dex
+    bpl @vars
+    jsr clear_ebullets    ; las del nivel ya no tienen su tabla a la vista
+    lda #48
+    jsr boss_life
     lda #B_INTRO
     sta boss_state
     lda #90
@@ -90,6 +98,35 @@ boss_start:
     jsr bk_start
     pla
     jmp play_music
+
+; A = vida del jefe en NORMAL, múltiplo de 16: la ajusta a la dificultad, con su barra y el momento en que se enfurece.
+boss_life:
+    sta boss_hp
+    lsr a
+    lsr a
+    sta tmp               ; un cuarto
+    lsr a
+    lsr a
+    sta boss_half         ; la barra son 16 medias celdas
+    ldx dif
+    dex
+    bne @half             ; en EASY, tres cuartos
+    lda boss_hp
+    sec
+    sbc tmp
+    sta boss_hp
+@half:
+    lda boss_hp
+    lsr a                 ; se enfurece a media vida; en HARD, con tres cuartos
+    dex
+    bne @set
+    clc
+    adc tmp
+@set:
+    clc
+    adc #1
+    sta boss_rage_at
+    rts
 
 ; Cambio de fase: el cielo parpadea y se queda rojo. Al acabar, el jefe vuelve a su estado 2.
 b_rage:
@@ -284,7 +321,9 @@ boss_contact:
     jsr boxes_overlap
     bcc @done
     lda boss_touch
-    jmp player_damage
+    beq @done
+    ldx boss_elem
+    jmp player_damage_by
 @done:
     rts
 
@@ -307,7 +346,7 @@ boss_damage:
     sta boss_hp
     ldx boss_rage
     bne @hit
-    cmp #BOSS_HP/2+1
+    cmp boss_rage_at
     bcs @hit
     inc boss_rage         ; a media vida se enfurece y empieza otra ronda de ataques
     stx boss_attack
@@ -337,7 +376,7 @@ boss_damage:
 
 clear_ebullets:
     lda #0
-    ldx #4
+    ldx #MAX_BULLET-1
 @clear:
     sta e_type,x
     dex

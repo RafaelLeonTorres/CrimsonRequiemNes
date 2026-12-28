@@ -33,7 +33,7 @@ reset:
     sta rng_seed
     lda #BANK_SCREENS
     jsr bank_a
-    lda #CHR_OBJECTS
+    lda #CHR_VOICE
     sta chr_r+3
     jsr audio_init
     lda #%10100000        ; NMI, sprites de 8x16, fondo en $0000
@@ -57,7 +57,7 @@ state_update:
     pha
     rts
 state_table:              ; todas menos la partida están en el banco de pantallas, que es el que queda puesto
-    .word title_update-1, intro_update-1, play_update-1, pause_update-1, end_update-1, end_update-1
+    .word title_update-1, intro_update-1, play_update-1, menu_update-1, end_update-1, end_update-1, mode_update-1
 
 ; A = banco de 8 KB que se ve en $8000. Conserva X e Y. La NMI puede entrar entre dos escrituras:
 ; por eso el valor se apunta antes, y ella deja el registro elegido como lo encontró.
@@ -393,10 +393,12 @@ screen_off:
     rts
 
 screen_on:
-    lda #0
-    sta ppu_busy
     lda #$1E
     sta ppumask
+    lda #1                ; el cuadro ya está listo antes de dejar pasar a la NMI
+    sta nmi_ready
+    lda #0
+    sta ppu_busy
     jmp wait_frame
 
 ; Enciende la pantalla en negro y sube el brillo.

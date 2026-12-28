@@ -432,6 +432,8 @@ b_leap:
     lda #SFX_SLAM
     jmp play_sfx
 
+bullets:
+
 bank_draw:
     ldy #MS_boss_slam     ; la furia alterna golpe y disparo
     lda boss_state

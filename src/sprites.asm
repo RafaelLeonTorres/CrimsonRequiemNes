@@ -14,6 +14,86 @@ draw_metasprite:
     lda (ptr),y
     sta ms_w
     iny
+    ldx oam_left
+    bne @room
+    rts                   ; OAM llena
+@room:
+    lda spr_x+1           ; casi siempre cabe entero a lo ancho y queda bajo el marcador: sin comprobar cada trozo
+    ora spr_y+1
+    bne @part
+    lda spr_y
+    cmp #24
+    bcc @part
+    lda spr_x
+    clc
+    adc ms_w
+    bcs @part
+    ldx spr_flip
+    beq @straight
+    sbc #6                ; reflejado, x = (spr_x + ancho - 8) - dx = (spr_x + ancho - 7) + (dx ^ $FF)
+    ldx #$FF
+    bne @base
+@straight:
+    lda spr_x
+@base:
+    stx tmp
+    sta tmp+1
+    ldx spr_y             ; la PPU dibuja una línea más abajo
+    dex
+    stx tmp+2
+    ldx #$FF
+    lda spr_pal
+    bmi @palette          ; la suya
+    ldx #$FC
+    ora spr_flip
+    bpl @attribute
+@palette:
+    lda spr_flip
+@attribute:
+    stx tmp+3
+    sta tmp+4
+    ldx oam_idx
+@quick:
+    lda (ptr),y
+    bmi @end
+    eor tmp
+    clc
+    adc tmp+1
+    sta oam+3,x
+    iny
+    lda (ptr),y
+    clc
+    adc tmp+2
+    bcs @below
+    cmp #239
+    bcs @below
+    sta oam,x
+    iny
+    lda (ptr),y
+    sta oam+1,x
+    iny
+    lda (ptr),y
+    and tmp+3
+    eor tmp+4
+    sta oam+2,x
+    iny
+    txa
+    clc
+    adc oam_step
+    bcc @slot
+    adc #ROT_FIX
+@slot:
+    tax
+    dec oam_left
+    bne @quick
+@end:
+    stx oam_idx
+    rts
+@below:
+    iny
+    iny
+    iny
+    bne @quick
 @part:
     lda (ptr),y
     cmp #$80
@@ -89,6 +169,24 @@ draw_metasprite:
     bne @part
 @done:
     rts
+
+; Y = dibujo (MS_x) del banco puesto en $A000, en spr_x y spr_y
+paint_own:
+    lda ms_ptr
+    sta ptr
+    lda ms_ptr+1
+    sta ptr+1
+    lda (ptr),y
+    pha
+    lda ms_ptr+2
+    sta ptr
+    lda ms_ptr+3
+    sta ptr+1
+    lda (ptr),y
+    sta ptr+1
+    pla
+    sta ptr
+    jmp draw_metasprite
 
 draw_all:
     ldx #0                ; esconde todo
@@ -235,7 +333,7 @@ draw_player:
     sta spr_flip
 @palette:
     lda charge            ; destello cuando la carga está lista
-    cmp #CHARGE_FULL
+    cmp charge_full
     bcc @surge
     lda frame
     and #4
@@ -398,6 +496,17 @@ draw_object:
     lda #1                ; golpeado: destello, ya no desaparece
     sta spr_pal
 @noflash:
+    lda o_ice,x           ; congelado: del color del hielo, y parpadea cuando va a soltarse
+    beq @warm
+    cmp #60
+    bcs @cold
+    lda frame
+    and #4
+    bne @warm
+@cold:
+    lda #1
+    sta spr_pal
+@warm:
     lda o_type,x
     cmp #OBJ_CRYSTAL
     bcs @item
@@ -444,97 +553,47 @@ draw_object:
 ; Cuadros A y B de cada objeto, desde OBJ_CRYSTAL
 item_frames:
     .word ms_crystal0, ms_crystal1, ms_health, ms_health, ms_surge, ms_surge
-    .word ms_oneup, ms_oneup, ms_beacon_off, ms_beacon_on
+    .word ms_oneup, ms_oneup, ms_beacon_off, ms_beacon_on, ms_page, ms_page
 
 draw_projectiles:
-    ldx #3
-@shot:
-    lda s_type,x
-    beq @next_shot
-    stx obj_draw
-    lda s_x,x
-    sta cx
-    lda s_xh,x
-    sta cx+1
-    lda s_y,x
-    sec
-    sbc #5                ; el rayo está centrado en el sprite de 8x16
-    ldy s_type,x
-    cpy #SHOT_CHARGE
-    bne @sy
-    lda s_y,x
-    sec
-    sbc #2
-@sy:
-    sta cy
-    lda #0
-    sta cy+1
-    jsr screen_pos
-    lda s_dir,x
-    beq @kind
-    lda #$40
-    sta spr_flip
-@kind:
-    lda s_type,x
-    cmp #SHOT_CHARGE
-    beq @big
-    cmp #SHOT_SURGE
-    bne @bolt
-    lda #0                ; rayo carmesí con Surge
-    sta spr_pal
-@bolt:
-    lda #<ms_shot
-    sta ptr
-    lda #>ms_shot
-    sta ptr+1
-    jmp @draw_shot
-@big:
-    lda #<ms_charged0
-    sta ptr
-    lda #>ms_charged0
-    sta ptr+1
-    lda frame
-    and #4
-    beq @draw_shot
-    lda #<ms_charged1
-    sta ptr
-    lda #>ms_charged1
-    sta ptr+1
-@draw_shot:
-    jsr draw_metasprite
-    ldx obj_draw
-@next_shot:
-    dex
-    bpl @shot
-
-    ldx #4
+    jsr draw_shots
+    ldx #MAX_BULLET-1
 @bullet:
     lda e_type,x
-    beq @next_bullet
+    bne @shown
+    jmp @next_bullet
+@shown:
     stx obj_draw
     lda e_x,x
     sta cx
     lda e_xh,x
     sta cx+1
+    lda e_y,x
+    sta cy
     lda #0
     sta cy+1
     lda e_type,x
-    cmp #EB_WAVE
-    beq @wave
-    lda e_y,x
+    cmp #EB_ORB
+    bne @place
+    lda cy                ; el orbe está centrado en su sprite de 8x16
     sec
     sbc #5
     sta cy
+    bcs @place
+    dec cy+1
+@place:
     jsr screen_pos
+    lda e_type,x
+    cmp #EB_OWN
+    bcs @own
+    cmp #EB_WAVE
+    beq @wave
     lda #<ms_orb
     sta ptr
     lda #>ms_orb
     sta ptr+1
     jmp @draw_bullet
 @wave:
-    lda e_y,x
-    sta cy
-    jsr screen_pos
     lda e_vxh,x
     bmi @wave_frame
     lda #$40
@@ -553,12 +612,40 @@ draw_projectiles:
     sta ptr+1
 @draw_bullet:
     jsr draw_metasprite
+    jmp @drawn
+@own:
+    jsr bullet_data
+    ldy #6
+    lda (ptr2),y
+    sta tmp
+    and #BF_FLIP
+    beq @straight
+    lda e_vxh,x
+    bmi @straight
+    lda #$40
+    sta spr_flip
+@straight:
+    ldy #7
+    lda (ptr2),y
+    tay
+    lda tmp
+    and #BF_ANIM
+    beq @still
+    lda frame
+    and #4
+    beq @still
+    iny
+@still:
+    jsr paint_own
+@drawn:
     ldx obj_draw
 @next_bullet:
     dex
-    bpl @bullet
+    bmi @effects
+    jmp @bullet
+@effects:
 
-    ldx #5
+    ldx #MAX_FX-1
 @effect:
     lda f_type,x
     beq @next_effect

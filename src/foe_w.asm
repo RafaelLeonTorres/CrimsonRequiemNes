@@ -1,6 +1,7 @@
 ; W, andante: medio píxel por cuadro; da la vuelta ante una pared, unas púas o un hueco.
 W_HP  = 2
 W_DMG = 3
+W_ELEM = 0
 W_DX  = 2
 W_DY  = 3
 W_W   = 12

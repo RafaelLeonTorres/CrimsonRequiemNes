@@ -191,6 +191,23 @@ SFX = {
     "PAUSE": (0, 9, pulse(2, notes("E6 C6 E6 C6", 4, 8))),
     "CLINK": (0, 5, pulse(1, [(2900, 9), (2200, 8), (2900, 6), (2200, 5), (2900, 3), (2200, 2)])),
     "ALERT": (0, 3, pulse(1, notes("E6 A5 E6", 3, 7))),
+    # toques y especiales de las voces
+    "FLAME": (1, 4, noise([(10, 9), (8, 10), (9, 8), (7, 7), (8, 5), (6, 4), (7, 2)])),
+    "SHARD": (0, 4, pulse(0, sweep(2500, 3500, 7, 8, 2))),
+    "BLADE": (0, 4, pulse(1, sweep(620, 1500, 5, 8, 6) + sweep(1500, 800, 4, 5, 2))),
+    "ZAP": (0, 4, pulse(0, [(hz * (1.5 if i % 2 else 1), v) for i, (hz, v) in enumerate(sweep(1700, 900, 6, 9, 3))])),
+    "DROP": (0, 4, pulse(2, sweep(950, 320, 5, 8, 5) + sweep(420, 760, 4, 5, 2))),
+    "DASH": (1, 5, noise([(13 - i // 2, 12 - i // 2) for i in range(18)])),
+    "FROST": (0, 6, pulse(0, [(hz * (1.12 if i % 4 < 2 else 1), v) for i, (hz, v) in enumerate(sweep(3300, 1500, 18, 9, 2))])),
+    "WHIRL": (0, 6, pulse(1, [(520 + 260 * (i % 6) / 5, max(2, 9 - i // 4)) for i in range(30)])),
+    "BOLT": (1, 7, noise([(2 if i < 3 else 4 + i // 3, max(1, 15 - i // 2)) for i in range(24)])),
+    "SURF": (1, 5, noise([(abs(i - 11) // 2 + 4, 4 + min(i, 22 - i) // 2) for i in range(22)])),
+    # lo que les pasa a los bloques y a los enemigos
+    "FREEZE": (0, 5, pulse(0, notes("E6 G6 B6 E7", 3, 8))),
+    "MELT": (1, 3, noise([(3 + i % 2, max(1, 9 - i // 2)) for i in range(16)])),
+    "GRATE": (0, 6, pulse(0, [(150 if i % 4 < 2 else 215, max(2, 11 - i // 2)) for i in range(18)])),
+    "SPLASH": (1, 2, noise([(8, 7), (6, 9), (4, 8), (5, 6), (6, 5), (7, 3), (9, 2)])),
+    "CURSOR": (0, 8, pulse(2, notes("A5 E6", 2, 7))),
 }
 
 

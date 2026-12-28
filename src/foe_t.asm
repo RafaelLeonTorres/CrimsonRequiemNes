@@ -1,6 +1,7 @@
 ; T, torreta: avisa 20 cuadros y dispara en horizontal o en diagonal, según la altura de Aria.
 T_HP  = 4
 T_DMG = 3
+T_ELEM = 0
 T_DX  = 1
 T_DY  = 2
 T_W   = 14

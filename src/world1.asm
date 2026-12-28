@@ -8,3 +8,5 @@ bank_start:
 bank_tick:
 bank_draw:
     rts
+
+bullets:

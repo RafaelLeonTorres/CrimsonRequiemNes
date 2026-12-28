@@ -49,17 +49,24 @@ BTN_RIGHT  = $01
 ST_TITLE    = 0
 ST_INTRO    = 1
 ST_PLAY     = 2
-ST_PAUSE    = 3
+ST_MENU     = 3
 ST_GAMEOVER = 4
 ST_VICTORY  = 5
+ST_MODE     = 6          ; elegir la dificultad
 
-; del 1 al 10, los enemigos (OBJ_W, OBJ_D...): su código está en el banco del nivel
-OBJ_CRYSTAL = 11      ; de aquí en adelante, objetos que lleva el motor
-OBJ_HEALTH  = 12
-OBJ_SURGE   = 13
-OBJ_ONEUP   = 14
-OBJ_BEACON  = 15
+; del 1 al 11, los enemigos y las plataformas (OBJ_W, OBJ_D... OBJ_M): su código está en el banco del nivel
+OBJ_CRYSTAL = 12      ; de aquí en adelante, objetos que lleva el motor
+OBJ_HEALTH  = 13
+OBJ_SURGE   = 14
+OBJ_ONEUP   = 15
+OBJ_BEACON  = 16
+OBJ_PAGE    = 17      ; fragmento de la última página
 MAX_OBJ     = 10
+MAX_SHOT    = 5       ; 0-2 toques, 3 especial, 4 el cuerpo de Aria cuando ella es el golpe
+MAX_BULLET  = 8
+MAX_FX      = 6
+MAX_TEMP    = 12      ; bloques cambiados por un rato
+MAX_QUEUE   = 16      ; columnas por volver a subir (potencia de 2)
 
 COL_AIR      = 0
 COL_SOLID    = 1
@@ -76,6 +83,25 @@ AIR_DECEL = $10
 GRAVITY   = $0038
 GRAV_FALL = $0058      ; cae mas deprisa de lo que sube
 JUMP_VEL  = $04E0
+WET_GRAVITY = $1C      ; dentro del agua sube más y cae despacio
+WET_FALL    = $2C
+WET_JUMP    = $0420
+WET_TERMINAL = $0200
+GLIDE     = $0100      ; caída con WIND y A apretada
+LIFT_VEL  = $0180      ; subida en una corriente de aire
+ICE_DECEL = $0A        ; 58 px de patinazo
+ICE_TURN  = $14
+GUST      = $0140      ; empujones (8.8): ráfaga, ventilador, cinta y corriente de agua
+BLOW      = $0300
+BELT      = $0100
+STREAM    = $00C0
+DASH_VEL  = $0400      ; la embestida de FIRE: 24 cuadros, 96 px
+DASH_TIME = 24
+WHIRL_TIME = 180
+ICE_TIME  = 240
+FAN_TIME  = 75         ; de 4 en 4 cuadros: 5 segundos
+LIVE_ON   = 60         ; el agua electrificada, encendida 1 segundo de cada 3
+LIVE_CYCLE = 180
 JUMP_CUT  = $0120
 TERMINAL  = $0500
 RUN_DELAY = 14
@@ -87,13 +113,11 @@ SLIDE_VEL  = $0280    ; 2.5 px por cuadro, como Mega Man 3 y 4
 SLIDE_TIME = 26       ; 65 px
 DUCK_TOP   = 14       ; agachada, la caja pierde 14 px por arriba y cabe en huecos de 16
 PLAY_TOP = 32         ; el campo de juego empieza bajo el HUD
-MAX_HP      = 16
 START_LIVES = 3
 CHARGE_SOUND = 18
-CHARGE_FULL  = 60
 SURGE_TIME   = $0200
-
-BOSS_HP = 48
+ENERGY_FULL  = 16
+SPECIAL_COST = 4
 B_INTRO  = 1          ; entra: aún no recibe daño. Del 2 al 127, los estados de cada jefe; el 2, siempre el de reposo
 B_RAGE   = $80        ; cambio de fase, a media vida; desde aquí no recibe daño
 B_DYING  = $81
@@ -125,13 +149,23 @@ HUD_D_HP       = 1
 HUD_D_LIVES    = 2
 HUD_D_CRYSTALS = 4
 HUD_D_STATUS   = 8
-HUD_D_ALL      = 15
+HUD_D_VOICE    = 16
+HUD_D_ALL      = 31
 
 SHOT_NORMAL = 1
 SHOT_SURGE  = 2
-SHOT_CHARGE = 3
+SHOT_CHARGE = 3       ; el especial de cualquier voz
 EB_ORB  = 1
 EB_WAVE = 2
+EB_OWN  = 3           ; desde aquí, las que declara el banco en `bullets`: 8 bytes cada una, y sus marcas:
+BF_GHOST = 1          ; atraviesa paredes
+BF_FALL  = 2          ; le pesa
+BF_ROLL  = 4          ; al llegar al suelo sigue rodando
+BF_ANIM  = 8          ; alterna su dibujo con el siguiente
+BF_FLIP  = 16         ; el dibujo mira a la izquierda: se refleja si va a la derecha
+BF_STAY  = 32         ; no se gasta al tocar a Aria
+BF_POP   = 64         ; un disparo de Aria la revienta
+BF_GROUND = 128       ; corre por el suelo: muere contra una pared o donde se acaba
 FX_BOOM  = 1
 FX_POOF  = 2
 FX_SPARK = 3
@@ -263,6 +297,31 @@ spawn_end:    .res 1     ; cuántos objetos tiene el nivel
 col_ptr:      .res 2     ; columna que se está preparando
 boss_xsub:    .res 1
 boss_vx:      .res 2     ; velocidad del salto (8.8, con signo)
+; lo que se conserva entre niveles
+voice:        .res 1     ; voz puesta: V_CRIMSON, V_FIRE...
+energy:       .res 1     ; 0 a 16
+reach:        .res 1     ; el nivel más alto al que se ha llegado; 10 = juego terminado
+voice_count:  .res 1     ; esto sale de reach: voces para elegir, vida máxima y cuadros de carga
+max_hp:       .res 1
+charge_full:  .res 1
+all_voices:   .res 1     ; 1 = la melodía secreta: las seis desde el principio
+dif:          .res 1     ; 0 NORMAL, 1 EASY, 2 HARD
+pages:        .res 1     ; fragmentos de la última página: bit 0 = el del nivel 2
+; Aria y lo que la rodea
+dash:         .res 1     ; cuadros que quedan de embestida
+whirl:        .res 1     ; y de torbellino
+env:          .res 1     ; efecto (K_x) del bloque a la altura del pecho...
+legs:         .res 1     ; ...de las piernas...
+floor:        .res 1     ; ...y del suelo que pisa
+wet:          .res 1     ; 1 = dentro del agua
+lift:         .res 1     ; 1 = una corriente de aire la sube
+push:         .res 2     ; lo que la empujan (8.8)
+mvx:          .res 2     ; pvx + push
+ride:         .res 1     ; el objeto que la lleva, más 1
+fan_timer:    .res 1     ; ventiladores parados, de 4 en 4 cuadros
+live_timer:   .res 1     ; ciclo del agua electrificada
+shot_k:       .res 1     ; voz*2 + especial, del disparo que se está moviendo
+hit_i:        .res 1     ; el enemigo al que está dando
 .assert * <= $0100, "página cero llena"
 .ende
 
@@ -292,32 +351,79 @@ o_flash: .res MAX_OBJ
 o_spawn: .res MAX_OBJ
 o_base:  .res MAX_OBJ
 o_state: .res MAX_OBJ    ; lo que quiera cada enemigo; al aparecer, 0
-s_type:  .res 4          ; disparos de Aria: 0-2 normales, 3 cargado
-s_x:     .res 4
-s_xh:    .res 4
-s_y:     .res 4
-s_dir:   .res 4
-e_type:  .res 5          ; balas enemigas
-e_x:     .res 5
-e_xh:    .res 5
-e_xsub:  .res 5
-e_y:     .res 5
-e_ysub:  .res 5
-e_vxl:   .res 5
-e_vxh:   .res 5
-e_vyl:   .res 5
-e_vyh:   .res 5
-f_type:  .res 6          ; efectos
-f_x:     .res 6
-f_xh:    .res 6
-f_y:     .res 6
-f_timer: .res 6
+o_elem:  .res MAX_OBJ    ; su elemento: al aparecer, el de su tipo
+o_ice:   .res MAX_OBJ    ; cuadros que le quedan congelado
+o_solid: .res MAX_OBJ    ; 1 = se puede pisar por arriba; 2 = solo mientras esté congelado
+s_type:  .res MAX_SHOT   ; disparos de Aria
+s_x:     .res MAX_SHOT
+s_xh:    .res MAX_SHOT
+s_y:     .res MAX_SHOT
+s_dir:   .res MAX_SHOT
+s_xsub:  .res MAX_SHOT
+s_ysub:  .res MAX_SHOT
+s_vyl:   .res MAX_SHOT
+s_vyh:   .res MAX_SHOT
+s_time:  .res MAX_SHOT
+s_hit:   .res MAX_SHOT   ; a quién ha dado ya: objetos 0 a 7...
+s_hith:  .res MAX_SHOT   ; ...8, 9 y, en el bit 2, el jefe
+f_type:  .res MAX_FX     ; efectos
+f_x:     .res MAX_FX
+f_xh:    .res MAX_FX
+f_y:     .res MAX_FX
+f_timer: .res MAX_FX
 .assert * <= $0500, "página $04 llena"
 .ende
 
 .enum $0500
 spawn_state: .res MAX_SPAWNS    ; 0 libre, 1 activo, 2 eliminado (vuelve al salir de rango), 3 recogido
+e_type:  .res MAX_BULLET ; balas enemigas; desde aquí, la página se borra al empezar el nivel
+e_x:     .res MAX_BULLET
+e_xh:    .res MAX_BULLET
+e_xsub:  .res MAX_BULLET
+e_y:     .res MAX_BULLET
+e_ysub:  .res MAX_BULLET
+e_vxl:   .res MAX_BULLET
+e_vxh:   .res MAX_BULLET
+e_vyl:   .res MAX_BULLET
+e_vyh:   .res MAX_BULLET
+e_time:  .res MAX_BULLET ; cuadros que le quedan; 0 = sin límite
+o_ysub:  .res MAX_OBJ    ; para el movimiento de los enemigos: fracción de y y velocidades (8.8)
+o_vxl:   .res MAX_OBJ
+o_vxh:   .res MAX_OBJ
+o_vyl:   .res MAX_OBJ
+o_vyh:   .res MAX_OBJ
+o_aux:   .res MAX_OBJ    ; otra variable a su gusto; al aparecer una plataforma, su número
+.assert * <= $0600, "página $05 llena"
 .ende
+
+.enum $0700              ; también se borra al empezar el nivel
+boss_elem:   .res 1      ; elemento del jefe
+boss_half:   .res 1      ; puntos por media celda de su barra
+boss_rage_at: .res 1     ; se enfurece cuando su vida baja de aquí
+gust_dir:    .res 1      ; ráfagas K_GUST_LEVEL: 0 calma, 1 a la derecha, 2 a la izquierda. La pone el nivel
+grates_own:  .res 1      ; 1 = el nivel abre sus rejas; el motor solo enciende los conductores
+lit_col:     .res 1      ; último conductor encendido (0 = ninguno desde que el nivel lo borró)
+lit_row:     .res 1
+safe_x:      .res 2      ; último suelo firme, para EASY
+safe_y:      .res 1
+safe_n:      .res 1
+bolt_timer:  .res 1      ; rayos de THUNDER a la vista
+bolt_x:      .res 3
+bolt_xh:     .res 3
+bolt_y:      .res 3
+col_queue:   .res MAX_QUEUE  ; columnas cambiadas que esperan su turno para subir
+queue_in:    .res 1
+queue_out:   .res 1
+tb_time:     .res MAX_TEMP   ; bloques cambiados por un rato: cuadros/4, posición y lo que había
+tb_lo:       .res MAX_TEMP
+tb_hi:       .res MAX_TEMP
+tb_old:      .res MAX_TEMP
+menu_col:    .res 1      ; columna del nivel donde empieza la ventana
+menu_step:   .res 1      ; 0 a 5 abriendo, 6 abierta, 7 a 12 cerrando
+.assert * <= $0780, "la página $07 invade lo que es de los niveles"
+.ende
+
+level_vars = $0780       ; 128 bytes para el código del nivel o del jefe: a cero al empezar cada uno
 
 ; RAM del cartucho: el nivel que se está jugando, copiado de su banco
 level_ram   = $6000   ; 192 columnas de 16 bytes: 13 bloques y 3 libres
@@ -331,6 +437,7 @@ spawn_col   = $6F00   ; objetos del mapa: columna, fila, tipo y parámetro
 spawn_row   = $6F40
 spawn_type  = $6F80
 spawn_param = $6FC0
+mt_kind     = $7000   ; por bloque: su efecto (K_x), 0 si no tiene
 
 .enum $0600
 mus_on:       .res 1

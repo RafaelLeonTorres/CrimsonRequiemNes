@@ -17,6 +17,28 @@ level_load:
     sta mt_tl+$300,x
     inx
     bne @tables
+    ldx #MAX_TILES-1
+@kinds:
+    lda level_kinds,x
+    sta mt_kind,x
+    dex
+    bpl @kinds
+    ldx #MAX_SPAWNS-1
+@hard:
+    lda spawn_type,x
+    bpl @normal
+    and #$7F              ; este solo sale en HARD: en las demás cuenta como recogido
+    ldy dif
+    cpy #2
+    beq @wanted
+    lda #3
+    sta spawn_state,x
+    lda #0
+@wanted:
+    sta spawn_type,x
+@normal:
+    dex
+    bpl @hard
     lda #<level_map
     sta ptr
     lda #>level_map
@@ -55,7 +77,7 @@ level_load:
     jsr chr_foes
     lda level_spawns
     sta spawn_end
-    jmp bk_start
+    rts
 
 ; A = columna -> col_ptr
 column_ptr:
@@ -228,7 +250,7 @@ draw_level_full:
     bne @loop
     rts
 
-; Como mucho una columna por cuadro, las visibles primero.
+; Como mucho una columna por cuadro: las que entran en pantalla y, después, las que han cambiado.
 level_stream:
     lda col_pending
     bne @done
@@ -247,6 +269,7 @@ level_stream:
     beq @next
     lda lv_col
     sta col_slot,y
+@send:
     jsr prepare_column
     lda #1
     sta col_pending
@@ -255,6 +278,21 @@ level_stream:
     inx
     cpx #6
     bne @candidate
+    ldx queue_out
+    cpx queue_in
+    beq @done
+    inx
+    txa
+    and #MAX_QUEUE-1
+    sta queue_out
+    dex
+    lda col_queue,x
+    pha
+    and #31
+    tay
+    pla
+    cmp col_slot,y        ; pudo salir de las nametables mientras esperaba
+    beq @send
 @done:
     rts
 stream_offsets:

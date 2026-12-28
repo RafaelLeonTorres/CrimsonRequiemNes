@@ -2,6 +2,7 @@
 ; o_state: 0 patrulla, 1 avisa, 2 baja, 3 sube
 D_HP  = 2
 D_DMG = 3
+D_ELEM = 0
 D_DX  = 2
 D_DY  = 3
 D_W   = 12
