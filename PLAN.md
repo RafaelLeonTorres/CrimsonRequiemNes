@@ -1,6 +1,6 @@
 # CRIMSON REQUIEM: plan de los niveles 3 a 10
 
-Al día a 28 de diciembre de 2026. **Están hechas las fases 0 a 3**: el cartucho nuevo, las seis voces con su menú, las tres dificultades, los enemigos nuevos de los niveles 1 y 2, la intro, la contraseña, toda la música y el nivel 3 con su jefe. **La siguiente es la 4, los niveles 4 y 5.** Para retomarlo basta con pedir «sigue con la fase 4»; los pasos están en la sección 14.
+Al día a 28 de diciembre de 2026. **Están hechas las fases 0 a 4**: el cartucho nuevo, las seis voces con su menú, las tres dificultades, los enemigos nuevos de los niveles 1 y 2, la intro, la contraseña, toda la música y los niveles 3, 4 y 5 con sus jefes. **La siguiente es la 5, los niveles 6 y 7.** Para retomarlo basta con pedir «sigue con la fase 5»; los pasos están en la sección 14.
 
 Yo diseño, hago el motor, integro y pruebo; agentes Sonnet dibujan y programan los niveles.
 
@@ -419,6 +419,10 @@ Arena de suelo helado: sin FIRE puesta, frenar cuesta.
 
 ### Nivel 4: The Howling Pass
 
+Hecho en la fase 4. La imagen es el boceto de partida.
+
+Números que el plan no daba: el dron cometa quita 3 y los demás enemigos 2. La polilla despierta a 96 px, el fuelle a 112 y la cabra a 80, y los tres descansan antes de repetir: 60, 45 y 30 cuadros. El cardo encendido arde 40 cuadros y, a la mitad, prende a los que tenga a 32 px. Del jefe, el cuerpo quita 4, y las plumas y el remolino 3. Sube a 4 px por cuadro y cae a 6. Las plumas van a 3, con 48 cuadros entre la baja y la alta, y el orden cambia de un vendaval al siguiente. Si un especial de ICE lo derriba, se queda clavado 80 cuadros en vez de 40.
+
 ![Boceto del nivel 4](docs/plan/nivel4.png)
 
 La cripta sale a la ladera de la montaña. Aquí arriba, un centenar de molinos mueve los fuelles del órgano.
@@ -476,11 +480,24 @@ Cumbre con dos plataformas a 3 bloques del suelo.
 
 **Dibujos nuevos.** Molino con aspas, ventilador, puente de cuerda, tejas y trampilla de madera. Cielo violeta, con la tormenta del nivel 5 al fondo. Los seis enemigos gastan 32 de los 60 dibujos de sprite.
 
+**Lo que comparten el mapa, los enemigos y el jefe.** Ya está hecho en `src/world4.asm`, `assets/level4.txt` y `assets/art/tiles4.txt`; nadie lo cambia por su cuenta.
+
+- El viento que cambia de lado sopla donde haya un bloque de clase `gust_level`: 180 cuadros a la derecha y 180 a la izquierda. En los tramos 10 y 11 calla. `wind_dir` dice hacia dónde y `wind_left`, cuántos cuadros faltan para el cambio.
+- `wind_at` dice qué viento hay en un punto, sea ráfaga, corriente o ventilador en marcha. Con él se mueven el cardo y el dron. Un cardo solo rueda si el aire por el que rueda es de viento.
+- Las rayas del viento son sprites que pinta `bank_draw` mientras Aria está en un bloque de viento. Los adornos que caigan dentro de una zona de viento llevan su misma clase: con `air`, el viento se corta al pasar por delante.
+- El fuelle mide 24 × 32 y ocupa dos bloques de alto. Empuja hacia donde mira, 1,25 px por cuadro como una ráfaga, y con ICE no mueve a quien pisa suelo. La viga del fragmento va cinco bloques por encima del puente: desde el suelo se sube a tres, y desde el fuelle congelado, a cinco.
+- La polilla no se ve donde está su letra: esa celda solo dice cuándo despierta.
+- La arena tiene el suelo en la fila 11, dos plataformas en la fila 8 (columnas 4 a 6 y 9 a 11) y una pared en la columna 15. Su aire, de la fila 2 a la 10, es `gale`, un `gust_level` sin dibujo: el jefe mueve a Aria escribiendo `gust_dir` (0 calma, 1 a la derecha, 2 a la izquierda).
+
 **Paletas.** Color de fondo `04`; fondo 0 `07 17 27`; fondo 1 `0F 00 10`; fondo 2 `0F 03 13`; sprites 2 `0F 00 27`; sprites 3 `0F 1A 3A`.
 
 **Música.** Tempo 7, bajo al galope y melodía de notas largas, como un silbido.
 
 ### Nivel 5: The Storm Spires
+
+Hecho en la fase 4. La imagen es el boceto de partida.
+
+Números que el plan no daba: los enemigos quitan 2 al tocarlos, y el arco de la barrera, 3. El operario suelta la llave cuando tiene a Aria a 24 px y descansa 60 cuadros. El nubarrón y el búho la ven a 112 px. El búho descansa 60 cuadros después de llamar al rayo; el paraguas pasa 45 clavado en el suelo antes de volver a subir. Del jefe, el cuerpo quita 4 y las tres descargas 3. El rayo al pecho va a 4 px por cuadro y los que caen del cielo duran 12 cuadros. Entre ataque y ataque anda para quedarse a unos 100 px de Aria.
 
 ![Boceto del nivel 5](docs/plan/nivel5.png)
 
@@ -537,6 +554,16 @@ Azotea cerrada por barandillas, dividida en cinco columnas de 48 px.
 **A media vida.** Dos descargas seguidas en el suelo, con 22 cuadros entre una y otra. Se pasan con dos saltos o con un solo planeo.
 
 **Dibujos nuevos.** Azoteas, chimeneas, varillas, bobinas, agujas lejanas, cable y vagoneta. Noche azul. Los seis enemigos gastan 42 de los 60 dibujos de sprite.
+
+**Lo que comparten el mapa, los enemigos y el jefe.** Ya está hecho en `src/world5.asm`, `assets/level5.txt` y `assets/art/tiles5.txt`; nadie lo cambia por su cuenta.
+
+- La vagoneta es la letra `M`: 32 px de ancho, 1 px por cuadro, y espera 45 cuadros en cada punta. Va por los bloques `cable` de su fila y su suelo queda en el borde de arriba de esa fila, a ras de la azotea. La `M` se pone de la segunda columna del cable en adelante, para que debajo le quede cable. El cable mide justo lo que el vacío.
+- El operario (`N`) cuelga de otro cable: la letra va en la fila de debajo y él llega hasta donde llegue el `cable`. Ese cable va siete filas por encima del de la vagoneta: la llave cae unos 60 px hasta la cabeza de Aria.
+- Un pararrayos es un bloque `rod_top` con los `rod` que quiera debajo, hasta algo sólido. Lo mueve el código del nivel: cada 90 cuadros cae un rayo de 16 px de ancho en cada `rod_top` que se vea, desde el cielo hasta el suelo de esa columna, con una chispa en la punta los 30 cuadros anteriores. Dura 12 cuadros. Dentro de la vista, dos como mucho.
+- Todo rayo de este nivel quita 3 y es de THUNDER: el de la varilla, el del nubarrón, el del búho y los del jefe.
+- La barrera (`Q`) ocupa cinco filas: la bobina de abajo en el suelo, tres de arco y la bobina de arriba, que cuelga de un bloque sólido en la sexta. No se salta por encima.
+- La chispa (`X`) recorre el borde de una cornisa suelta: un rectángulo de bloques sólidos con aire por los cuatro lados. Empieza encima.
+- La arena tiene el suelo en la fila 11, una pared en la columna 15 y las quince columnas que quedan en cinco grupos de tres. El suelo de los grupos impares va en la paleta `bg0`, como sus tres varillas, y el de los pares en `bg1`: así el jefe avisa haciendo parpadear una paleta, sin gastar sprites. En la arena no hay nada más de `bg1`; el fondo es `bg2`.
 
 **Paletas.** Color de fondo `01`; fondo 0 `0F 00 10`; fondo 1 `07 17 27`; fondo 2 `0F 02 12`; sprites 2 `0F 00 27`; sprites 3 `0F 23 38`.
 
@@ -875,12 +902,12 @@ Qué hay en cada parte de la memoria y cuánto está gastado. Cada banco tiene 8
 | `$8000-$9FFF` | voces, bloques, ayudas de los enemigos y menú | 5 159 |
 | `$8000-$9FFF` | la música, mientras suena: tres bancos | 8 022, 7 990 y 2 087 |
 | `$8000-$9FFF` | los dibujos de las escenas: cuatro bancos | 3 840, 528 y dos vacíos |
-| `$A000-$BFFF` | el nivel, con su mapa y sus enemigos | 5 627 el 1, 5 551 el 2, 5 526 el 3 |
-| `$A000-$BFFF` | el jefe | 1 249 el de los dos primeros, 1 466 el del 3 |
+| `$A000-$BFFF` | el nivel, con su mapa y sus enemigos | 5 627 el 1, 5 551 el 2, 5 526 el 3, 5 955 el 4, 5 924 el 5 |
+| `$A000-$BFFF` | el jefe | 1 249 el de los dos primeros, 1 466 el del 3, 1 522 el del 4, 1 399 el del 5 |
 | `$A000-$BFFF` | las pantallas, la historia y la contraseña | 6 748 |
-| `$C000-$FFFF` | el motor, siempre a la vista: Aria, disparos, colisiones, marcador y sonido | 10 653 de 16 344 |
+| `$C000-$FFFF` | el motor, siempre a la vista: Aria, disparos, colisiones, marcador y sonido | 10 658 de 16 344 |
 
-De los 256 KB de gráficos se usan 88. Antes de empezar el nivel 3 monté los ocho que faltaban con sus bocetos para ver si cabía todo, y se queda en 144.
+De los 256 KB de gráficos se usan 104. Antes de empezar el nivel 3 monté los ocho que faltaban con sus bocetos para ver si cabía todo, y se queda en 144.
 
 Los sprites van en dos mitades de 64 dibujos. Una es común: 32 para Aria, que tiene dos bancos y se turnan según la pose, y 32 para los objetos y los disparos de la voz puesta. La otra es de los seis enemigos del nivel, y en la arena pasa a ser del jefe. En el nivel que más, los bocetos gastan 46 de los 60 que hay para enemigos.
 
@@ -890,15 +917,13 @@ Los bloques con efecto (hielo, ráfagas, ventiladores, agua, lava, cintas, condu
 
 | Para el nivel | Ya está | Falta |
 |---|---|---|
-| 4 | las ráfagas que cambian de lado, con `gust_dir` | nada |
-| 5 | las plataformas que llevan a Aria (`M`), que sirven de vagonetas | nada |
 | 6 | agua, corriente, agua electrificada, conductores y rejas | nada |
 | 7 | lava, suelo al rojo, llamas y cintas. `block_temp` cambia un bloque durante un rato: es el suelo al rojo del cucharón | decidir qué hacer con la prensa. Son 8 sprites, y solo dibujarla cuesta 1 510 ciclos de los 1 500 que se dan a cada enemigo. Hacerla con bloques del fondo (`block_set`) quitaría además parpadeo |
 | 8 | las plataformas `M`, para engranajes y agujas. El elemento de un enemigo o de un jefe se puede cambiar en marcha | un reloj que siga a la música: en qué cuadro del compás va (de 0 a 95) y qué compás es. Empieza con la canción, se para en el menú y el jefe lo baja a 80 |
 | 9 | los conductores en orden, con `grates_own`, `lit_col` y `lit_row` | el espejo, que devuelve un toque como bala enemiga |
 | 10 | la vida del jefe a medida, con `boss_life` | callar canales de la música, tres barras de vida seguidas, el modo blanco (daño doble y especiales gratis) y sitio para los finales: en el banco de la historia quedan 1 444 bytes, así que parte de `story.asm` tiene que irse a otro |
 
-Las arenas de los niveles 4, 5, 6, 7 y 10 no son llanas, y `tools/andamio.py` las deja llanas. Hay que dibujarlas antes de repartir las copias, porque las necesitan a la vez quien hace el mapa y quien hace el jefe.
+Las arenas de los niveles 6, 7 y 10 no son llanas, y `tools/andamio.py` las deja llanas. Hay que dibujarlas antes de repartir las copias, porque las necesitan a la vez quien hace el mapa y quien hace el jefe.
 
 ## 9. Cómo trabajan los agentes
 
@@ -912,7 +937,7 @@ Las arenas de los niveles 4, 5, 6, 7 y 10 no son llanas, y `tools/andamio.py` la
 | Sonnet, jefe del nivel N | dibujos, código y pruebas | `src/boss{N}.asm`, `assets/art/boss{N}.txt`, `tests/boss{N}.py` |
 | Sonnet, cada uno de los dos finales | dibujos, movimiento y pruebas de sus escenas | `assets/art/scene_*.txt`, su archivo de `src/` y su archivo de `tests/` |
 
-Uso Sonnet con esfuerzo medio y reservo Opus para el motor, como pide tu regla de modelos. Van hechos siete encargos: los enemigos de los niveles 1 y 2, la música, las dos mitades de la intro y los tres del nivel 3. Quedan 23, tres por nivel y dos para los finales. Van cuatro a la vez como mucho, para no cargar tu equipo.
+Uso Sonnet con esfuerzo medio y reservo Opus para el motor, como pide tu regla de modelos. Van hechos ocho encargos: los enemigos de los niveles 1 y 2, la música, las dos mitades de la intro, los tres del nivel 3 y, en uno solo, los jefes del 4 y del 5. En la fase 4 los mapas y los enemigos los hice yo (en la sección 14 está el porqué). Quedan los de cinco niveles y los dos finales. Van cuatro a la vez como mucho, para no cargar tu equipo.
 
 Cada agente trabaja en una copia del proyecto en una carpeta temporal, sin ramas y sin commits. Dos agentes nunca tocan el mismo archivo. Yo paso su trabajo al proyecto, lo pruebo, lo corrijo y hago el commit; tú haces el push.
 
@@ -930,8 +955,8 @@ Cada nivel empieza con `python tools/andamio.py N`, que monta una versión provi
 | 1. Voces y dificultad | hecha, `6000142` y `0c0b739` | seis voces, menú, elementos, bloques y plataformas, sala de pruebas, las tres dificultades, el contrato y los enemigos nuevos de los niveles 1 y 2 | yo y 1 Sonnet | niveles 1 y 2 con FIRE, enemigos nuevos y tres dificultades |
 | 2. Historia | hecha, `712e1a5` | intro, rótulos, voz liberada, contraseña y toda la música, también la de los niveles 3 a 10 | yo y 3 Sonnet | el juego con su intro, y se puede dejar y seguir otro día |
 | 3. Piloto | hecha, `a19052f` | nivel 3 completo; con lo aprendido, el contrato y los encargos corregidos | yo y 3 Sonnet | hasta el nivel 3 |
-| 4. | **la siguiente** | niveles 4 y 5 | 6 Sonnet | hasta el 5 |
-| 5. | pendiente | niveles 6 y 7 | 6 Sonnet | hasta el 7 |
+| 4. Viento y tormenta | hecha | niveles 4 y 5 completos | yo y 1 Sonnet | hasta el 5 |
+| 5. | **la siguiente** | niveles 6 y 7 | yo y Sonnet | hasta el 7 |
 | 6. | pendiente | el reloj de la música y los niveles 8 y 9 | yo y 6 Sonnet | hasta el 9 |
 | 7. | pendiente | nivel 10, combate final y los dos finales | yo y 5 Sonnet | el juego completo |
 | 8. Ajuste | pendiente | los números de cada dificultad, revisión completa y README | yo, con lo que notes al jugar | la versión final |
@@ -1020,7 +1045,7 @@ Dibujas y programas el jefe del nivel {N}. Tus archivos: src/boss{N}.asm,
 assets/art/boss{N}.txt y tests/boss{N}.py.
 
 Lee, en este orden: el apartado "Código" de CLAUDE.md, docs/NIVELES.md, el apartado
-"Jefe" del nivel {N} en PLAN.md, src/boss3.asm, assets/art/boss3.txt y tests/boss3.py.
+"Jefe" del nivel {N} en PLAN.md, src/boss4.asm, assets/art/boss4.txt y tests/boss4.py.
 
 La vida y el momento de la segunda fase salen de la tabla de dificultad del motor: no
 los escribas en tu código.
@@ -1094,22 +1119,27 @@ Antes de empezar, en copias del juego:
 | Dos jugadores | no cabe. Una sola Aria ya ocupa 4 de los 8 sprites que admite una línea. Con dos, el parpadeo pasa del 20 % de los cuadros a entre el 57 y el 78 % en el nivel 1, y se pierden de 131 a 238 cuadros de 1 674 |
 | Dificultad | las tres, en los niveles 1 y 2: 12 partidas y 20 combates con el robot torpe en cada una |
 
-Con las fases 0 a 3 hechas:
+Con las fases 0 a 4 hechas:
 
 | Prueba | Resultado |
 |---|---|
 | Las pruebas del juego | pasan todas en los tres núcleos: fceumm, Mesen y Nestopia |
-| Los niveles 1, 2 y 3, con `tests/nivel.py` | pasan enteros |
+| Los cinco niveles, con `tests/nivel.py` | pasan enteros |
 | El nivel 3 de una vez, con los enemigos vivos | un robot lo cruza desde el encendido sin perder vida y vence al jefe |
 | El jefe del nivel 3 | el robot que no falla gana 10 de 10 en NORMAL y 8 de 10 en HARD, y el torpe 10 de 10 en EASY. Quien se queda quieto pierde. El combate dura 16 segundos, 10 con FIRE |
 | 56 cambios a propósito en el nivel 3 | las pruebas notan 52. Los otros cuatro no estropean nada: dos mueven algo un píxel, uno no tiene efecto a la vista y el otro deja el tramo tan cruzable como estaba |
+| Los niveles 4 y 5 de una vez, con los enemigos vivos | el robot los cruza sin perder vida y gana a los dos jefes, las tres veces que jugó cada uno. En el 5 hubo que barajarle las jugadas para que encontrara el camino |
+| El jefe del nivel 4 | el robot que no falla gana 10 de 10 en NORMAL y en HARD, y el torpe 10 de 10 en EASY. Quien se queda quieto pierde. El combate dura 28 segundos, 18 con ICE |
+| El jefe del nivel 5 | 10 de 10 en NORMAL y en EASY, y 7 de 10 en HARD, que es el mínimo. Quien se queda quieto pierde. Dura 17 segundos, 10 con WIND |
+| 293 cambios a propósito en los doce enemigos, el viento, la vagoneta y los rayos | las pruebas notan 271. Los otros 22 no se ven: un píxel, el cuadro en que empieza una animación, un sonido lejano |
+| 90 cambios a propósito en los dos jefes | las pruebas notan 88. Los otros dos no se ven |
 | Las escenas de la intro y la de la voz | ningún cuadro perdido y 8 sprites por línea como mucho |
 | La contraseña, ya en ensamblador | las 3 066 partidas posibles dan su melodía y vuelven de ella |
 | 61 cambios a propósito en la historia, la contraseña y las pantallas | las pruebas los notan todos menos uno: el color de una luz que solo se ve durante un fundido |
-| Tu emulador | la intro, el título y el nivel 3 entero con su jefe, repitiendo la partida del robot |
+| Tu emulador | la intro, el título y los niveles 3, 4 y 5 enteros con su jefe, repitiendo la partida del robot |
 | Los ocho niveles que faltaban, provisionales y a la vez | construyen, caben, y los diez arrancan |
 
-Sin comprobar: consola real, el sonido de oído, cuánto dura una partida completa, la dificultad de los niveles 4 a 10 y el aspecto final de sus gráficos, que son bocetos. Ninguna persona ha jugado todavía al nivel 3, ni a EASY ni a HARD.
+Sin comprobar: consola real, el sonido de oído, cuánto dura una partida completa, la dificultad de los niveles 6 a 10 y el aspecto final de sus gráficos, que son bocetos. Ninguna persona ha jugado todavía a los niveles 3, 4 y 5, ni a EASY ni a HARD.
 
 ### Fuentes
 
@@ -1120,7 +1150,7 @@ Sin comprobar: consola real, el sonido de oído, cuánto dura una partida comple
 
 ## 14. Cómo seguir
 
-Basta con pedir «sigue con la fase 4». Lo que viene ahora es para quien lo haga.
+Basta con pedir «sigue con la fase 5». Lo que viene ahora es para quien lo haga.
 
 ### Qué hay en el proyecto para ayudar
 
@@ -1132,25 +1162,27 @@ Basta con pedir «sigue con la fase 4». Lo que viene ahora es para quien lo hag
 | Comprobar un nivel contra este plan | `python tests/nivel.py N`, o solo una parte con `--mapa`, `--enemigos` o `--jefe` |
 | Ver sus 12 tramos en una hoja | `python tests/nivel.py N --fotos` y `build/nivelN/hoja.png` |
 | Comprobar el juego entero | `python build.py` y `python tests/playtest.py` con `fceumm`, `mesen` y `nestopia` |
+| Escribir las pruebas de un enemigo o de un jefe | los ayudantes de `tests/foes.py` y `tests/bosses.py` |
 | Cambiar números a propósito y ver qué no nota nadie | `python tests/rompe.py cambios.txt worldN` |
 | Rehacer la página de este plan | `python docs/plan/pagina.py` |
 
 `tests/nivel.py` lee de la sección 7 la vida y el elemento de cada enemigo y lo que lleva cada tramo. Si algo de eso cambia aquí, el juego tiene que cambiar también, o la prueba falla.
 
-### La fase 4, paso a paso
+### La fase 5, paso a paso
 
-1. En el proyecto, `python tools/andamio.py 4`, `python tools/andamio.py 5` y `python build.py`. El guion añade los niveles al final, así que van en ese orden. El juego pasa a tener cinco.
-2. Dibujar las arenas de los dos, que no son llanas, en `assets/level4.txt` y `assets/level5.txt`: las necesitan a la vez quien hace el mapa y quien hace el jefe. Del motor no falta nada (sección 8).
-3. Seis copias en una carpeta temporal, sin `.git`, `Agentes` ni las fotos de `build/`: mapa, enemigos y jefe de cada nivel.
-4. Seis agentes Sonnet con esfuerzo medio y los encargos de la sección 9, cuatro a la vez como mucho.
-5. Según acaba cada uno: leer su código, mirar sus fotos y romperlo a propósito en unos 20 sitios con `tests/rompe.py`. Lo que falle vuelve al mismo agente, o lo arreglo yo si es pequeño. En el piloto, las tres partes necesitaron una segunda vuelta.
-6. Traer al proyecto solo los archivos de cada uno, construir y pasar enteros `python tests/nivel.py 4` y `python tests/nivel.py 5`, y las pruebas del juego en los tres núcleos. `test_ending` ya vale para cualquier número de niveles.
-7. Verlos en el emulador. Las pruebas no saben si un enemigo parece lo que es.
-8. Poner al día el README (niveles, enemigos, jefes y cristales), `docs/NIVELES.md` con lo aprendido y la tabla de fases de este documento. Rehacer la página y hacer el commit.
+1. En el proyecto, `python tools/andamio.py 6`, `python tools/andamio.py 7` y `python build.py`. El guion añade los niveles al final, así que van en ese orden. El juego pasa a tener siete.
+2. Lo que falta del motor (sección 8): decidir cómo se hace la prensa del nivel 7. Con bloques del fondo (`block_set`) no gasta sprites.
+3. Dibujar las dos arenas, que no son llanas, y mirar si el nivel pide algo que compartan el mapa, los enemigos y el jefe, como el viento del 4 o los rayos del 5. Eso va primero y se escribe en la sección 7, en «Lo que comparten».
+4. Los mapas y los enemigos, en `assets/level{N}.txt`, `src/world{N}.asm` y `tests/world{N}.py`. Los seis enemigos de un nivel, escritos de una vez con sus pruebas, salen antes que de uno en uno.
+5. Los dos jefes, a un Sonnet con esfuerzo medio, en una copia. El encargo lleva el diseño cerrado: cada estado con sus cuadros, cada bala con su x, su y y su velocidad, y los dibujos ya hechos y vistos. Con eso entregó los dos del 4 y del 5 en 26 minutos.
+6. Mientras tanto, romper los enemigos a propósito con `tests/rompe.py`, unos 20 cambios en cada uno. Y al llegar los jefes, leer su código, ver una foto de cada ataque y romperlos también.
+7. Pasar enteros `python tests/nivel.py 6` y `python tests/nivel.py 7`, y `python tests/playtest.py` con los tres núcleos.
+8. Verlos en el emulador. Las pruebas no saben si un enemigo parece lo que es.
+9. Poner al día el README (niveles, enemigos, jefes y cristales), `docs/NIVELES.md` con lo aprendido y la tabla de fases de este documento. Rehacer la página y hacer el commit.
 
-Las fases 5 y 6 son lo mismo, después de hacer lo que les falte del motor.
+La fase 6 es lo mismo, después de hacer el reloj de la música.
 
-### Lo que aprendí en las fases 1 a 3
+### Lo que aprendí en las fases 1 a 4
 
 - Los agentes clavan los números del plan. Donde fallan es en lo que se mueve: en la intro, los muertos que andaban parecían bichos, y los cambié por guardianes. Hay que mirar sus animaciones.
 - Sus pruebas son buenas pero no completas. De 35 cambios que hice a propósito en sus escenas se les escaparon tres.
@@ -1160,3 +1192,9 @@ Las fases 5 y 6 son lo mismo, después de hacer lo que les falte del motor.
 - En el nivel 3, las primeras pruebas de los agentes notaron 9 de 24 cambios en los enemigos y 8 de 22 en el jefe. Probaban los números y casi nada de lo que se ve: posturas, avisos, animación. Con una segunda ronda llegaron a 22 y a 23. Ahora los encargos lo piden desde el principio.
 - El mapa llegó pasando todas las pruebas, y aun así hubo que retocarlo mirando las fotos: columnas cortadas, enemigos encima de un adorno, piedra del mismo azul que el hielo. Eso no lo ve ninguna prueba.
 - El explorador que comprueba que una puerta pide su voz tenía un punto ciego: no veía que a la vida del tramo 5 se llegaba con un salto recto hacia arriba. Lo descubrió un cambio a propósito, y está arreglado.
+- Un modelo local pequeño no puede con un encargo de ensamblador. En la fase 4 probé con dos agentes: siete vueltas por pieza, a once minutos cada una, y ninguna pasó sus pruebas, ni con el código casi escrito en el encargo. Lo mismo, escrito por mí de una vez, construyó casi a la primera.
+- Lo que separa un encargo que sale de uno que no es que no quede nada por decidir. El de los jefes llevaba cuatro páginas con todos los números y volvió terminado.
+- Los enemigos de verdad cambian el mapa. Con los provisionales pasaba todo; con los buenos, la cabra del puente alcanzaba a Aria nada más reaparecer en la última baliza. Hay que repetir `--mapa` con ellos puestos.
+- Cuatro cosas en la misma fila ya parpadean. En esa baliza estaban a la vez la cabra, el Surge, la baliza y el corazón, y a la consola no le caben más de 8 sprites por línea. Lo encontró la prueba de los dibujos, y se arregló subiendo el Surge dos bloques. Las cápsulas del mapa flotan.
+- Una prueba de lo que se ve encuentra código que no sirve. El paraguas que se lleva el viento daba vueltas con un reflejo, y su dibujo es simétrico: no se movía nada.
+- Con dos disparos en el aire, el motor solo recordaba el último que había movido. El especial de ICE podía no derribar al jefe del nivel 4 si quedaba un toque volando. Ahora se apunta con qué se da cada golpe (`boss_by`).

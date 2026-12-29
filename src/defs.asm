@@ -410,6 +410,7 @@ boss_rage_at: .res 1     ; se enfurece cuando su vida baja de aquí
 boss_hit:    .res 8      ; sus dos cajas (dx, dy, ancho, alto): la que recibe daño y la que lo hace. Copia de las de su banco, que las cambia con la postura
 boss_touch:  .res 1      ; lo que quita al tocarlo
 boss_stand:  .res 1      ; su y en el suelo
+boss_by:     .res 1      ; con qué se le ha dado el último golpe: voz*2, +1 si es el especial
 gust_dir:    .res 1      ; ráfagas K_GUST_LEVEL: 0 calma, 1 a la derecha, 2 a la izquierda. La pone el nivel
 grates_own:  .res 1      ; 1 = el nivel abre sus rejas; el motor solo enciende los conductores
 lit_col:     .res 1      ; último conductor encendido (0 = ninguno desde que el nivel lo borró)

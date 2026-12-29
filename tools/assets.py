@@ -28,8 +28,8 @@ MAX_TILES, MAX_SPAWNS = 128, 64
 HARD = 0x80                     # en el tipo de un objeto: solo sale en HARD
 
 # nivel -> jefe que lo cierra y su música; jefe -> su música
-LEVELS = [(1, "LEVEL"), (1, "CATHEDRAL"), (3, "CRYPT")]
-BOSSES = {1: "BOSS", 3: "BOSS"}
+LEVELS = [(1, "LEVEL"), (1, "CATHEDRAL"), (3, "CRYPT"), (4, "PASS"), (5, "SPIRES")]
+BOSSES = {1: "BOSS", 3: "BOSS", 4: "BOSS", 5: "BOSS"}
 
 BANK_LEVEL, BANK_BOSS, BANK_MUSIC, BANK_PLAY, BANK_STORY, BANK_ROOM = 0, 10, 20, 23, 24, 26
 # Los bancos de nivel y de jefe empiezan igual: 6 saltos y estas tablas, seguidas. El motor las lee con el mismo nombre.

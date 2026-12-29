@@ -116,7 +116,7 @@ Hay 8 para todos. `EB_ORB` es la redonda de siempre (quita 2, sin elemento). Las
 - 60 celdas de 8 × 16 entre todos. Las repetidas o reflejadas cuentan una vez; las vacías, ninguna.
 - 16 px de ancho son 2 sprites por línea; 24, 3. La consola solo enseña 8 en una línea, y Aria ya gasta 3.
 
-Los clásicos `W D T E` se dibujan solos con el arte de `foes.txt` si el archivo no trae el suyo, y su código se aprovecha con `.include "foe_w.asm"`. Si cambias su vida o su elemento, copia el código en tu archivo en vez de incluirlo.
+Los clásicos `W D T E` se dibujan solos con el arte de `foes.txt` si el archivo no trae el suyo, y su código se aprovecha con `.include "foe_w.asm"`. Si cambias su vida o su elemento, copia el código en tu archivo en vez de incluirlo. El dron no hace falta copiarlo: su vuelo está en `drone.asm`, sin las constantes. Define tú las siete, incluye ese archivo y haz que `upd_D` llame a `drone_fly`, como el dron cometa de `src/world4.asm`, que además se deja llevar por el viento.
 
 ### Pruebas: `tests/world{N}.py`
 
@@ -151,7 +151,7 @@ def test_trap(g, states):
     check(lost(g) == 3, f"quita {lost(g)}")
 ```
 
-El modelo más completo es `tests/world3.py`.
+Los modelos más completos son `tests/world4.py` y `tests/world5.py`.
 
 | Ayuda | Qué hace |
 |---|---|
@@ -168,13 +168,28 @@ El modelo más completo es `tests/world3.py`.
 | `drawn(g, "world3.ms_Q1")` | si ese dibujo está ahora en pantalla |
 | `g.shot("nombre")` | captura, si las pruebas se lanzan con `--shots carpeta` |
 
+Con `from foes import *` tienes además las de `tests/foes.py`:
+
+| Ayuda | Qué hace |
+|---|---|
+| `dies(g, states, N, "O", dy, n)`, `elements(g, states, N, "O", dy)` | muere al enésimo disparo a esa altura y no antes; lo que le quita cada voz |
+| `rows_with({(21, 9): "#"})` | el suelo llano con esos bloques cambiados, para `stage` |
+| `pen(g, states, N, "X", y, n, lo, hi)` | lo suelta entre un foso y un muro: ni se cae ni lo atraviesa |
+| `watch(g, ("O0", "O1"), n)` | qué dibujos de esos llegan a verse en n cuadros |
+| `oam(g, "O1")` | sus sprites en pantalla, como (x, dibujo, atributos), para comprobar hacia dónde mira |
+| `beats(g, ("O0", "O1"), n)` | cuántas veces cambia lo que se ve de esos dibujos en n cuadros: el ritmo de una animación |
+| `pinned(g, n, px=300)` | n cuadros con Aria clavada en un sitio y sin recibir daño |
+| `shoot(g, read, dy)` | un disparo a esa altura del enemigo |
+
 De cada enemigo se prueba: que avisa los cuadros del plan, que hace su daño y se puede esquivar como dice el plan, que muere, y que recibe el doble de su debilidad y nada de su elemento. Y los bordes: un píxel más allá de donde se activa no se activa, y si anda, da la vuelta en los muros y en los fosos.
 
-Y lo que se ve, que es lo que más se olvida: que cada aviso, cada postura y cada paso de la animación enseña su dibujo, y que mira hacia donde toca. Con `drawn` es una línea por postura.
+Y lo que se ve, que es lo que más se olvida: que cada aviso, cada postura y cada paso de la animación enseña su dibujo, y que mira hacia donde toca. Con `drawn` es una línea por postura. Un dibujo simétrico no se mueve por reflejarlo: para que parezca que gira hacen falta dos.
+
+En cada límite de tramo cambia el byte alto de la x; en el escenario de las pruebas cae en el píxel 1024. Prueba también ahí cada ataque (`travel(g, 1024)`): fue donde menos se notaban las roturas.
 
 Antes de entregar, rompe tu código a propósito: `python tests/rompe.py cambios.txt world{N}`, con unos veinte cambios de números, signos y saltos, uno por línea (`archivo | texto | reemplazo`). Un cambio que no note ninguna prueba pide una prueba, o ese código sobra. Alguien hará después otros veinte. Si las pruebas tardan más de 20 segundos, repártelas en una lista `GROUPS`, como en `tests/boss3.py`: cada grupo va en su proceso.
 
-`tests/nivel.py N --enemigos` mira además la vida y el elemento, y el tiempo: 1.500 ciclos por cuadro cada uno, entre moverse y dibujarse. `foe_walk` gasta unos 500; un `coll_at`, 100.
+`tests/nivel.py N --enemigos` mira además la vida y el elemento, y el tiempo: 1.500 ciclos por cuadro cada uno, entre moverse y dibujarse. `foe_walk` gasta unos 500; un `coll_at`, 100. Pintar cuesta unos 320 más 95 por sprite, y 150 por cada uno si el enemigo está a medio salir de la pantalla. Con siete sprites o más no cabe en ese borde: allí pinta solo el cuerpo y deja fuera las rayas o los arcos, como hacen el fuelle y la barrera de bobinas. Para recorrer una columna entera, léela de `level_ram` como `ray_at` en `src/world5.asm`, no con un `coll_at` por fila.
 
 ## Mapa: `assets/level{N}.txt` y `assets/art/tiles{N}.txt`
 
@@ -219,6 +234,15 @@ Lo que Aria puede hacer, medido en el juego. Diseña con ello:
 
 Reglas: un peligro nuevo se estrena donde fallar no cuesta nada. No se estrenan dos enemigos en el mismo tramo. Nada que mate queda fuera de la pantalla cuando hay que saltar. Aria nunca se queda encerrada: o hay salida o es un foso. Un enemigo que persigue no puede alcanzar a quien pasa andando sin pararse. La arena (tramo 11) no se toca: el jefe cuenta con ella.
 
+Lo que costó acertar en los niveles 4 y 5:
+
+- Un ventilador que hay que parar con ICE va a 8 bloques como mucho del sitio en calma desde el que se le dispara: más lejos, el disparo sale de la pantalla antes de llegar.
+- Si se salta corriendo antes de planear, el planeo llega más lejos que parado. Mide los vacíos con carrera.
+- Un cuarto con un premio necesita salida. Si se entra cayendo por una trampilla, tiene que haber un escalón para volver.
+- Un premio puede pedir subirse a un enemigo congelado con ICE. Dilo en `STEPS`, en `tests/nivel.py`, para que el explorador lo tenga en cuenta.
+- Con los enemigos de verdad hay que repetir `--mapa`: los provisionales no muestran si uno alcanza a Aria nada más reaparecer en una baliza. El informe lo dice, y se arregla con una valla o apartándolo 80 px.
+- El viento que cambia de lado multiplica la búsqueda del explorador. Solo lo mira a 12 columnas o menos de un bloque `gust_level`: no llenes de ellos un tramo que no los necesita.
+
 Lo decorativo no se puede confundir con el suelo: el suelo lleva un borde claro arriba, el fondo es más oscuro y no lo lleva, y lo que hace daño tiene un color que nada más usa en el nivel. Un color significa lo mismo en los doce tramos, y se dice en la cabecera de `tiles{N}.txt`: en la cripta, el azul vivo resbala o se derrite, el gris es piedra que no resbala, el rojo hace daño y el azul apagado es fondo. Las columnas van del suelo al techo, y las cadenas y las lámparas cuelgan de algo.
 
 `python tests/nivel.py N --mapa` compara cada tramo con la tabla del plan, lo cruza con un explorador que solo usa las voces que se tienen al llegar, comprueba que cada puerta pide la suya y que la vida y el fragmento se alcanzan, y deja en `build/nivel{N}/` la foto de los 12 tramos, y todas juntas en `hoja.png`. Hay que mirarlas.
@@ -245,17 +269,20 @@ Declara también las rutinas `bank_start` (coloca al jefe, pone `boss_elem` y, s
 | `boss_timer`, `boss_attack` | tuyos. Al empezar, `boss_timer` = 90 |
 | `boss_rage` | 1 en la segunda fase. Lo pone el motor cuando toca según la dificultad, limpia las balas y, un segundo después, deja `boss_state` = 2 y `boss_timer` = 24 |
 | `boss_vx`, `boss_vy`, `boss_xsub`, `boss_ysub` | velocidad 8.8 y fracciones |
+| `boss_flash`, `boss_by` | para reaccionar a un golpe: `boss_flash` vale 21 en el cuadro en que lo recibe y `boss_by` dice con qué, voz × 2 y 1 más si es el especial. No uses `shot_k`: es del último disparo que se movió |
 | `level_vars` | 128 bytes a cero al empezar el combate |
 
 Rutinas: `boss_face` (mira a Aria), `boss_gravity` (cae; C=1 si está en el suelo), `boss_sky` (A = color de fondo), `ebullet_spawn` (A = bala, `cx`/`cy`, `tmp` = vx y `tmp+2` = vy con signo; C=1 y X = su hueco), `clear_ebullets`, `player_damage_by`, `coll_at`, `block_set` (A = `world{N}.BLOCK_nombre`), y `shake` = cuadros de temblor. Las ayudas `foe_` no sirven: son para enemigos.
 
 `bank_draw` empieza con el sitio del jefe ya puesto: `ldy #MS_x` y `jsr paint`. Para pintar otra cosa, como la sombra de algo que va a caer, pon su punto del nivel en `cx` y `cy` (16 bits), llama a `screen_pos` y luego a `paint`.
 
-Los ejemplos son `src/boss1.asm` y `src/boss3.asm`, que cambia sus cajas con la postura, pinta sombras y deja un bloque en la arena. El jefe se dibuja en 64 celdas propias; 32 px de ancho son 4 sprites por línea, y Aria gasta 3: una nube de 48 px a su lado parpadea. El arte mira a la izquierda.
+Los ejemplos son `src/boss3.asm`, que cambia sus cajas con la postura, pinta sombras y deja un bloque en la arena; `src/boss4.asm`, que vuela y mueve el viento, y `src/boss5.asm`, que avisa haciendo parpadear una paleta del fondo. El jefe se dibuja en 64 celdas propias; 32 px de ancho son 4 sprites por línea, y Aria gasta 3: una nube de 48 px a su lado parpadea. El arte mira a la izquierda.
 
 Si el plan no da el daño, su cuerpo y sus embestidas quitan 4, y los demás ataques, 3.
 
 Reglas de un combate justo: cada ataque avisa lo que dice el plan, con una postura que no se confunda con otra. La primera vez que sale cada uno, sale solo. Tras cada ataque hay un reposo de 24 cuadros o más, que es cuando se le pega. Los avisos no se acortan con la furia ni con la dificultad.
+
+Las pruebas empiezan con `from bosses import *`, que trae también lo de `game.py`: `place(e, aria, boss)` los pone en esas x de la arena, `lasts(g, estado)` cuenta los cuadros que quedan en ese estado, `damage(g, n, press)` dice lo que pierde Aria, `window(g, n)` en cuántos cuadros seguidos se puede saltar y salir ilesa, `boxes(e)` lee las dos cajas y `photo(g, nombre)` saca una foto sin gastar cuadros. El modelo es `tests/boss4.py`.
 
 En las pruebas, `arena(g, states, N, voice, dif)` deja el combate empezado y al jefe en su primer reposo. Para probar un ataque se escribe `e["boss_state"]` y `e["boss_timer"]`. De cada postura se prueba su dibujo, con `drawn(g, "boss{N}.ms_boss_x")`, y sus cajas, un píxel dentro y uno fuera. `tests/nivel.py N --jefe` enfrenta al jefe con robots en las tres dificultades.
 

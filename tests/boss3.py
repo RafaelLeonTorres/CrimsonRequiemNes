@@ -1,34 +1,13 @@
 """El Centinela pálido: cada ataque avisa, hace el daño del plan y se esquiva como dice la tabla, con CRIMSON."""
-from game import *  # noqa: F401,F403
+from bosses import *  # noqa: F401,F403
 
 INHALE, BLOW, CALL, CROUCH, SLIDE = 3, 4, 5, 6, 7
-CAM = 2816
 BREATH, ICICLE = 3, 4                        # EB_OWN y EB_OWN + 1
 ICE_MELT = "boss3.blk_on"
-STANDING = [4, 4, 24, 44, 5, 8, 22, 40]
 CROUCHED = [4, 20, 24, 28, 5, 20, 22, 28]
 SLIDING = [0, 20, 32, 28, 0, 20, 32, 28]
 CALM = [INHALE, CALL, CROUCH, INHALE, CROUCH, CALL, INHALE, CROUCH]
 FURY = [CALL, CROUCH, INHALE, CROUCH, CALL, INHALE, CROUCH, INHALE]
-
-
-def sym(e, name, i=0):
-    return e[e.symbols[name] + i]
-
-
-def x_of(e, name="boss_x"):
-    return e[name, 2] - CAM
-
-
-def boxes(e):
-    return [e[e.symbols["boss_hit"] + i] for i in range(8)]
-
-
-def place(e, aria=None, boss=None):
-    if aria is not None:
-        e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2] = CAM + aria, 148, 0, 0
-    if boss is not None:
-        e["boss_x", 2] = CAM + boss
 
 
 def attack(g, states, turn, rage=0, aria=40, boss=160, voice=CRIMSON):
@@ -53,48 +32,6 @@ def call(g, states, **more):
 
 def slide(g, states, **more):
     return attack(g, states, 2, **more)
-
-
-def lasts(g, state, hold_hp=True, limit=200):
-    """Cuadros que quedan en ese estado, contando el de entrada."""
-    n = 0
-    while g.e["boss_state"] == state and n < limit:
-        if hold_hp:
-            g.e["invuln"] = 60
-        g.run(1)
-        n += 1
-    return n
-
-
-def photo(g, name, frames=12):
-    """La foto, unos cuadros más tarde, sin gastarlos."""
-    now = g.e.save()
-    g.run(frames)
-    g.shot(name)
-    g.e.load(now)
-
-
-def damage(g, frames=130, press=lambda k: ()):
-    """Lo que pierde Aria en esos cuadros."""
-    e, total = g.e, 0
-    for k in range(frames):
-        before = e["hp"]
-        g.run(1, *press(k))
-        total += before - e["hp"]
-    return total
-
-
-def window(g, frames=130):
-    """En cuántos cuadros seguidos se puede saltar y salir ilesa."""
-    e, best, run = g.e, 0, 0
-    start = e.save()
-    for at in range(frames - 40):
-        e.load(start)
-        free = not damage(g, frames, lambda k: ("A",) if at <= k < at + 30 else ())
-        run = run + 1 if free else 0
-        best = max(best, run)
-    e.load(start)
-    return best
 
 
 def test_order(g, states):

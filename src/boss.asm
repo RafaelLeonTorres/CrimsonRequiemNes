@@ -342,6 +342,8 @@ boss_damage:
     sta tmp+4
     lda #22               ; 16 cuadros sin recibir daño
     sta boss_flash
+    lda shot_k
+    sta boss_by
     lda hud_dirty
     ora #HUD_D_STATUS
     sta hud_dirty

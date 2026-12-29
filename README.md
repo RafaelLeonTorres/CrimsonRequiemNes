@@ -1,6 +1,6 @@
 # CRIMSON REQUIEM
 
-Juego original de plataformas y acción para NES, en desarrollo. Aria atraviesa tres niveles, cada uno con su jefe: **The Automaton Forest**, un bosque antiguo lleno de maquinaria en ruinas; **The Iron Cathedral**; y **The Frozen Crypt**, la cripta helada que hay debajo. Una intro de seis escenas cuenta por qué. Tras cada jefe Start lleva al nivel siguiente; las vidas y los cristales se conservan. Lo que falta, hasta el nivel 10 y los dos finales, está en [PLAN.md](PLAN.md).
+Juego original de plataformas y acción para NES, en desarrollo. Aria atraviesa cinco niveles, cada uno con su jefe: **The Automaton Forest**, un bosque antiguo lleno de maquinaria en ruinas; **The Iron Cathedral**; **The Frozen Crypt**, la cripta helada que hay debajo; **The Howling Pass**, un puerto de montaña donde no para el viento; y **The Storm Spires**, las azoteas de una ciudad en plena tormenta. Una intro de seis escenas cuenta por qué. Tras cada jefe Start lleva al nivel siguiente; las vidas y los cristales se conservan. Lo que falta, hasta el nivel 10 y los dos finales, está en [PLAN.md](PLAN.md).
 
 ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) · 256 KB de PRG + 256 KB de CHR + 8 KB de RAM · NTSC
 
@@ -30,14 +30,16 @@ Al pasar de nivel, el juego enseña una melodía de ocho notas en un pentagrama,
 ## Reglas
 
 - **Dificultad**, al empezar: en EASY recibes la mitad de daño y caer al vacío no mata; en HARD hay más enemigos, pegan más y el jefe se enfurece antes.
-- **Voces**: Aria empieza con CRIMSON y cada Centinela, desde el del nivel 2, guarda otra. Cada una cambia su color, su disparo y su especial, que gasta la barra de voz, y hace el doble de daño a un elemento: FIRE a ICE, ICE a WIND, WIND a THUNDER, THUNDER a WATER y WATER a FIRE. Por ahora el juego entrega FIRE e ICE; las demás se prueban en la sala de `tests/room.py`.
+- **Voces**: Aria empieza con CRIMSON y cada Centinela, desde el del nivel 2, guarda otra. Cada una cambia su color, su disparo y su especial, que gasta la barra de voz, y hace el doble de daño a un elemento: FIRE a ICE, ICE a WIND, WIND a THUNDER, THUNDER a WATER y WATER a FIRE. Por ahora el juego entrega FIRE, ICE, WIND y THUNDER; WATER se prueba en la sala de `tests/room.py`.
 - **Vida**: 8 corazones (16 puntos). **Vidas**: 3. Al acabarse las vidas, Start continúa desde la última baliza con 3 vidas y 0 cristales; Select vuelve al título.
-- **Cristales**: 20 dan una vida extra (hay 23 en el bosque, 16 en la catedral y 21 en la cripta).
+- **Cristales**: 20 dan una vida extra (hay 23 en el bosque, 16 en la catedral, 21 en la cripta, 15 en el puerto y 24 en las azoteas).
 - **Cápsula de corazón**: recupera 3 corazones.
 - **Surge** (rayo): unos 8 segundos de disparos carmesí con el doble de daño y carga en la mitad de tiempo.
 - **Balizas**: 3 puntos de control por nivel. Basta con pasar por ellas; al morir reapareces en la última.
-- **Vida extra**: hay una escondida en cada nivel, y solo se llega por la ruta alta: las pasarelas del bosque, los balcones de la catedral y los de la cripta, donde además la tapa el hielo.
+- **Vida extra**: hay una escondida en cada nivel, y solo se llega por la ruta alta: las pasarelas del bosque, los balcones de la catedral y los de la cripta, donde además la tapa el hielo. En el puerto está bajo una trampilla de madera, que arde con FIRE, y en las azoteas detrás de un ventilador, que se para con ICE.
 - **Hielo**: en el suelo azul Aria patina al soltar la cruceta; con FIRE puesta pisa firme. Los bloques de hielo se derriten con un toque de FIRE, la columna entera.
+- **Viento**: en el puerto cambia de lado cada 3 segundos; las rayas del aire dicen hacia dónde sopla. Empuja a Aria y a muchos enemigos; con ICE puesta y los pies en el suelo no la mueve. Un ventilador se para un rato con un disparo de ICE.
+- **Pararrayos**: en las azoteas cae un rayo en cada varilla cada segundo y medio, con una chispa en la punta medio segundo antes.
 - **Peligros**: las púas quitan media vida; los fosos, una vida entera.
 - Los enemigos destruidos vuelven cuando te alejas y regresas. Lo que recoges no vuelve, salvo las cápsulas de corazón: reaparecen si mueres.
 - Lo que sueltan los enemigos cae al suelo, parpadea en el último segundo y desaparece a los 4 segundos.
@@ -66,10 +68,26 @@ El rayo normal quita 1, con Surge 2 y el cargado 4.
 | Cantor helado | 4 | Cada dos segundos levanta los brazos, toma aire y sopla una nube a la altura del pecho. Se pasa agachada |
 | Mano de hielo | 2 | Junto a las tumbas, el hielo cruje bajo tus pies y sale una mano. No te quedes quieta |
 | Sudario | 2 | Atraviesa las paredes y te sigue, pero solo si le das la espalda. Si lo miras, se tapa la cara y se para |
+| **En el puerto: de WIND menos la cabra, así que ICE les hace el doble** | | |
+| Dron cometa | 2 | Un dron con alas de tela. Con el viento a favor su picado llega más lejos |
+| Polilla de ráfaga | 2 | Entra por donde sopla el viento, a tu altura y ondulando. Se la oye aletear medio segundo antes |
+| Fuelle | 4 | Se abre y sopla un segundo: te empuja hasta 64 px. Congelado sirve de escalón |
+| Veleta | 3 | Gira cuando va a cambiar el viento y, con el cambio, suelta una pluma a la altura del pecho |
+| Cabra de hierro | 4 | Rasca el suelo y embiste. Contra una pared se queda aturdida un segundo, y puede caerse por un borde |
+| Cardo rodante | 1 | Rueda con el viento y se para cuando calla. FIRE lo prende, y el fuego pasa a los que tenga cerca |
+| **En las azoteas: de THUNDER salvo el operario y el paraguas** | | |
+| Operario de cable | 2 | Va y viene colgado de un cable. Levanta el brazo y deja caer una llave inglesa |
+| Nubarrón | 3 | Te sigue por encima, se oscurece y suelta un rayo. Se le acierta saltando |
+| Barrera de bobinas | 4 | Un arco que se enciende y se apaga, con chispas antes. Se rompe por la bobina de abajo |
+| Chispa errante | 2 | Da vueltas al borde de una cornisa. No te persigue |
+| Paraguas | 2 | Baja despacio, se cierra y cae en picado. El torbellino de WIND se lo lleva volando |
+| Búho | 3 | Mira a un lado y a otro. Si te ve, cae un rayo donde te vio |
 | **Los jefes** | | |
 | The Crimson Sentinel | 48 | Disparo a tres alturas, onda de choque por el suelo y embestida. A media vida se enfurece: el cielo se vuelve rojo, ataca con menos pausa y salta hacia Aria |
 | The Black Sentinel | 48 | Los mismos ataques, pero empieza ya enfurecido: salta hacia Aria y ataca con menos pausa desde el primer momento |
 | The Pale Sentinel | 48 | De ICE. Sopla una nube a ras de suelo y derrapa: los dos ataques se saltan. Al levantar los brazos caen carámbanos donde haya una sombra. A media vida caen cinco, y uno queda clavado: es un bloque de hielo que frena su derrape |
+| The Jade Sentinel | 48 | De WIND. Sube, marca un sitio y cae en picado: al clavarse se queda quieto, que es cuando se le pega. Llama al viento y lanza una pluma baja, que se salta, y otra alta, que se pasa agachada; y suelta un remolino a ras de suelo. A media vida son dos, uno por cada lado. Un especial de ICE lo derriba en pleno vuelo |
+| The Amber Sentinel | 48 | De THUNDER. La azotea son cinco columnas: las que parpadean son las que reciben el rayo. También dispara a la altura del pecho, agáchate, y carga el suelo entero: salta. A media vida lo carga dos veces seguidas |
 
 Si Aria y el jefe caen a la vez, cuenta como victoria.
 
@@ -108,6 +126,27 @@ Si Aria y el jefe caen a la vez, cuenta como victoria.
 - Un muro doble de hielo con un guardián detrás.
 - Bajada que resbala con un sudario a la espalda, Surge y foso.
 - Antesala con cápsula y tercera baliza. La puerta del jefe también es de hielo.
+
+**The Howling Pass**:
+
+- Laderas y un puente de cuerda con un ventilador que sopla en contra: ICE lo para.
+- Islotes sobre el vacío, con el viento a favor y en contra.
+- Primera baliza y una corriente que sube hasta el tejado del molino.
+- Tejados con dos fuelles; bajo una trampilla de madera está la vida escondida.
+- Túnel con cardos y otro ventilador al fondo, y tres fosos con zarzas que se saltan con el viento.
+- Segunda baliza, una cabra y una veleta; más islotes, con dos polillas.
+- Puente largo con cabra y fuelle, Surge y, en lo alto, el fragmento.
+- Antesala con la tercera baliza antes de la cumbre, que tiene dos plataformas.
+
+**The Storm Spires**:
+
+- Dos vacíos entre azoteas que solo se cruzan planeando con WIND.
+- Azotea con pararrayos y una vagoneta que va por su cable sobre el vacío.
+- Chimeneas con dos nubarrones y chispas.
+- Cornisa con un búho; la vida escondida está detrás de un ventilador.
+- Foso con un alero: el fragmento está debajo y se llega volviendo en el aire.
+- Dos barreras de bobinas, otra vagoneta entre pararrayos y el último vacío, con Surge al llegar.
+- Antesala con la tercera baliza antes de la última azotea, la del jefe.
 
 ## Construir desde el código
 

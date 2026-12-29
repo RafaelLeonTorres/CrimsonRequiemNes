@@ -86,9 +86,15 @@ class Game:
         base = self.e.symbols["o_type"]
         return [i for i in range(MAX_OBJ) if self.e.ram[base + i] in kinds]
 
+    step = 0                      # tipo de enemigo que se queda, congelado, para subirse a él
+
     def clear_enemies(self):
+        at = self.e.symbols
         for i in self.objects(*range(1, PLATFORM)):
-            self.e[self.e.symbols["o_type"] + i] = 0
+            if self.e[at["o_type"] + i] == self.step:
+                self.e[at["o_ice"] + i], self.e[at["o_solid"] + i] = 200, 2
+            else:
+                self.e[at["o_type"] + i] = 0
         for i in range(EBULLETS):
             self.e[self.e.symbols["e_type"] + i] = 0
 
@@ -399,8 +405,8 @@ MOVES = [
     (("LEFT A", 24), ("LEFT", 12)),
     (("A", 30),),                                             # a una pasarela que tiene justo encima
 ]
-TAPS = [(("B", 2), ("", 22)), (("DOWN", 4), ("DOWN B", 20)), (("A", 14), ("A B", 20))]      # de pie, agachada y saltando
-GLIDES = [(("RIGHT A", 100),), (("LEFT A", 100),)]                                          # hasta tocar suelo
+TAPS = [(("B", 2), ("", 46)), (("DOWN", 4), ("DOWN B", 20)), (("A", 14), ("A B", 20))]      # de pie, agachada y saltando
+GLIDES = [(("RIGHT A", 100),), (("LEFT A", 100),), (("RIGHT A", 16), ("", 22), ("LEFT A", 100))]      # hasta tocar suelo; la última, de vuelta bajo un alero
 
 
 def presses(g, move):
@@ -430,11 +436,17 @@ def do_move(g, move, each=lambda: None):
     return bool(e["grounded"])
 
 
-def place_key(g, step):
-    """Lo que distingue un sitio de otro para el explorador: dónde está (de step en step píxeles), su voz, cómo ha dejado el mapa y dónde van las plataformas."""
+def windy_columns(g, area):
+    """Las columnas a menos de 12 de un bloque gust_level de esa zona: solo en ellas importa hacia dónde sopla."""
+    ram, kinds, level = bytes(memoryview(g.e.wram)[:0xC00]), bytes(memoryview(g.e.wram)[0x1000:0x1080]), list(art.KINDS).index("gust_level") + 1
+    return {near for i in range(0xC00) if i % 16 < 13 and area[0] <= i < area[1] and kinds[ram[i]] == level for near in range(i // 16 - 12, i // 16 + 13)}
+
+
+def place_key(g, step, windy):
+    """Lo que distingue un sitio de otro para el explorador: dónde está (de step en step píxeles), si viene corriendo, su voz, cómo ha dejado el mapa y dónde van las plataformas."""
     e, at = g.e, g.e.symbols
     boats = tuple((e[at["o_x"] + i] >> 4, e[at["o_y"] + i] >> 4) for i in g.objects(PLATFORM))
-    return (e["px", 2] // step, e["py", 2] // 8, e["voice"], e["gust_dir"], boats, hash(bytes(memoryview(e.wram)[:0xC00])))
+    return (e["px", 2] // step, e["py", 2] // 8, e["pvx", 2] >> 9 == 1, e["voice"], e["px", 2] // 16 in windy and e["gust_dir"], boats, hash(bytes(memoryview(e.wram)[:0xC00])))
 
 
 def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000, step=12):
@@ -447,7 +459,7 @@ def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000, step
     moves = MOVES + (TAPS if len(voices) > 1 or voices[0] else []) + (GLIDES if WIND in voices else []) + (list(voices) if len(voices) > 1 else [])
     e.load(start)
     use(g, voices[0])
-    stack, seen, tried, best = [(e.save(), 0, None)], set(), 0, 0
+    stack, seen, tried, best, windy = [(e.save(), 0, None)], set(), 0, 0, windy_columns(g, area)
     while stack:
         state, n, path = stack.pop()
         if n >= len(moves):
@@ -468,7 +480,7 @@ def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000, step
                 steps.append(path[0])
                 path = path[1]
             return e.save(), steps[::-1], tried
-        key = place_key(g, step)
+        key = place_key(g, step, windy)
         if key not in seen:
             seen.add(key)
             stack.append((e.save(), 0, (move, path)))

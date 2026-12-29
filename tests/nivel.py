@@ -22,6 +22,9 @@ from cpu import frozen
 CORES = ("fceumm", "mesen", "nestopia")
 ELEMENTS = {"ninguno": 0, "FIRE": 1, "ICE": 2, "WIND": 3, "THUNDER": 4, "WATER": 5}
 PRIZES = {"vida": "L", "fragmento": "J", "Surge": "U"}
+STEPS = {(4, "J"): "O"}           # premios a los que se llega subiéndose a ese enemigo, congelado con ICE
+# los bloques en los que cada voz cambia lo que Aria puede hacer; WIND planea en cualquier sitio
+ACTS = {FIRE: {"ice", "melt"}, ICE: {"fan", "gust_right", "gust_left", "gust_level", "gust_up"}, THUNDER: {"conductor", "live"}, WATER: {"lava", "hot", "flame"}}
 COST_LIMIT = 1500                 # ciclos de un enemigo por cuadro, entre moverse y dibujarse
 FLICKER_LIMIT = 22                # tanto por ciento de cuadros con más de 8 sprites en una línea, disparando sin parar
 
@@ -61,6 +64,13 @@ def plan(level):
 def voices_at(level):
     """Con qué voces se llega a ese nivel."""
     return tuple(range(max(1, min(6, level - 1))))
+
+
+def explorers(level, without=None):
+    """Las que lleva el explorador: esas, menos la que se diga y las que en ese nivel no cambian nada. Cada una de más multiplica la búsqueda."""
+    kinds = {b.args[1] for b in art.parse(ROOT / "assets" / "art" / f"tiles{level}.txt")[2] if b.kind == "metatile"}
+    useful = tuple(v for v in voices_at(level) if v != without and (v == WIND or kinds & ACTS.get(v, set())))
+    return useful if useful and "ice" not in kinds else (CRIMSON, *useful)
 
 
 def check_content(level):
@@ -113,8 +123,10 @@ def job_cross(level, part):
     """De una baliza a la siguiente con las voces que se tienen; y luego lo mismo con enemigos, invulnerable y disparando, para medir."""
     e = G.e
     start = start_level(G, STATES, level, checkpoint=part)
+    if e["hp"] < e["max_hp"]:
+        return f"FALLO al reaparecer en la baliza {part} le pegan antes de que pueda moverse", 0, 0
     goal = (lambda: e["boss_state"]) if part == 3 else (lambda: e["checkpoint"] > part)
-    state, way, tried = search(G, start, goal, voices_at(level))
+    state, way, tried = search(G, start, goal, explorers(level))
     if not state:
         return f"FALLO de la baliza {part} no se llega a la siguiente: lo más lejos, x={way} (tramo {way // 256}, columna {way % 256 // 16})", 0, 0
     e.load(start)
@@ -152,7 +164,7 @@ def reach_chunk(level, chunk, beacons):
     start = start_level(G, STATES, level, checkpoint=part)
     if chunk == 0:
         return start
-    state, way, _ = search(G, start, lambda: G.e["px", 2] >= chunk * 256 + 4, voices_at(level))
+    state, way, _ = search(G, start, lambda: G.e["px", 2] >= chunk * 256 + 4, explorers(level))
     check(state, f"no se llega al tramo {chunk}: lo más lejos, x={way}")
     return state
 
@@ -161,11 +173,10 @@ def job_gate(level, chunk, voice, beacons):
     """Sin esa voz no se pasa de ese tramo, aunque se prueben todas las demás."""
     e = G.e
     start = reach_chunk(level, chunk, beacons)
-    others = tuple(v for v in voices_at(level) if v != voice)
     if e["px", 2] >= (chunk + 1) * 256:
         return f"FALLO la puerta de {VOICES[voice]} del tramo {chunk} ya se ha pasado al llegar"
     goal = lambda: e["boss_state"] or e["px", 2] >= (chunk + 1) * 256 + 8  # noqa: E731
-    state, way, tried = search(G, start, goal, others, area=(chunk * 256 - 128, 0xFFFF), step=4)
+    state, way, tried = search(G, start, goal, explorers(level, voice), area=(chunk * 256 - 128, 0xFFFF), step=4)
     if state:
         return f"FALLO el tramo {chunk} se cruza sin {VOICES[voice]}: {way}"
     return f"tramo {chunk}: sin {VOICES[voice]} no se pasa (lo más lejos, columna {way % 256 // 16}; {tried} jugadas)"
@@ -173,27 +184,35 @@ def job_gate(level, chunk, voice, beacons):
 
 def job_prize(level, chunk, letter, voice, beacons):
     """El premio se alcanza con las voces que se tienen y no sin la que pide."""
-    name = next(n for n, ch in PRIZES.items() if ch == letter)
+    name, step = next(n for n, ch in PRIZES.items() if ch == letter), STEPS.get((level, letter))
+    G.step = kind(step) if step else 0
     start = reach_chunk(level, chunk, beacons)
-    taken, area = item_taken(letter), (chunk * 256 - 256, chunk * 256 + 512)
-    state, way, tried = search(G, start, taken, voices_at(level), area)
+    taken, area = item_taken(letter), (chunk * 256, chunk * 256 + 288)
+    state, way, tried = search(G, start, taken, explorers(level), area)
+    G.step = 0
     if not state:
         return f"FALLO no se alcanza {name} en el tramo {chunk} ({tried} jugadas)"
     if voice:
-        others = tuple(v for v in voices_at(level) if v != voice)
-        if search(G, start, taken, others, area, step=4)[0]:
+        if search(G, start, taken, explorers(level, None if step else voice), area, step=4)[0]:      # sin escalón, ni con todas
             return f"FALLO {name} del tramo {chunk} se coge sin {VOICES[voice]}"
     return f"{name} del tramo {chunk}: en {len(way)} jugadas" + (f", y sin {VOICES[voice]} no se llega" if voice else "")
 
 
-def field(e):
-    """El campo de juego sin sprites."""
+def pinned(e, x, frames, *buttons):
+    """Esos cuadros sin que el viento, si lo hay, mueva a Aria y con ella la cámara."""
+    for _ in range(frames):
+        e["px", 2], e["pvx", 2] = x, 0
+        e.run(1, *buttons)
+
+
+def field(e, x):
+    """El campo de juego sin sprites, con Aria en x."""
     shown = e["ppumask"]
     e["ppumask"] = 0x0A
-    e.run(2)
+    pinned(e, x, 2)
     data = bytes(e.raw[0])
     e["ppumask"] = shown
-    e.run(1)
+    pinned(e, x, 1)
     return data
 
 
@@ -216,11 +235,13 @@ def job_photos(level, first, menu):
         hold(G, 3)
         e.ram[types:types + MAX_OBJ] = bytes(MAX_OBJ)            # sin golpes, premios ni nadie que aparezca: el marcador no cambia
         e["pal_dirty"], e["invuln"], e["spawn_end"] = 1, 90, 1
-        e.run(2)
-        before = field(e)
+        x = e["px", 2]
+        pinned(e, x, 2)
+        before = field(e, x)
         for _ in range(2):
-            e.press("START", 14)
-        if e["state"] != PLAY or field(e) != before:
+            pinned(e, x, 2, "START")
+            pinned(e, x, 14)
+        if e["state"] != PLAY or field(e, x) != before:
             wrong.append(chunk)
     return f"FALLO el menú deja restos en los tramos {wrong}" if wrong else f"tramos {first} a {first + 2}: fotos" + (" y menú limpio" if menu else "")
 

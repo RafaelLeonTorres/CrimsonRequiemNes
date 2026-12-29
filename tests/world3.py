@@ -1,85 +1,7 @@
 """Los enemigos del nivel 3."""
-from game import *  # noqa: F401,F403
+from foes import *  # noqa: F401,F403
 
 LEVEL = 3
-FX_BOOM, FX_SPARK = 1, 3
-FLAT = ["." * 32] * 11 + ["#" * 32] * 2
-# entre un muro (columna 21) y un foso (columnas 16 y 17)
-PEN = ["." * 32] * 9 + ["." * 21 + "#" + "." * 10] * 2 + ["#" * 16 + ".." + "#" * 14] * 2
-HERE = (STAGE + 15) * 16          # la columna en la que stage deja a Aria
-
-
-def rows_with(cells, base=FLAT):
-    """FLAT con esos caracteres cambiados: {(columna, fila): carácter}."""
-    rows = [list(r) for r in base]
-    for (c, r), ch in cells.items():
-        rows[r][c] = ch
-    return ["".join(r) for r in rows]
-
-
-def oam(g, name):
-    """Los sprites en pantalla de ese dibujo, como (x, tile, atributos); vacío si no se ve entero."""
-    data = g.rom("world3.ms_" + name, 64)
-    tiles = set()
-    for i in range(1, 64, 4):
-        if data[i] & 0x80:
-            break
-        tiles.add(data[i + 2])
-    found = [(g.e.ram[i + 3], g.e.ram[i + 1], g.e.ram[i + 2]) for i in range(0x200, 0x300, 4) if g.e.ram[i] < 239 and g.e.ram[i + 1] in tiles]
-    return found if tiles == {t for _, t, _ in found} else []
-
-
-def watch(g, names, frames):
-    """Cuáles de esos dibujos llegan a verse en esos cuadros."""
-    seen = set()
-    for _ in range(frames):
-        g.e["invuln"] = 60
-        g.run(1)
-        seen |= {n for n in names if oam(g, n)}
-    return seen
-
-
-def fx(g):
-    return [g.e[g.e.symbols["f_type"] + i] for i in range(6)]
-
-
-def shoot(g, read, dy, kind_=1):
-    put_shot(g.e, 0, kind_, left(read) - 10, read("o_y") + dy)
-    g.run(12)
-
-
-def elements(g, states, letter, dy, y=None, **fields):
-    """De 6 de vida: CRIMSON quita 1, FIRE el doble y ICE, su elemento, nada."""
-    for voice, rest in ((CRIMSON, 5), (FIRE, 4), (ICE, 6)):
-        stage(g, states, LEVEL)
-        read = foe(g, letter, 90, y=y, o_hp=6, **fields)
-        use(g, voice)
-        shoot(g, read, dy)
-        check(read("o_hp") == rest, f"{letter} con {VOICES[voice]} le quedan {read('o_hp')} de 6")
-
-
-def dies(g, states, letter, dy, n, y=None, **fields):
-    stage(g, states, LEVEL)
-    read = foe(g, letter, 90, y=y, **fields)
-    got = hits_to_kill(g, read, letter, dy)
-    check(got == n, f"{letter} aguanta {got} disparos")
-
-
-def pen(g, states, letter, slot_y, frames, lo, hi, **fields):
-    """Va entre el foso y el muro sin caerse ni atravesarlo: devuelve por dónde anda, desde la columna 18."""
-    e = g.e
-    stage(g, states, LEVEL, PEN)
-    e["px", 2] = (STAGE + 13) * 16
-    read, seen = put_enemy(g, kind(letter), (STAGE + 19) * 16, slot_y, hp=3, **fields), set()
-    for _ in range(frames):
-        e["invuln"] = 60
-        g.run(1)
-        seen.add((left(read) - (STAGE + 18) * 16, read("o_dir")))
-    xs = [x for x, _ in seen]
-    check(read("o_type") == kind(letter) and lo[0] <= min(xs) <= lo[1] and hi[0] <= max(xs) <= hi[1],
-          f"{letter} anda de {min(xs)} a {max(xs)}")
-    return read, seen
-
 
 def test_frost_walker(g, states):
     """El andante helado anda medio píxel por cuadro, da la vuelta en muros y fosos, quita 3 y aguanta 3."""
@@ -91,7 +13,7 @@ def test_frost_walker(g, states):
     g.shot("w3-andante")
     check(watch(g, ("W0", "W1"), 40) == {"W0", "W1"}, "no mueve las patas")
 
-    _, seen = pen(g, states, "W", 160, 500, (-4, 0), (32, 36))
+    _, seen = pen(g, states, LEVEL, "W", 160, 500, (-4, 0), (32, 36))
     check(len({d for _, d in seen}) == 2, "no se vuelve")
 
     stage(g, states, LEVEL)
@@ -105,8 +27,8 @@ def test_frost_walker(g, states):
     g.run(20, "RIGHT", "A")
     g.run(30, "RIGHT")
     check(lost(g) == 0 and g.e["px", 2] > left(read) + 16, "no se salta")
-    dies(g, states, "W", 8, 3)
-    elements(g, states, "W", 8)
+    dies(g, states, LEVEL, "W", 8, 3)
+    elements(g, states, LEVEL, "W", 8)
 
 
 def test_frost_guard(g, states):
@@ -169,8 +91,8 @@ def test_frost_guard(g, states):
     g.run(90, "LEFT")
     check(lost(g) == 0, "andando no se le deja atrás")
 
-    dies(g, states, "E", 14, 3, o_state=1)
-    elements(g, states, "E", 14, o_state=1)
+    dies(g, states, LEVEL, "E", 14, 3, o_state=1)
+    elements(g, states, LEVEL, "E", 14, o_state=1)
 
 
 def test_frost_shield(g, states):
@@ -295,8 +217,8 @@ def test_icicle(g, states):
     read = foe(g, "N", 90, y=112)
     g.run(2)
     g.shot("w3-carambano")
-    dies(g, states, "N", 8, 1, y=150)
-    elements(g, states, "N", 8, y=150)
+    dies(g, states, LEVEL, "N", 8, 1, y=150)
+    elements(g, states, LEVEL, "N", 8, y=150)
 
 
 def test_singer(g, states):
@@ -364,8 +286,8 @@ def test_singer(g, states):
     g.run(2)
     check(read("o_dir") == 0, "se vuelve mientras sopla")
 
-    dies(g, states, "O", 16, 4)
-    elements(g, states, "O", 16)
+    dies(g, states, LEVEL, "O", 16, 4)
+    elements(g, states, LEVEL, "O", 16)
 
 
 def test_ice_hand(g, states):
@@ -457,8 +379,8 @@ def test_ice_hand(g, states):
         else:
             check(read("o_state") == 2 and left(read) == HERE + want, f"{name}: sale en {left(read) - HERE}, estado {read('o_state')}")
 
-    dies(g, states, "Q", 8, 2, o_state=3, o_timer=200)
-    elements(g, states, "Q", 8, o_state=3, o_timer=200)
+    dies(g, states, LEVEL, "Q", 8, 2, o_state=3, o_timer=200)
+    elements(g, states, LEVEL, "Q", 8, o_state=3, o_timer=200)
 
 
 def test_shroud(g, states):
@@ -523,5 +445,5 @@ def test_shroud(g, states):
     read = foe(g, "X", 90)
     shoot(g, read, 12)
     check(read("o_hp") == 1, "tapado no recibe golpes")
-    dies(g, states, "X", 12, 2)
-    elements(g, states, "X", 12)
+    dies(g, states, LEVEL, "X", 12, 2)
+    elements(g, states, LEVEL, "X", 12)
