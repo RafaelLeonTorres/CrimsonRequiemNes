@@ -522,12 +522,16 @@ empty_block:
     pla
     jmp block_set
 
-; C=0 y A = el bloque de (cx, cy) si es aire sin efecto
+; C=0 y A = el bloque de (cx, cy) si es aire sin efecto o agua
 plain_air:
     ldx #0
     jsr coll_at
     ora mt_kind,x
     cmp #1
+    bcc @done
+    sbc #K_WATER          ; las cuatro clases de agua van seguidas
+    cmp #K_STREAM_LEFT+1-K_WATER
+@done:
     txa
     rts
 

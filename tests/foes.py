@@ -1,4 +1,4 @@
-"""Ayudas para probar los enemigos de cualquier nivel: las usan world3.py, world4.py y world5.py."""
+"""Ayudas para probar los enemigos de cualquier nivel: las usan world3.py y los siguientes."""
 from game import *  # noqa: F401,F403
 
 FX_BOOM, FX_SPARK = 1, 3

@@ -436,10 +436,10 @@ def do_move(g, move, each=lambda: None):
     return bool(e["grounded"])
 
 
-def windy_columns(g, area):
-    """Las columnas a menos de 12 de un bloque gust_level de esa zona: solo en ellas importa hacia dónde sopla."""
-    ram, kinds, level = bytes(memoryview(g.e.wram)[:0xC00]), bytes(memoryview(g.e.wram)[0x1000:0x1080]), list(art.KINDS).index("gust_level") + 1
-    return {near for i in range(0xC00) if i % 16 < 13 and area[0] <= i < area[1] and kinds[ram[i]] == level for near in range(i // 16 - 12, i // 16 + 13)}
+def columns_with(g, area, *names):
+    """Las columnas de esa zona con algún bloque de esas clases (art.KINDS)."""
+    ram, kinds, wanted = bytes(memoryview(g.e.wram)[:0xC00]), bytes(memoryview(g.e.wram)[0x1000:0x1080]), {list(art.KINDS).index(n) + 1 for n in names}
+    return {i // 16 for i in range(0xC00) if i % 16 < 13 and area[0] <= i < area[1] and kinds[ram[i]] in wanted}
 
 
 def place_key(g, step, windy):
@@ -456,10 +456,13 @@ def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000, step
     Para encontrar un camino basta un paso de 12 píxeles; para fiarse de que no lo hay, 4.
     """
     e = g.e
-    moves = MOVES + (TAPS if len(voices) > 1 or voices[0] else []) + (GLIDES if WIND in voices else []) + (list(voices) if len(voices) > 1 else [])
     e.load(start)
+    if not columns_with(g, area, "lava", "flame"):      # WATER no serviría más que para hacer rocas fuera de la zona, y cada una multiplica los sitios
+        voices = [v for v in voices if v != WATER] or [CRIMSON]
+    moves = MOVES + (TAPS if len(voices) > 1 or voices[0] else []) + (GLIDES if WIND in voices else []) + (list(voices) if len(voices) > 1 else [])
     use(g, voices[0])
-    stack, seen, tried, best, windy = [(e.save(), 0, None)], set(), 0, 0, windy_columns(g, area)
+    windy = {near for c in columns_with(g, area, "gust_level") for near in range(c - 12, c + 13)}      # solo ahí importa hacia dónde sopla
+    stack, seen, tried, best = [(e.save(), 0, None)], set(), 0, 0
     while stack:
         state, n, path = stack.pop()
         if n >= len(moves):

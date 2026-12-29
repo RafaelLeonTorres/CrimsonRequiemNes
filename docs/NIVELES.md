@@ -84,6 +84,7 @@ Reciben X = enemigo y lo conservan. Cambian A, Y, `cx`, `cy` y `tmp` a `tmp+5`.
 | `foe_move` | suma `o_vx` y `o_vy` (8.8, con signo) a su posición. Si cae por debajo de y = 216, desaparece |
 | `foe_floor` | después de `foe_move`: C=1 si pisa suelo, y lo deja justo encima |
 | `foe_blocked`, `foe_edge` | C=1 si delante tiene una pared o unas púas; si se le acaba el suelo |
+| `foe_ledge` | lo mismo que `foe_edge`, más barato, justo después de `foe_blocked` |
 | `foe_muzzle` | (`cx`, `cy`) = un punto de su dibujo: A = dx mirando a la derecha, Y = dx mirando a la izquierda, `tmp` = dy |
 | `foe_shoot` | lanza desde (`cx`, `cy`) la bala A hacia donde mira. `tmp` = velocidad horizontal como si mirase a la derecha y `tmp+2` = vertical, las dos de 16 bits (8.8). C=1 e Y = su hueco |
 | `foe_aim` + `foe_throw` | lo mismo apuntando a Aria: `foe_aim` con A = medios píxeles por cuadro (2 a 8) deja `tmp` y `tmp+2`; luego `foe_throw` con A = bala |
@@ -94,6 +95,14 @@ Reciben X = enemigo y lo conservan. Cambian A, Y, `cx`, `cy` y `tmp` a `tmp+5`.
 Del motor también valen: `coll_at` (A = `COL_AIR`, `COL_SOLID`, `COL_PLATFORM` o `COL_HAZARD` del punto `cx`, `cy`, los dos de 16 bits; cambia X), `kind_at` (A = efecto del bloque, `K_WATER`...), `random` (A al azar; conserva X), `play_sfx` (A = `SFX_x`; conserva X e Y), `fx_spawn` (A = `FX_POOF`, `FX_SPARK`, `FX_DUST` o `FX_BOOM` en `cx`, `cy`; cambia X), `player_damage_by` (A = daño, X = elemento), `block_set` y `block_temp` (A = bloque para el punto `cx`, `cy`; el segundo dura X × 4 cuadros). El número de un bloque es `BLOCK_nombre`, con el nombre que lleva en `tiles{N}.txt`; no lo escribas a mano, que cambia al añadir otros. `frame` cuenta cuadros. Tras una rutina que cambia X: `ldx obj_i`.
 
 Sonidos que hay: `SFX_ENEMY_SHOT`, `SFX_ALERT` (aviso), `SFX_SLAM` (golpe pesado), `SFX_CLINK` (rebote), `SFX_EXPLODE`, `SFX_HIT`, `SFX_LAND`, `SFX_FLAME`, `SFX_ZAP`, `SFX_BOLT`, `SFX_FREEZE`, `SFX_MELT`, `SFX_SPLASH`, `SFX_WHIRL`, `SFX_SHARD`, `SFX_BLADE`, `SFX_DROP`, `SFX_GRATE`. Un aviso suena una vez, no en cada cuadro.
+
+### Algo grande que se mueve: con bloques
+
+La prensa del nivel 7 mide dos bloques por dos y baja cinco. Con sprites eran ocho, y solo dibujarlos pasaba del tiempo de un enemigo; con bloques del fondo no gasta ninguno. El ejemplo es `press_paint`, en `src/world7.asm`: baja por la columna con `lvl_ptr` y llama a `block_put`, que es `block_set` sin buscar el sitio. Lo que hay que saber para repetirlo:
+
+- A la pantalla sube una sola columna de bloques por cuadro. Si mide dos de ancho, una mitad va un cuadro por detrás; si se mueven dos cosas a la vez, se ven partidas. Por eso las prensas siguen todas el mismo reloj y ninguna sube mientras otra cae.
+- Repinta solo las filas que cambian. Entera, una prensa gastaba 1.764 ciclos.
+- Deja puesto en el mapa cómo es en reposo, y que el enemigo busque desde ahí su techo y su suelo.
 
 ### Balas
 
@@ -151,7 +160,7 @@ def test_trap(g, states):
     check(lost(g) == 3, f"quita {lost(g)}")
 ```
 
-Los modelos más completos son `tests/world4.py` y `tests/world5.py`.
+Los modelos más completos son de `tests/world4.py` a `tests/world7.py`.
 
 | Ayuda | Qué hace |
 |---|---|
@@ -189,7 +198,7 @@ En cada límite de tramo cambia el byte alto de la x; en el escenario de las pru
 
 Antes de entregar, rompe tu código a propósito: `python tests/rompe.py cambios.txt world{N}`, con unos veinte cambios de números, signos y saltos, uno por línea (`archivo | texto | reemplazo`). Un cambio que no note ninguna prueba pide una prueba, o ese código sobra. Alguien hará después otros veinte. Si las pruebas tardan más de 20 segundos, repártelas en una lista `GROUPS`, como en `tests/boss3.py`: cada grupo va en su proceso.
 
-`tests/nivel.py N --enemigos` mira además la vida y el elemento, y el tiempo: 1.500 ciclos por cuadro cada uno, entre moverse y dibujarse. `foe_walk` gasta unos 500; un `coll_at`, 100. Pintar cuesta unos 320 más 95 por sprite, y 150 por cada uno si el enemigo está a medio salir de la pantalla. Con siete sprites o más no cabe en ese borde: allí pinta solo el cuerpo y deja fuera las rayas o los arcos, como hacen el fuelle y la barrera de bobinas. Para recorrer una columna entera, léela de `level_ram` como `ray_at` en `src/world5.asm`, no con un `coll_at` por fila.
+`tests/nivel.py N --enemigos` mira además la vida y el elemento, y el tiempo: 1.500 ciclos por cuadro cada uno, entre moverse y dibujarse. `foe_walk` gasta unos 450; un `coll_at`, 100. Pintar cuesta unos 320 más 95 por sprite, y 150 por cada uno si el enemigo está a medio salir de la pantalla. Con siete sprites o más no cabe en ese borde: allí pinta solo el cuerpo y deja fuera las rayas o los arcos, como hacen el fuelle y la barrera de bobinas. Para recorrer una columna entera, léela de `level_ram` como `ray_at` en `src/world5.asm`, no con un `coll_at` por fila.
 
 ## Mapa: `assets/level{N}.txt` y `assets/art/tiles{N}.txt`
 
@@ -215,9 +224,9 @@ Un bloque es `metatile nombre paleta clase carácter`, y 16 filas de 16 píxeles
 | `blow_right`, `blow_left` | el chorro del ventilador, 3 px por cuadro: ocupa su fila hasta donde llegue |
 | `water`, `live` | agua; agua electrificada, que quita 2 un segundo de cada tres y con THUNDER nada |
 | `stream_right`, `stream_left` | agua con corriente |
-| `conductor`, `grate` | un toque de THUNDER lo enciende y abre la primera reja a su derecha, a 16 bloques como mucho. Detrás del conductor va el mismo encendido, `solid` |
+| `conductor`, `grate` | un toque de THUNDER lo enciende y abre la primera reja a su derecha, a 16 bloques como mucho. Detrás del conductor va el mismo encendido, `solid`. Al abrirse, la reja deja lo que tenga al lado, aire o agua |
 | `lava` | caer en ella es perder. Una gota de WATER la hace roca: el bloque `solid` que va detrás |
-| `hot`, `flame` | suelo al rojo y llama: quitan 2, con WATER nada; la gota apaga la llama |
+| `hot`, `flame` | suelo al rojo y llama: quitan 2. Con WATER el suelo no quema y la llama quita 1; la gota la apaga |
 
 El arte de cada bloque ocupa una sola paleta de fondo (`bg0`, `bg1`, `bg2`). Caben 256 dibujos de 8 × 8 menos los 109 de la letra y el marcador: unos 145 distintos, y 128 bloques. Si no cabe, repite trozos.
 
@@ -234,14 +243,17 @@ Lo que Aria puede hacer, medido en el juego. Diseña con ello:
 
 Reglas: un peligro nuevo se estrena donde fallar no cuesta nada. No se estrenan dos enemigos en el mismo tramo. Nada que mate queda fuera de la pantalla cuando hay que saltar. Aria nunca se queda encerrada: o hay salida o es un foso. Un enemigo que persigue no puede alcanzar a quien pasa andando sin pararse. La arena (tramo 11) no se toca: el jefe cuenta con ella.
 
-Lo que costó acertar en los niveles 4 y 5:
+Lo que costó acertar en los niveles 4 a 7:
 
 - Un ventilador que hay que parar con ICE va a 8 bloques como mucho del sitio en calma desde el que se le dispara: más lejos, el disparo sale de la pantalla antes de llegar.
 - Si se salta corriendo antes de planear, el planeo llega más lejos que parado. Mide los vacíos con carrera.
 - Un cuarto con un premio necesita salida. Si se entra cayendo por una trampilla, tiene que haber un escalón para volver.
 - Un premio puede pedir subirse a un enemigo congelado con ICE. Dilo en `STEPS`, en `tests/nivel.py`, para que el explorador lo tenga en cuenta.
-- Con los enemigos de verdad hay que repetir `--mapa`: los provisionales no muestran si uno alcanza a Aria nada más reaparecer en una baliza. El informe lo dice, y se arregla con una valla o apartándolo 80 px.
+- Con los enemigos de verdad hay que repetir `--mapa`: los provisionales no muestran si uno alcanza a Aria nada más reaparecer en una baliza. El informe lo dice, y se arregla con una valla, apartándolo 80 px o poniendo la baliza detrás de él.
 - El viento que cambia de lado multiplica la búsqueda del explorador. Solo lo mira a 12 columnas o menos de un bloque `gust_level`: no llenes de ellos un tramo que no los necesita.
+- Con WATER pasa igual: cada roca es un mapa distinto. El explorador solo la usa en los tramos con lava o llamas.
+- Un andante no se queda en su tramo. En el 7 los del molde pasaban al anterior y se juntaban con las brasas. Un escalón de un bloque lo para.
+- Lo que suelta enemigos sin parar necesita un tope de los que puede haber vivos. Con tres andantes, el 29 % de los cuadros de esa baliza pasaban de 8 sprites en una línea; con dos y el escalón, el nivel entero queda en el 18 %.
 
 Lo decorativo no se puede confundir con el suelo: el suelo lleva un borde claro arriba, el fondo es más oscuro y no lo lleva, y lo que hace daño tiene un color que nada más usa en el nivel. Un color significa lo mismo en los doce tramos, y se dice en la cabecera de `tiles{N}.txt`: en la cripta, el azul vivo resbala o se derrite, el gris es piedra que no resbala, el rojo hace daño y el azul apagado es fondo. Las columnas van del suelo al techo, y las cadenas y las lámparas cuelgan de algo.
 
@@ -276,7 +288,7 @@ Rutinas: `boss_face` (mira a Aria), `boss_gravity` (cae; C=1 si está en el suel
 
 `bank_draw` empieza con el sitio del jefe ya puesto: `ldy #MS_x` y `jsr paint`. Para pintar otra cosa, como la sombra de algo que va a caer, pon su punto del nivel en `cx` y `cy` (16 bits), llama a `screen_pos` y luego a `paint`.
 
-Los ejemplos son `src/boss3.asm`, que cambia sus cajas con la postura, pinta sombras y deja un bloque en la arena; `src/boss4.asm`, que vuela y mueve el viento, y `src/boss5.asm`, que avisa haciendo parpadear una paleta del fondo. El jefe se dibuja en 64 celdas propias; 32 px de ancho son 4 sprites por línea, y Aria gasta 3: una nube de 48 px a su lado parpadea. El arte mira a la izquierda.
+Los ejemplos son `src/boss3.asm`, que cambia sus cajas con la postura, pinta sombras y deja un bloque en la arena; `src/boss4.asm`, que vuela y mueve el viento; `src/boss5.asm`, que avisa haciendo parpadear una paleta del fondo; `src/boss6.asm`, que nada y arrastra a Aria; y `src/boss7.asm`, que baja una prensa y pone el suelo al rojo. El jefe se dibuja en 64 celdas propias; 32 px de ancho son 4 sprites por línea, y Aria gasta 3: una nube de 48 px a su lado parpadea. El arte mira a la izquierda.
 
 Si el plan no da el daño, su cuerpo y sus embestidas quitan 4, y los demás ataques, 3.
 

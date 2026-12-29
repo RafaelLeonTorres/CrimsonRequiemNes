@@ -232,6 +232,7 @@ foe_wall:
 ; C=1 si delante se le acaba el suelo
 foe_edge:
     jsr foe_front
+foe_ledge:                ; lo mismo, con cx ya puesto por foe_front o por foe_blocked
     jsr foe_feet
     jsr foe_class
     cmp #COL_SOLID
@@ -250,7 +251,7 @@ foe_walk:
     sty tmp+5
     jsr foe_blocked
     bcs @turn
-    jsr foe_edge
+    jsr foe_ledge
     bcs @turn
     lda o_dir,x
     bne @left
