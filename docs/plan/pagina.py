@@ -91,11 +91,14 @@ def convert(lines):
 
 
 def main():
-    intro, body, sections = convert((ROOT / "PLAN.md").read_text(encoding="utf-8").split("\n"))
+    plan = (ROOT / "PLAN.md").read_text(encoding="utf-8").split("\n")
+    intro, body, sections = convert(plan)
+    # la cabecera dice lo que esté en negrita en el primer párrafo del plan
+    state = " ".join(part.rstrip(".") + "." for part in re.findall(r"\*\*(.+?)\*\*", plan[2]))
     assert len(sections) == len(SHORT), f"{len(sections)} secciones y {len(SHORT)} nombres en SHORT"
     nav = "".join(f'<a href="#{where}">{name}</a>' for where, name in zip(sections, SHORT))
     page = (HERE / "plantilla.html").read_text(encoding="utf-8")
-    for mark, text in (("{{nav}}", nav), ("{{intro}}", intro), ("{{cuerpo}}", body)):
+    for mark, text in (("{{nav}}", nav), ("{{estado}}", state), ("{{intro}}", intro), ("{{cuerpo}}", body)):
         page = page.replace(mark, text)
     (ROOT / "PLAN.html").write_text(page, encoding="utf-8", newline="\n")
     print(f"PLAN.html: {len(page) // 1024} KB, {len(sections)} secciones")
