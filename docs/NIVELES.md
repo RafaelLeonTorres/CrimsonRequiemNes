@@ -298,6 +298,15 @@ Las pruebas empiezan con `from bosses import *`, que trae también lo de `game.p
 
 En las pruebas, `arena(g, states, N, voice, dif)` deja el combate empezado y al jefe en su primer reposo. Para probar un ataque se escribe `e["boss_state"]` y `e["boss_timer"]`. De cada postura se prueba su dibujo, con `drawn(g, "boss{N}.ms_boss_x")`, y sus cajas, un píxel dentro y uno fuera. `tests/nivel.py N --jefe` enfrenta al jefe con robots en las tres dificultades.
 
+## El README
+
+Con el nivel terminado, su sección en `README.md`:
+
+1. Sus líneas en `NIVELES`, `JEFES` y `ENEMIGOS` de `tools/capturas.py`: tres escenas con algo pasando, el jefe a media jugada y cada enemigo en su sitio del mapa.
+2. `python tools/capturas.py nivel8 enemigo8` las hace jugando la ROM construida. Míralas todas: Aria no puede salir parpadeando ni metida en un muro, y el jefe tiene que seguir vivo.
+3. Copia la forma de la sección del nivel anterior y pon su fila en la tabla de «Los niveles». La ruta se escribe mirando `docs/capturas/nivel8-mapa.png`, no el plan: el mapa siempre cambia algo.
+4. Si el nivel entrega una voz, cambia un botón o una regla, toca también esa parte y su imagen.
+
 ## Límites
 
 | Qué | Tope |
