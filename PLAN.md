@@ -955,7 +955,7 @@ Cada nivel empieza con `python tools/andamio.py N`, que monta una versión provi
 | 1. Voces y dificultad | hecha, `6000142` y `0c0b739` | seis voces, menú, elementos, bloques y plataformas, sala de pruebas, las tres dificultades, el contrato y los enemigos nuevos de los niveles 1 y 2 | yo y 1 Sonnet | niveles 1 y 2 con FIRE, enemigos nuevos y tres dificultades |
 | 2. Historia | hecha, `712e1a5` | intro, rótulos, voz liberada, contraseña y toda la música, también la de los niveles 3 a 10 | yo y 3 Sonnet | el juego con su intro, y se puede dejar y seguir otro día |
 | 3. Piloto | hecha, `a19052f` | nivel 3 completo; con lo aprendido, el contrato y los encargos corregidos | yo y 3 Sonnet | hasta el nivel 3 |
-| 4. Viento y tormenta | hecha | niveles 4 y 5 completos | yo y 1 Sonnet | hasta el 5 |
+| 4. Viento y tormenta | hecha, `30a39dc` | niveles 4 y 5 completos | yo y 1 Sonnet | hasta el 5 |
 | 5. | **la siguiente** | niveles 6 y 7 | yo y Sonnet | hasta el 7 |
 | 6. | pendiente | el reloj de la música y los niveles 8 y 9 | yo y 6 Sonnet | hasta el 9 |
 | 7. | pendiente | nivel 10, combate final y los dos finales | yo y 5 Sonnet | el juego completo |
