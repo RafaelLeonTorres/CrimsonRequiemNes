@@ -1428,6 +1428,8 @@ Basta con pedir «sigue con lo pendiente». Lo que viene ahora es para quien lo 
 
 ### Dónde se quedó
 
+**En curso desde el 30 de diciembre a las 11:47.** Los niveles 8, 9 y 10 ya están juntos en una sola base, con los arreglos de BREEZE y en verde (418 pruebas en fceumm); cuatro agentes los están rematando. También están escritos el motor, las canciones, el diseño y los encargos de la fase 9. Todo eso está guardado en `build/relevo/`, en esta misma carpeta y fuera de git: su `LEEME.md` dice cómo seguir. Lo que viene debajo es de la parada anterior.
+
 Parada el 30 de diciembre a las 11:15, por el límite de la sesión. Cada nivel lo hace un agente en su copia, fuera del proyecto: en el juego que hay en la carpeta aún no están.
 
 | | Hecho | Falta |
