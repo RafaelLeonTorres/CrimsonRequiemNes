@@ -139,7 +139,12 @@ wind:
     rts
 @blow:
     cpx #K_BLOW_LEFT+1
-    bcs add_push          ; corrientes de agua
+    bcc @fan
+    lda suit              ; corrientes de agua: con TIDE no la mueven
+    cmp #S_TIDE
+    beq wind_done
+    bne add_push
+@fan:
     lda fan_timer
     bne wind_done
 ; X = efecto: suma su empujón

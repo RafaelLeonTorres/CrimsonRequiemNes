@@ -12,6 +12,13 @@ new_game:
     sta reach
     sta pages
     sta all_voices
+    sta suit
+    sta tanks
+    sta unveil
+    lda #LEVEL_COUNT
+    sta open_levels
+    lda #1                ; BREEZE se tiene desde el principio
+    sta suits
 ; Un nivel que se empieza de nuevo: todo lo recogido vuelve a estar.
 clear_spawns:
     lda #0

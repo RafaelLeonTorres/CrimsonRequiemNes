@@ -19,9 +19,14 @@ class Song:
         self.name, self.tempo, self.bank = name, head[0], at // 0x2000
         self.start = [head[1 + 2 * i] | head[2 + 2 * i] << 8 for i in range(4)]
         self.events, self.last, self.end, ticks = [], [], [], set()
+        self.loop_tick, self.loop_at = 0, None
         for channel, address in enumerate(self.start):
             pos, inst, tick, events = self.bank * 0x2000 + address - 0x8000, 0, 0, []
             while g.rom_bytes[pos] not in (0xFE, 0xFF):
+                if g.rom_bytes[pos] == 0xF1:                # aquí vuelve: el tick y los bytes
+                    self.loop_tick, self.loop_at = tick, pos - self.bank * 0x2000 + 0x8000 + 1
+                    pos += 1
+                    continue
                 code, arg = g.rom_bytes[pos], g.rom_bytes[pos + 1]
                 pos += 2
                 if code == 0xF0:
@@ -114,9 +119,34 @@ def clashes(song):
 
 
 def test_clashes(g, states):
-    # LEVEL y BOSS son anteriores al criterio y no se tocan: cada una tiene una séptima mayor en un tiempo 3
-    found = {s.name: clashes(s) for s in songs(g) if s.name not in ("LEVEL", "BOSS")}
+    # LEVEL es anterior al criterio y no se toca: tiene una séptima mayor en un tiempo 3
+    found = {s.name: clashes(s) for s in songs(g) if s.name != "LEVEL"}
     check(not any(found.values()), "; ".join(f"{n}: {', '.join(b)}" for n, b in found.items() if b))
+
+
+def test_boss_song(g, states):
+    """La del combate: dos compases de entrada, a golpes y una escala que sube, y 24 que se repiten en tres partes."""
+    song = Song(g, "BOSS")
+    check((song.tempo, song.ticks, song.loop_tick, song.loop) == (5, 26 * 16, 2 * 16, True),
+          f"tempo {song.tempo}, {song.ticks // 16} compases, vuelve al tick {song.loop_tick}")
+    hits = [{(t, n is None) for t, _, n, _ in song.events[c] if t < 16} for c in range(3)]
+    check(hits[0] == hits[1] == hits[2] and any(silent for _, silent in hits[0]), "la entrada no va a golpes al unísono")
+    scale = [n for n, _, _ in song.grid("p1")[16:32]]
+    check(scale == sorted(scale) and len(set(scale)) == 16, f"la escala no sube: {scale}")
+    bass = [n for n, new, _ in song.grid("tri")[32:48]]
+    check([bass[i] - bass[0] for i in (0, 2, 3, 4)] == [0, 12, 12, 0], "el bajo no galopa en octavas")
+    melody = [n for n, _, _ in song.grid("p1")]
+    a, higher = melody[32:32 + 128], melody[160:288]
+    check({y - x for x, y in zip(a, higher)} == {5}, "la segunda parte no es la primera, más alta")
+    check({7, 12} <= {abs(b - a) for a, b in zip(song.notes("p1"), song.notes("p1")[1:])}, "no salta quintas y octavas")
+
+
+def test_board_songs(g, states):
+    select, score = Song(g, "SELECT"), Song(g, "SCORE")
+    check((select.tempo, select.ticks, select.loop) == (7, 128, True), f"SELECT: tempo {select.tempo}, {select.ticks} ticks")
+    check((score.tempo, score.ticks, score.loop) == (9, 128, True), f"SCORE: tempo {score.tempo}, {score.ticks} ticks")
+    for channel in ("p1", "tri"):
+        check(has([n for n, _, _ in score.grid(channel)[::8]][:4], IRAE[:3]), f"SCORE: {channel} no empieza por el Dies irae")
 
 
 def test_lengths(g, states):
@@ -180,7 +210,7 @@ def play(g, states, name):
         return
     # segunda vuelta: en cada tick, lo mismo que en la primera (el primer tick difiere solo en de dónde viene)
     e.run(song.tempo)
-    for tick in range(song.ticks):
+    for tick in range(song.loop_tick, song.ticks):
         check(state() == seen[tick], f"{name}: se desincroniza en el tick {tick} de la segunda vuelta")
         e.run(song.tempo)
     check(e["mus_bank"] == song.bank, f"{name}: el juego cambió de canción")
@@ -197,9 +227,9 @@ def test_play_levels(g, states):
 
 
 def test_play_end(g, states):
-    for name in ("KEEP", "ENGINE", "BOSS", "COURT", "METRONOME", "MAESTRO", "VICTORY", "GAMEOVER"):
+    for name in ("KEEP", "ENGINE", "BOSS", "COURT", "METRONOME", "MAESTRO", "VICTORY", "GAMEOVER", "SELECT", "SCORE"):
         play(g, states, name)
 
 
-GROUPS = [[test_compases, test_dies_irae, test_echo, test_clashes, test_lengths, test_play_story],
+GROUPS = [[test_compases, test_dies_irae, test_echo, test_clashes, test_boss_song, test_board_songs, test_lengths, test_play_story],
           [test_play_levels], [test_play_end]]

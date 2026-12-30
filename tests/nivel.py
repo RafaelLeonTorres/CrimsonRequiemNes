@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Comprueba un nivel contra PLAN.md: python tests/nivel.py N [--mapa] [--enemigos] [--jefe] [--fotos]. Sin decir nada, todo.
+"""Comprueba un nivel contra PLAN.md: python tests/nivel.py N [--mapa] [--enemigos] [--jefe] [--fotos] [--pendientes]. Sin decir nada, todo.
 
---mapa      contenido de cada tramo, que se pueda cruzar, que cada puerta pida su voz, premios, menú, parpadeo y las 12 fotos
+--mapa      contenido de cada tramo, que se pueda cruzar con y sin trajes, que cada puerta pida su voz, premios, menú, parpadeo y las 12 fotos
 --enemigos  vida y elemento, lo que cuestan de dibujos y de tiempo, y tests/worldN.py en los tres núcleos
 --jefe      robots en las tres dificultades, destellos y tests/bossN.py en los tres núcleos
 --fotos     solo las 12 fotos de build/nivelN/, sueltas y juntas en hoja.png
+--pendientes  los botes, trajes y corazones nuevos que el mapa aún no tiene no cuentan como fallo
+
+El explorador lleva siempre BREEZE, que se tiene desde el principio; los trajes escondidos, solo para lo que los pide.
 """
 import argparse
+import functools
 import random
 import re
 import subprocess
@@ -23,6 +27,9 @@ CORES = ("fceumm", "mesen", "nestopia")
 ELEMENTS = {"ninguno": 0, "FIRE": 1, "ICE": 2, "WIND": 3, "THUNDER": 4, "WATER": 5}
 PRIZES = {"vida": "L", "fragmento": "J", "Surge": "U"}
 STEPS = {(4, "J"): "O"}           # premios a los que se llega subiéndose a ese enemigo, congelado con ICE
+NEW_PRIZES = {"bote": "$", "traje": "@", "corazón": "H"}
+NEW_TITLE = "### Caminos y premios nuevos en los niveles 1 a 7"
+SUITS = {name: suit for suit, name in SUIT_NAMES.items()}
 # los bloques en los que cada voz cambia lo que Aria puede hacer; WIND planea en cualquier sitio
 ACTS = {FIRE: {"ice", "melt"}, ICE: {"fan", "gust_right", "gust_left", "gust_level", "gust_up"}, THUNDER: {"conductor", "live"}, WATER: {"lava", "hot", "flame"}}
 COST_LIMIT = 1500                 # ciclos de un enemigo por cuadro, entre moverse y dibujarse
@@ -66,11 +73,29 @@ def voices_at(level):
     return tuple(range(max(1, min(6, level - 1))))
 
 
-def explorers(level, without=None):
-    """Las que lleva el explorador: esas, menos la que se diga y las que en ese nivel no cambian nada. Cada una de más multiplica la búsqueda."""
+def useful(level, voices):
+    """De esas voces, las que en ese nivel cambian algo. Cada una de más multiplica la búsqueda."""
     kinds = {b.args[1] for b in art.parse(ROOT / "assets" / "art" / f"tiles{level}.txt")[2] if b.kind == "metatile"}
-    useful = tuple(v for v in voices_at(level) if v != without and (v == WIND or kinds & ACTS.get(v, set())))
-    return useful if useful and "ice" not in kinds else (CRIMSON, *useful)
+    return tuple(v for v in voices if v == WIND or kinds & ACTS.get(v, set()))
+
+
+def explorers(level, without=None):
+    """Lo que lleva el explorador: BREEZE, que hace de CRIMSON, y las voces útiles, menos la que se diga."""
+    return (BREEZE, *useful(level, [v for v in voices_at(level) if v != without]))
+
+
+def new_prizes(level):
+    """La tabla de caminos y premios nuevos: [(tramos, letra, [lo que pide])]."""
+    text = (ROOT / "PLAN.md").read_text(encoding="utf-8")
+    check(NEW_TITLE in text, "PLAN.md no tiene la tabla de premios nuevos")
+    out = []
+    for row in table_rows(text.split(NEW_TITLE)[1].split("\n### ")[0]):
+        if row[0] != str(level):
+            continue
+        chunks = [int(n) for n in re.findall(r"\d+", row[1])]
+        needs = re.findall(r"\b(?:BREEZE|LEAP|TIDE|WING|FIRE|ICE|WIND|THUNDER|WATER)\b", row[3])
+        out += [(chunks, letter, needs) for name, letter in NEW_PRIZES.items() if name in row[2]]
+    return out
 
 
 def check_content(level):
@@ -158,6 +183,16 @@ def job_cross(level, part):
     return ("FALLO " if lost else "") + text, crowded, frames
 
 
+def job_foot(level, part):
+    """Ningún traje hace falta para terminar: de una baliza a la siguiente sin BREEZE ni ningún otro."""
+    start = start_level(G, STATES, level, checkpoint=part)
+    goal = (lambda: G.e["boss_state"]) if part == 3 else (lambda: G.e["checkpoint"] > part)
+    state, way, _ = search(G, start, goal, (CRIMSON, *useful(level, voices_at(level))), limit=30000)
+    if not state:
+        return f"FALLO de la baliza {part} no se llega a la siguiente sin trajes: lo más lejos, x={way} (tramo {way // 256}, columna {way % 256 // 16})"
+    return f"baliza {part} sin ningún traje: {len(way)} jugadas"
+
+
 def reach_chunk(level, chunk, beacons):
     """Deja a Aria en el suelo al principio de ese tramo, habiendo pasado los de antes como toca."""
     part = sum(b < chunk for b in beacons)
@@ -169,6 +204,20 @@ def reach_chunk(level, chunk, beacons):
     return state
 
 
+def named(what):
+    """Si una búsqueda no acaba, que se sepa cuál."""
+    def wrap(job):
+        def run(*args):
+            try:
+                return job(*args)
+            except AssertionError as error:
+                raise AssertionError(f"{what} {args[1:3]}: {error}") from None
+        run.__name__ = run.__qualname__ = job.__name__
+        return functools.wraps(job)(run)
+    return wrap
+
+
+@named("puerta (tramo, voz)")
 def job_gate(level, chunk, voice, beacons):
     """Sin esa voz no se pasa de ese tramo, aunque se prueben todas las demás."""
     e = G.e
@@ -182,6 +231,7 @@ def job_gate(level, chunk, voice, beacons):
     return f"tramo {chunk}: sin {VOICES[voice]} no se pasa (lo más lejos, columna {way % 256 // 16}; {tried} jugadas)"
 
 
+@named("premio (tramo, letra)")
 def job_prize(level, chunk, letter, voice, beacons):
     """El premio se alcanza con las voces que se tienen y no sin la que pide."""
     name, step = next(n for n, ch in PRIZES.items() if ch == letter), STEPS.get((level, letter))
@@ -196,6 +246,45 @@ def job_prize(level, chunk, letter, voice, beacons):
         if search(G, start, taken, explorers(level, None if step else voice), area, step=4)[0]:      # sin escalón, ni con todas
             return f"FALLO {name} del tramo {chunk} se coge sin {VOICES[voice]}"
     return f"{name} del tramo {chunk}: en {len(way)} jugadas" + (f", y sin {VOICES[voice]} no se llega" if voice else "")
+
+
+def job_new(level, chunks, letter, needs, beacons, pending):
+    """Un bote, traje o corazón nuevo: se alcanza con lo que se tiene al llegar, BREEZE y lo que pide, y sin eso no."""
+    name = next(n for n, ch in NEW_PRIZES.items() if ch == letter)
+    where = f"{name} del tramo {' y '.join(map(str, chunks))} ({' y '.join(needs)})"
+    later = "PENDIENTE" if pending else "FALLO PENDIENTE"
+    world = [b for b in art.parse(ROOT / "assets" / "art" / f"tiles{level}.txt")[2] if b.kind == "metatile"]
+    _, spawns, _ = assets.read_level(ROOT / "assets" / f"level{level}.txt", world)
+    there = [i for i, s in enumerate(spawns) if s[2] == assets.type_of(letter) and s[0] // 16 in chunks]
+    if not there:
+        return f"{later} {where}: el mapa aún no lo tiene"
+    e, at = G.e, G.e.symbols["spawn_state"]
+    suits = [BREEZE] + [SUITS[n] for n in needs if n in SUITS and n != "BREEZE"]
+    voices = range(6) if len(suits) > 1 else voices_at(level)
+
+    def carried(drop=None, only=None):
+        have = [s for s in suits if SUIT_NAMES[s] != drop]
+        ours = useful(level, [v for v in voices if VOICES[v] != drop and (only is None or VOICES[v] in only)])
+        return (*have, *ours) if BREEZE in have else (CRIMSON, *have, *ours)
+    start = reach_chunk(level, min(chunks), beacons)
+    area = (max(min(chunks) * 256 - 128, 0), max(chunks) * 256 + 288)
+    wrong = []
+    for i in there:
+        taken = lambda: e[at + i] == 3  # noqa: E731
+        state, way, tried = search(G, start, taken, carried(), area)
+        if not state:
+            wrong.append(f"no se alcanza ({tried} jugadas)")
+            continue
+        # al quitar algo, solo las voces que el premio pide: con todas, la búsqueda entera no acaba
+        extra = [n for n in needs if search(G, start, taken, carried(n, needs), area, limit=30000, step=4)[0]]
+        if not extra:
+            if letter == "H":             # los demás corazones del tramo pueden ser los de antes
+                return f"{where}: en {len(way)} jugadas, y sin ello no se llega"
+        else:
+            wrong.append(f"se coge sin {' ni '.join(extra)}")
+    if letter == "H":
+        return f"{later} {where}: ningún corazón de ahí pide eso ({'; '.join(wrong)})"
+    return f"FALLO {where}: {'; '.join(wrong)}" if wrong else f"{where}: se alcanza, y sin ello no"
 
 
 def pinned(e, x, frames, *buttons):
@@ -232,6 +321,8 @@ def job_photos(level, first, menu):
         e.screenshot(ROOT / "build" / f"nivel{level}" / f"tramo{chunk:02}.png", 3)
         if not menu or e["boss_state"]:
             continue
+        if e["hint_t"]:                                          # al pasar cogió un sabueso: su aviso, que se vaya ya
+            e["hint_t"] = 1
         hold(G, 3)
         e.ram[types:types + MAX_OBJ] = bytes(MAX_OBJ)            # sin golpes, premios ni nadie que aparezca: el marcador no cambia
         e["pal_dirty"], e["invuln"], e["spawn_end"] = 1, 90, 1
@@ -353,7 +444,7 @@ def brightness(e):
 def check_boss(level, pool):
     def fights(count, *args, **more):
         return [pool.submit(job_fight, level, i, *args, **more) for i in range(count)]
-    weak = {3: FIRE, 4: ICE, 5: WIND, 6: THUNDER, 7: WATER}.get(level)
+    weak = {2: WATER, 3: FIRE, 4: ICE, 5: WIND, 6: THUNDER, 7: WATER}.get(level)
     groups = {"quieto y disparando": fights(2, NORMAL, 0, still=True), "NORMAL, CRIMSON, sin fallos": fights(10, NORMAL, 0),
               "EASY, CRIMSON, 3 fallos de 10": fights(10, EASY, .3), "HARD, CRIMSON, sin fallos": fights(10, HARD, 0)}
     if weak:
@@ -404,14 +495,14 @@ def report(jobs):
             text = f"FALLO {e}"
         text = text if isinstance(text, str) else text[0]
         ok &= not text.startswith("FALLO")
-        print("  " + (text if text.startswith("FALLO") else "OK    " + text), flush=True)
+        print("  " + (text if text.startswith(("FALLO", "PENDIENTE")) else "OK    " + text), flush=True)
     return ok
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("level", type=int)
-    for name in ("mapa", "enemigos", "jefe", "fotos"):
+    for name in ("mapa", "enemigos", "jefe", "fotos", "pendientes"):
         ap.add_argument(f"--{name}", action="store_true")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -430,8 +521,10 @@ def main():
             print("\n".join("  FALLO " + w for w in wrong) or "  OK    cada tramo lleva lo que dice el plan")
             beacons = [n for n, c in enumerate(chunks) if c["beacon"]]
             crossings = [pool.submit(job_cross, level, part) for part in range(4)]
-            jobs = crossings + [pool.submit(job_gate, level, n, v, beacons) for n, c in enumerate(chunks) for v in c["gates"]]
+            jobs = crossings + [pool.submit(job_foot, level, part) for part in range(4)]
+            jobs += [pool.submit(job_gate, level, n, v, beacons) for n, c in enumerate(chunks) for v in c["gates"]]
             jobs += [pool.submit(job_prize, level, n, ch, v, beacons) for n, c in enumerate(chunks) for ch, v in c["prizes"].items()]
+            jobs += [pool.submit(job_new, level, c, ch, needs, beacons, args.pendientes) for c, ch, needs in new_prizes(level)]
             jobs += [pool.submit(job_photos, level, first, True) for first in (0, 3, 6, 9)]
             ok &= report(jobs) and not wrong
             sheet(level)
@@ -449,7 +542,7 @@ def main():
         if args.jefe or everything:
             print("Jefe:")
             ok &= check_boss(level, pool)
-            ok &= level <= 2 or modules([f"boss{level}"])
+            ok &= level == 1 or modules([f"boss{level}"])
     print(f"nivel {level}: " + ("TODO OK" if ok else "hay FALLOS"))
     sys.exit(0 if ok else 1)
 

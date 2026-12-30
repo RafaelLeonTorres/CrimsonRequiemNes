@@ -59,12 +59,13 @@ state_update:
     rts
 state_table:              ; las pantallas están en el banco de la historia, que pone open_screen
     .word title_update-1, intro_update-1, play_update-1, menu_update-1, end_update-1, end_update-1, mode_update-1
-    .word story_update-1, song_update-1, sing_update-1
+    .word story_update-1, song_update-1, sing_update-1, board_update-1, map_update-1
 
 ; A = pantalla (SCR_x): pone su banco y la abre
 open_screen:
     pha
-    lda #BANK_STORY
+    tax
+    lda screen_banks,x
     jsr bank_b
     pla
     asl a
@@ -75,7 +76,9 @@ open_screen:
     pha
     rts
 screen_table:
-    .word title_enter-1, gameover_enter-1, victory_enter-1, intro_story-1, next_world-1
+    .word title_enter-1, gameover_enter-1, victory_enter-1, intro_story-1, next_world-1, board_enter-1, intro_enter-1
+screen_banks:
+    .byte BANK_STORY, BANK_STORY, BANK_STORY, BANK_STORY, BANK_STORY, BANK_BOARD, BANK_STORY
 
 ; A = banco de 8 KB que se ve en $8000. Conserva X e Y. La NMI puede entrar entre dos escrituras:
 ; por eso el valor se apunta antes, y ella deja el registro elegido como lo encontró.

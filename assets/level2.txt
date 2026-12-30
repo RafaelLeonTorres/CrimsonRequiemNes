@@ -3,15 +3,15 @@
 
 ; 0 - la nave: escalón y guardián a la entrada
 chunk
-ABABABABABABABAB
-qwwwqwwwqwwwqwww
-cwstcwfwcwstcwww
-cwuvcwhwcwuvcwww
-cwuvcwwwcwuvcwww
-cwyzcwwwcwyzcwww
-cwwwcwwwcwwwcwww
-cwwwcwwwcwwwcwww
-cwwwcwwwjwwwjwww
+ggggggggABABABAB
+gwwwCCwwqwwwqwww
+gHwwwwwwcwstcwww
+ggg^^^^wcwuvcwww
+qwwwqwwwcwuvcwww
+cwstcwfwcwyzcwww
+cwuvcwhwcwwwcwww
+cwuvcwwwcwwwcwww
+cwyzcwwwjwwwjwww
 cwwwcwww[GGGGGGG
 jwPwjwCCgggggggg
 GGGGGGGGgggggggg
@@ -107,10 +107,10 @@ end
 ; 6 - segunda baliza; guardián cubierto por una torreta
 chunk
 ABABABABABABABAB
-wwqwwwwwwwqwwwww
-wwcwststwwcwwwww
-wwcwuvuvwwcwwwww
-wwcwuvuvwwcwwwww
+wwqwwwwwwOqCHCww
+wwcwststwwc====w
+wwcwuv$vwwcwwwww
+wwcwu===wwcwwwww
 wwcwyzyzwwcwwwww
 wwcwwwwwwwcwwwTw
 wwcwwwwwwwjww[GG
@@ -125,8 +125,8 @@ end
 chunk
 ABABABABABABABAB
 wwwwwwwwwwwwwwww
-wwwwwwwwwwwwwwLw
-wwwwwwwCwwwwwwww
+wCwwwwwwwwwwwwLw
+w===wwwCwwwwwwww
 wwwwwwwwwwww==m=
 wwwwwwwwwwwwwwQw
 wwwwwww===wwwwww

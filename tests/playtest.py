@@ -247,7 +247,7 @@ def test_death_and_gameover(g, states):
     check(got == [3, 0, 2] and g.e["px", 2] > 2000, f"continuar tras GAME OVER: {got}, px={g.e['px', 2]}")
     g.e.load(saved)
     g.e.press("SELECT", 90)
-    check(g.e["state"] == TITLE, "SELECT no vuelve al título desde GAME OVER")
+    check((g.e["state"], g.e["lives"], g.e["crystals"]) == (BOARD, 3, 0), "SELECT no lleva al tablero desde GAME OVER")
 
 
 def test_level_completable(g, states):
@@ -276,7 +276,7 @@ def test_boss(g, states):
     g.e.press("START", 90)
     check(g.e["state"] == SONG, f"tras el nivel no sale la melodía (estado {g.e['state']})")
     g.e.press("START", 60)
-    wait_play(g)
+    next_level(g)
     got = [g.e[k] for k in ("world", "checkpoint", "boss_state", "lives", "crystals")]
     check(got == [1, 0, 0, 5, 7], f"la victoria del primer mundo no lleva al segundo: {got}")
     check(g.e["voice_count"] == 1, "la catedral empieza con más de una voz")
@@ -318,9 +318,9 @@ def test_second_world_retry(g, states):
 
 
 def test_ending(g, states):
-    """El jefe de la catedral cae, entrega FIRE y, tras la melodía, empieza la cripta con ella. Del último nivel se vuelve al primero."""
+    """El jefe de la catedral cae, entrega FIRE y, tras la melodía, el tablero lleva a la cripta con ella. Del último nivel se vuelve al tablero."""
     reach_arena(g, states, 2)
-    check(g.e["boss_rage"] == 1, "el centinela negro no empieza enfurecido")
+    check(g.e["boss_rage"] == 0 and g.e["boss_elem"] == FIRE, "el centinela negro no empieza en calma y de fuego")
     fight(g, cheat=True)
     g.run(12)
     e = g.e
@@ -337,7 +337,7 @@ def test_ending(g, states):
     e.press("START", 90)
     check(e["state"] == SONG, f"tras la voz no sale la melodía (estado {e['state']})")
     e.press("START", 60)
-    wait_play(g)
+    next_level(g)
     got = [g.e[k] for k in ("world", "reach", "voice_count", "checkpoint", "boss_state")]
     check(got == [2, 2, 2, 0, 0], f"tras la catedral no se sigue en la cripta con FIRE: {got}")
     g.run(60)
@@ -348,10 +348,10 @@ def test_ending(g, states):
 
     new_game(g, states)
     last = e.symbols["LEVEL_COUNT"]
-    e["state"], e["state_timer"], e["world"] = VICTORY, 0, last - 1
+    e["state"], e["state_timer"], e["world"], e["reach"] = VICTORY, 0, last - 1, last - 1
     e.press("START", 90)
-    wait_play(g)
-    check((e["world"], e["reach"]) == (0, last), f"tras el último nivel sale el mundo {e['world']}, con {e['reach']} hechos")
+    e.press("START", 90)
+    check((e["state"], e["reach"]) == (BOARD, last), f"tras el último nivel no sale el tablero: estado {e['state']}, {e['reach']} hechos")
 
 
 def test_drone_dive(g, states):

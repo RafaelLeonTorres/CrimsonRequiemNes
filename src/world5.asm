@@ -92,6 +92,8 @@ CLOUD_OVER = 64
 CLOUD_TOP  = 24
 CLOUD_DARK = 42
 CLOUD_REST = 90
+CLOUD_HIGH = 56           ; con Aria más arriba (py) va por encima de la tormenta
+CLOUD_LOW  = 96           ; donde se queda entonces, para no tapar las cornisas
 
 upd_O:
     lda o_state,x
@@ -104,6 +106,18 @@ upd_O:
 @done:
     rts
 @follow:
+    lda py+1              ; por encima de la tormenta no la sigue ni descarga: se queda abajo
+    bmi @below
+    lda py
+    cmp #CLOUD_HIGH
+    bcs @near
+@below:
+    lda o_y,x
+    cmp #CLOUD_LOW
+    bcs @done
+    inc o_y,x
+    rts
+@near:
     jsr foe_near
     cmp #CLOUD_NEAR
     bcs @done

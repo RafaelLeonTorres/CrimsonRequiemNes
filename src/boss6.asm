@@ -1,4 +1,4 @@
-; La Centinela Azul: arpón (según la altura), burbujas (entre la espuma) y embestida a nado (se salta o se sube al muelle).
+; La Centinela Azul: arpón (según la altura), burbujas (entre la espuma) y embestida a nado (se salta o se sube al muelle). Descansa nadando o en un muelle; furiosa, géiseres (se sale de la burbuja).
 HIT_X     = 4                     ; de pie
 HIT_Y     = 4
 HIT_W     = 24
@@ -19,6 +19,17 @@ B_SWELL = 5
 B_BLOW  = 6
 B_FOAM  = 7
 B_SWIM  = 8
+B_ARMS  = 9
+B_GEYSER = 10
+
+ARMS_TIME   = 36
+GEYSER_TIME = 30
+GEYSER_H    = 96
+GEYSER_DMG  = 3
+APART       = 72                  ; del segundo géiser al primero
+PIER_L      = 72                  ; byte bajo de boss_x sobre cada muelle
+PIER_R      = 152
+PERCH       = STAND - 32          ; y de pie encima
 
 REST_CALM   = 32
 REST_RAGE   = 24                  ; furiosa: menos pausa
@@ -42,14 +53,19 @@ bubble_x   = level_vars+1         ; la primera de las cuatro, de 0 a 55
 tide       = level_vars+2         ; 0 nada, 1 empuja a la derecha, 2 a la izquierda
 azure_i    = level_vars+3
 azure_flip = level_vars+4
+hop        = level_vars+5         ; en el reposo: 0 nada, 1 salta al muelle, 2 encima, 3 vuelve al agua
+rests      = level_vars+6
+way        = level_vars+7         ; hacia dónde nada: 0 derecha, 1 izquierda
+pier       = level_vars+8
+geyser_x   = level_vars+9         ; las dos columnas
 
 ; Ataques por turnos: en calma y en la segunda fase.
 pattern:
     .byte B_AIM, B_SWELL, B_FOAM, B_AIM, B_FOAM, B_SWELL, B_AIM, B_FOAM
-    .byte B_FOAM, B_SWELL, B_AIM, B_FOAM, B_AIM, B_SWELL, B_FOAM, B_AIM
+    .byte B_ARMS, B_FOAM, B_SWELL, B_AIM, B_ARMS, B_FOAM, B_SWELL, B_AIM
 ; por estado, desde B_AIM
-durations: .byte AIM_TIME, 0, SWELL_TIME, 0, FOAM_TIME
-sounds:    .byte SFX_CHARGE, 0, SFX_STEAM, 0, SFX_ALERT
+durations: .byte AIM_TIME, 0, SWELL_TIME, 0, FOAM_TIME, 0, ARMS_TIME
+sounds:    .byte SFX_CHARGE, 0, SFX_STEAM, 0, SFX_ALERT, 0, SFX_WHIRL
 
 bank_start:
     lda #V_WATER
@@ -74,6 +90,7 @@ bank_tick:
 @off:
     lda #0                  ; la furia o la caída paran la corriente
     sta tide
+    sta hop
     jsr boss_gravity
     jmp set_boxes
 @step:
@@ -86,7 +103,7 @@ bank_tick:
 @done:
     rts
 steps:
-    .word b_intro-1, b_idle-1, b_aim-1, b_throw-1, b_swell-1, b_blow-1, b_foam-1, b_swim-1
+    .word b_intro-1, b_idle-1, b_aim-1, b_throw-1, b_swell-1, b_blow-1, b_foam-1, b_swim-1, b_arms-1, b_geyser-1
 
 ; Las dos cajas según la postura.
 set_boxes:
@@ -97,8 +114,15 @@ set_boxes:
     ldx #15
 @swim:
     cmp #B_SWIM
-    bne @copy
+    bne @idle
     ldx #23
+@idle:
+    cmp #B_IDLE
+    bne @copy
+    ldy hop                 ; bajo el agua o saltando: solo hace daño la cabeza
+    cpy #2
+    beq @copy
+    ldx #31
 @copy:
     ldy #7
 @each:
@@ -112,6 +136,7 @@ boxes:
     .byte HIT_X, HIT_Y, HIT_W, HIT_H, TOUCH_X, TOUCH_Y, TOUCH_W, TOUCH_H
     .byte 4, 20, 24, 28, 5, 24, 22, 24      ; encogida
     .byte 0, 22, 32, 20, 0, 24, 32, 16      ; nadando
+    .byte HIT_X, HIT_Y, HIT_W, HIT_H, 8, 6, 16, 14      ; asomando la cabeza
 
 ; La corriente solo empuja a Aria dentro del agua.
 current:
@@ -149,6 +174,21 @@ rest:
     lda #REST_CALM
 @set:
     sta boss_timer
+    inc rests
+    lda rests
+    and #1
+    bne @done               ; una de cada dos veces salta a un muelle: al que Aria tiene más lejos
+    lda #PIER_R
+    ldx px
+    cpx #128-PW/2
+    bcc @pier
+    lda #PIER_L
+@pier:
+    sta pier
+    inc hop
+    lda #SFX_SPLASH
+    jmp play_sfx
+@done:
     rts
 
 b_intro:
@@ -170,8 +210,35 @@ b_intro:
 
 b_idle:
     jsr boss_face
+    lda hop
+    beq @swims
+    cmp #2
+    bcc @jump
+    beq @perched
+    lda boss_y              ; de vuelta al agua: al tocar el fondo, ataca
+    clc
+    adc #4
+    sta boss_y
+    cmp #STAND
+    bne @wait
+    lda #0
+    sta hop
+    lda #SFX_SPLASH
+    jsr play_sfx
+    jmp @attack
+@jump:
+    jmp leap
+@perched:
     dec boss_timer
-    bne @done
+    bne @wait
+    inc hop
+@wait:
+    rts
+@swims:
+    dec boss_timer
+    beq @attack
+    jmp paddle
+@attack:
     lda boss_rage
     asl a
     asl a
@@ -203,6 +270,10 @@ b_idle:
     beq @swell
     cmp #B_FOAM
     beq @foam
+    cmp #B_ARMS
+    bne @harpoon
+    jmp aim_geysers
+@harpoon:
     lda #HIGH               ; el arpón: alto si Aria está en un muelle o en el aire
     ldx py
     cpx #132
@@ -232,6 +303,131 @@ b_idle:
     inx
 @dir:
     stx boss_dir
+    rts
+
+; De lado a lado, 1 px por cuadro.
+paddle:
+    lda way
+    bne @left
+    inc boss_x
+    lda boss_x
+    cmp #SIDE_R
+    bcc @done
+    inc way
+    rts
+@left:
+    dec boss_x
+    lda boss_x
+    cmp #SIDE_L+1
+    bcs @done
+    dec way
+@done:
+    rts
+
+; Sube y va hasta su muelle a 4 px por cuadro.
+leap:
+    lda boss_x
+    cmp pier
+    beq @over
+    bcc @right
+    sbc #4                  ; C=1
+    cmp pier
+    bcs @x
+    bcc @there
+@right:
+    adc #4                  ; C=0
+    cmp pier
+    bcc @x
+@there:
+    lda pier
+@x:
+    sta boss_x
+    lda boss_y
+    cmp #PERCH-15
+    bcc @done
+    bcs @rise
+@over:
+    lda boss_y
+    cmp #PERCH
+    beq @landed
+    bcs @rise
+    adc #4                  ; C=0
+    sta boss_y
+    rts
+@rise:
+    lda boss_y
+    sec
+    sbc #4
+    sta boss_y
+@done:
+    rts
+@landed:
+    inc hop
+    rts
+
+; Un géiser donde está Aria y otro a APART, hacia el lado con más arena.
+aim_geysers:
+    lda px
+    sec
+    sbc #(16-PW)/2
+    bcs @set
+    lda #0
+@set:
+    sta geyser_x
+    cmp #128-8
+    bcs @left
+    adc #APART
+    bne @second
+@left:
+    sbc #APART              ; C=1
+@second:
+    sta geyser_x+1
+    rts
+
+b_arms:
+    dec boss_timer
+    bne @done
+    lda #B_GEYSER
+    sta boss_state
+    lda #GEYSER_TIME
+    sta boss_timer
+    lda #8
+    sta shake
+    lda #SFX_SPLASH
+    jmp play_sfx
+@done:
+    rts
+
+b_geyser:
+    lda #1
+    sta azure_i
+@each:
+    ldx azure_i
+    lda geyser_x,x
+    sta b_x
+    lda #>MAX_CAM
+    sta b_x+1
+    lda #BOSS_FLOOR-GEYSER_H
+    sta b_y
+    lda #0
+    sta b_y+1
+    lda #16
+    sta b_w
+    lda #GEYSER_H
+    sta b_h
+    jsr player_box
+    jsr boxes_overlap
+    bcc @next
+    lda #GEYSER_DMG
+    ldx #V_WATER
+    jsr player_damage_by
+@next:
+    dec azure_i
+    bpl @each
+    dec boss_timer
+    bne @done
+    jmp rest
+@done:
     rts
 
 b_aim:
@@ -394,7 +590,7 @@ bullets:                  ; daño, elemento, caja, marcas, dibujo
 ; por estado, desde B_INTRO
 poses:
     .byte MS_boss_idle, MS_boss_idle, MS_boss_aim, MS_boss_aim, MS_boss_swell, MS_boss_swell
-    .byte MS_boss_crouch, MS_boss_swim0
+    .byte MS_boss_crouch, MS_boss_swim0, MS_boss_arms, MS_boss_arms
 
 bank_draw:
     ldy #MS_boss_idle
@@ -402,6 +598,17 @@ bank_draw:
     bmi @draw
     beq @draw
     ldy poses-1,x
+    cpx #B_ARMS
+    bcs @draw
+    cpx #B_IDLE
+    bne @attacks
+    lda hop
+    bne @draw
+    ldy #MS_boss_peek       ; solo la cabeza, a ras del agua
+    inc spr_y
+    inc spr_y
+    bne @draw
+@attacks:
     cpx #B_AIM
     beq @arm
     cpx #B_THROW
@@ -440,6 +647,31 @@ bank_draw:
     lda #0
     sta azure_flip
     lda boss_state
+    cmp #B_IDLE
+    bne @aiming
+    lda hop
+    bne @far
+    lda frame               ; la estela, a un lado y a otro de la cabeza
+    and #8
+    beq @wake
+    lda #24
+@wake:
+    clc
+    adc boss_x
+    ldx #136
+    ldy #MS_foam0
+    jsr at
+@far:
+    jmp flow
+@aiming:
+    cmp #B_ARMS
+    bne @erupt
+    jmp draw_bubbling
+@erupt:
+    cmp #B_GEYSER
+    bne @aim
+    jmp draw_geysers
+@aim:
     cmp #B_AIM
     bne @marks
     lda boss_dir
@@ -458,7 +690,9 @@ bank_draw:
     cmp #B_BLOW
     beq @bubbles
     cmp #B_FOAM
-    bne flow
+    beq @behindit
+    jmp flow
+@behindit:
     lda frame
     and #4
     bne @behind
@@ -509,6 +743,73 @@ bank_draw:
 @next:
     dec azure_i
     bpl @each
+    jmp flow
+
+; El aviso de los géiseres: burbujas que suben desde el fondo en sus dos sitios.
+draw_bubbling:
+    lda #3
+    sta azure_i
+@each:
+    lda azure_i
+    and #1
+    tax
+    lda geyser_x,x
+    clc
+    adc #4
+    sta tmp+6
+    lda frame
+    and #15
+    sta tmp+7
+    ldx #160
+    lda azure_i
+    cmp #2
+    bcc @height
+    ldx #144
+@height:
+    txa
+    sec
+    sbc tmp+7
+    tax
+    lda tmp+6
+    ldy #MS_foam0
+    jsr at
+    dec azure_i
+    bpl @each
+    jmp flow
+
+; Las dos columnas: seis trozos de 16 cada una, con el agua subiendo.
+draw_geysers:
+    lda #11
+    sta azure_i
+@each:
+    lda azure_i
+    ldx #0
+    cmp #6
+    bcc @column
+    sbc #6
+    inx
+@column:
+    asl a
+    asl a
+    asl a
+    asl a
+    clc
+    adc #BOSS_FLOOR-GEYSER_H
+    sta tmp+6
+    lda geyser_x,x
+    ldx tmp+6
+    ldy #MS_geyser0
+    pha
+    lda frame
+    and #4
+    beq @paint
+    iny
+@paint:
+    pla
+    jsr at
+    dec azure_i
+    bpl @each
+    jmp flow
 
 ; Las dos rayas de la corriente.
 flow:

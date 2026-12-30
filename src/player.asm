@@ -83,6 +83,7 @@ player_update:
     beq @t4
     dec whirl
 @t4:
+    jsr suit_tick
     jsr player_crouch
     jsr player_horizontal
     jsr player_jump
@@ -127,6 +128,8 @@ player_crouch:
 @done:
     rts
 @down:
+    jsr swim_across       ; nadando en diagonal no se agacha
+    bcs @release
     lda #1
     sta duck
 @trapped:
@@ -208,7 +211,12 @@ player_horizontal:
     lda hurt_timer        ; durante el retroceso no hay control
     ora slide_timer       ; y en el derrape y la embestida la velocidad es fija
     ora dash
-    bne @done
+    bne @fixed
+    jsr suit_horizontal   ; C=1: nada o vuela
+    bcc @pad
+@fixed:
+    rts
+@pad:
     lda buttons
     and #BTN_LEFT|BTN_RIGHT
     cmp #BTN_RIGHT
@@ -294,6 +302,14 @@ on_ice:
 
 ; tmp = velocidad tope: andar, o correr tras RUN_DELAY cuadros seguidos. En el agua no se corre.
 max_speed:
+    lda lifted            ; tras el impulso de BREEZE casi no avanza
+    beq @free
+    lda #<BREEZE_MAX
+    sta tmp
+    lda #>BREEZE_MAX
+    sta tmp+1
+    rts
+@free:
     lda wet
     bne @walk
     lda run_timer
@@ -395,7 +411,11 @@ player_jump:
     sta jumpbuf
     lda #SFX_JUMP
     jsr play_sfx
+    jsr suit_jump         ; LEAP y TIDE cambian este salto
+    jmp @timers
 @nojump:
+    jsr suit_press        ; una A en el aire que usa el traje
+@timers:
     lda jumpbuf
     beq @c
     dec jumpbuf
@@ -404,8 +424,14 @@ player_jump:
     beq @variable
     dec coyote
 @variable:
+    jsr suit_vertical     ; C=1: nadando o volando no pesa
+    bcc @weighs
+    rts
+@weighs:
     lda hurt_timer        ; el retroceso no es un salto, ni una corriente de aire: soltar A no los recorta
     ora lift
+    ora lifted            ; ni los impulsos de BREEZE y de LEAP
+    ora leaping
     bne gravity
     lda buttons           ; soltar A acorta el salto
     and #BTN_A
@@ -558,6 +584,11 @@ player_move_x:
     lda py+1
     adc #0
     sta cy+1
+    bpl @low
+    lda #0                ; por encima de la pantalla, las paredes y los techos de la fila 0 siguen
+    sta cy
+    sta cy+1
+@low:
     jsr coll_at
     cmp #COL_SOLID
     beq @hit
@@ -670,6 +701,8 @@ player_move_y:
     lda #0                ; subiendo: solo importa la cabeza
     sta grounded
     sta ride
+    lda duck              ; agachada no puede subir: la sonda es la de pie y la metería en el suelo
+    bne @crouched
     jsr ceiling
     bcc @done
     lda py
@@ -677,12 +710,19 @@ player_move_y:
     clc
     adc #16
     sta py
+@halt:
     lda #0
     sta py_sub
     sta pvy
     sta pvy+1
 @done:
     rts
+@crouched:
+    lda old_py
+    sta py
+    lda old_py+1
+    sta py+1
+    jmp @halt
 @falling:
     lda #0
     sta ride

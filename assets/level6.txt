@@ -2,7 +2,7 @@
 
 ; 0 - el hueco de la última aguja: agua por los tobillos, un conductor y su compuerta (THUNDER)
 chunk
-#....!..########
+#####!..########
 #....!..#(==)#(=
 #.P..!..#====#==
 mmm..!..=====R==
@@ -68,30 +68,30 @@ m==C==C==I=R=K==
 ##====##====##==
 end
 
-; 4 - túnel inundado: tres medusas a destiempo, bajo las ruedas del Motor
+; 4 - túnel inundado: tres medusas a destiempo; arriba, un pozo liso que solo se sube nadando con TIDE, con el bote
 chunk
 ################
-=(=##########(==
-===#=56==56=#===
-===#=78==78=#===
-===##########===
-===##########===
-===##########===
+=(=#######w$#(==
+===#56=56#aa#===
+===#78=78#aa#===
+===#######aC#===
+===#######aa#===
+===#######aa#===
 mwwaaaaCaaaaaw__
 #aaaQaaaaaCaaaaa
-#aaaaaaaaaQaamaa
-#aaaaaaQaaaaa#aa
+#aaaQaaaaaCaaaaa
+#aaaaaaaQaaaamaa
 #ayaaaaaayaaa#ya
 ################
 end
 hard O 5 11
 
-; 5 - dos rutas: por los muelles, con la rana; por el fondo, la almeja y la anguila; la vida, planeando desde la compuerta alta (WIND)
+; 5 - dos rutas: por los muelles o por el fondo; la vida, planeando desde la compuerta alta (WIND); tras la compuerta colgante, el corazón (BREEZE)
 chunk
-=======I=======I
-o======I=======I
-=======I===L===I
-__!====I==mmm==I
+=======I=====m=I
+o======I=====m=H
+=======I===L=m=I
+__!====I==mmmm=I
 ==?====I===i===I
 ==__===I===I===I
 ======Y==C=IC==I

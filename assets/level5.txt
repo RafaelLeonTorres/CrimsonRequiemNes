@@ -1,20 +1,20 @@
 ; Nivel 5: The Storm Spires, las azoteas de la tormenta
 
-; 0 - primera azotea: planeo de 7 sobre un foso de 3 (WIND)
+; 0 - primera azotea: planeo de 7 sobre un foso de 6 de hondo, para que BREEZE no suba la pared de enfrente (WIND)
 chunk
 ................
 ..(cc)..........
 ................
 .......C.C......
 .....C.....C....
-................
 .P..............
 mmmmm.......mmmm
 m##mm.......m##m
 m##mm.......m##m
 m##mmm......m##m
+m##mmm......m##m
+mm##mm......mm##
 mmmmmmmmmmmmmmmm
-mm##mm##mm##mm##
 end
 
 ; 1 - el mismo hueco sobre el vacío y el primer paraguas (WIND)
@@ -69,13 +69,13 @@ mm............mm
 #m............m#
 end
 
-; 4 - azotea larga con dos nubarrones
+; 4 - azotea larga con dos nubarrones; por encima de ellos, con BREEZE, las cornisas y el sabueso de TIDE
 chunk
 ................
-................
-................
+.....@......CC..
+....rrr.....rr..
 .....O......O...
-................
+.........C......
 ........rr......
 ................
 ..=..C....C...=.
@@ -138,23 +138,23 @@ m##mm##mm##mm##m
 mmmmmmmmmmmmmmmm
 end
 
-; 8 - vagoneta entre pararrayos, con operario arriba y un búho en la última torre
+; 8 - vagoneta entre pararrayos, con operario arriba y un búho en la última torre; en la aguja, el bote que pide WING: sobre púas y bajo techo
 chunk
-................
-................
-..-----------...
-.......N........
-................
-................
-......C..C......
-................
-..............Z.
+........mmmmmm..
+.............m..
+..-----......m..
+....N...^^^^$m..
+........mmmmmm..
+.............|..
+......C..C...|..
+.............|..
+.............|Z.
 mm-M---------mmm
 mm..t.....t..m#m
 #m..|.....|..m#m
 #m..m.....m..m#m
 end
-hard O 9 4
+hard O 3 5
 
 ; 9 - el hueco más ancho, 8 (WIND); barrera y nubarrón guardan el Surge
 chunk

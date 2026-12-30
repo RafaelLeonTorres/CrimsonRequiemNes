@@ -10,7 +10,35 @@ Un nivel N son ocho archivos, y nadie toca los de otro:
 | Enemigos | `src/world{N}.asm`, `assets/art/sprites{N}.txt`, `tests/world{N}.py` |
 | Jefe | `src/boss{N}.asm`, `assets/art/boss{N}.txt`, `tests/boss{N}.py` |
 
-Los crea, menos los de pruebas, `python tools/andamio.py N`, que además da de alta el nivel en `tools/assets.py` y `src/main.asm`. Salen de los bocetos de `docs/plan/bocetos/`: un nivel llano, con los enemigos en su tramo sin hacer nada y un jefe que no ataca, que ya construye y se juega. Cada uno sustituye lo suyo.
+Los crea, menos los de pruebas, `python tools/andamio.py N`. Para verlos en el tablero, sus caras y nombres ya están hechos.
+
+## Dar de alta un nivel o una etapa
+
+Los niveles 8 a 10 y las etapas del mapa (11 a 14) se numeran seguidos y **se crean en orden**: 8, 9, 10, 11... El guion lo exige, porque `LEVELS` se numera por posición.
+
+```
+python tools/andamio.py 8
+python build.py
+```
+
+| Qué | Lo hace andamio.py | Queda para ti |
+|---|---|---|
+| Mapa, bloques y dibujos | copia los bocetos de `docs/plan/bocetos/`; mapa llano con lo que dice el plan en cada tramo | dibujarlo |
+| Enemigos y jefe | rutinas quietas; el jefe usa el arte del 1 | escribirlos |
+| Alta | `LEVELS` y `BOSSES` en `tools/assets.py`, sus dos bancos en `src/main.asm` | |
+| Música | pone una que ya existe (`SONGS` en `andamio.py`) | cambiarla en `LEVELS` y `BOSSES`, si hay otra |
+| Rótulo | el de 8, 9 y 10 ya está en `assets/story.txt`; a una etapa le pone uno provisional | escribir el de la etapa (dirá «LEVEL 11»: ese texto sale de `tools/scenes.py`) |
+| Cara del tablero y nombre | ya están (`face1` a `face9`, `decimo`) | |
+
+Una etapa sale llana, sin enemigos, con los bloques del nivel 10. `tests/nivel.py` no la admite, porque no tiene tabla en el plan: prueba sus enemigos y su jefe con `tests/world{N}.py` y `tests/boss{N}.py`, y crúzala tú. Desde el mapa se entra cuando `LEVEL_COUNT` llega a su número. Un banco solo tiene un jefe (`level_boss`): los siete de Dies Irae piden antes cambios en el motor.
+
+Recién creado, `python tests/nivel.py N --mapa` falla en las puertas y en los premios que pidan una voz, y puede pasarse del tope de parpadeo: el mapa es llano y los enemigos van en fila. Y estas pruebas viejas dan por hecho que algo no existe; al darlo de alta, quien integra las cambia:
+
+| Al existir | Falla |
+|---|---|
+| el 9 | `board.enter` (entraba en el 8 para ver que el 9 no abre) |
+| el 10 | `board.tenth` y la prueba `ending` de `tests/playtest.py` |
+| el 11 | `board.map` |
 
 Se construye con `python build.py`. Se comprueba con `python tests/nivel.py N --mapa`, `--enemigos` o `--jefe`, que construye antes. Las pruebas sueltas, con `python tests/playtest.py fceumm --only world{N}`. No ejecutes dos de estas órdenes a la vez: las dos escriben en `build/`.
 
@@ -94,7 +122,7 @@ Reciben X = enemigo y lo conservan. Cambian A, Y, `cx`, `cy` y `tmp` a `tmp+5`.
 
 Del motor también valen: `coll_at` (A = `COL_AIR`, `COL_SOLID`, `COL_PLATFORM` o `COL_HAZARD` del punto `cx`, `cy`, los dos de 16 bits; cambia X), `kind_at` (A = efecto del bloque, `K_WATER`...), `random` (A al azar; conserva X), `play_sfx` (A = `SFX_x`; conserva X e Y), `fx_spawn` (A = `FX_POOF`, `FX_SPARK`, `FX_DUST` o `FX_BOOM` en `cx`, `cy`; cambia X), `player_damage_by` (A = daño, X = elemento), `block_set` y `block_temp` (A = bloque para el punto `cx`, `cy`; el segundo dura X × 4 cuadros). El número de un bloque es `BLOCK_nombre`, con el nombre que lleva en `tiles{N}.txt`; no lo escribas a mano, que cambia al añadir otros. `frame` cuenta cuadros. Tras una rutina que cambia X: `ldx obj_i`.
 
-Sonidos que hay: `SFX_ENEMY_SHOT`, `SFX_ALERT` (aviso), `SFX_SLAM` (golpe pesado), `SFX_CLINK` (rebote), `SFX_EXPLODE`, `SFX_HIT`, `SFX_LAND`, `SFX_FLAME`, `SFX_ZAP`, `SFX_BOLT`, `SFX_FREEZE`, `SFX_MELT`, `SFX_SPLASH`, `SFX_WHIRL`, `SFX_SHARD`, `SFX_BLADE`, `SFX_DROP`, `SFX_GRATE`. Un aviso suena una vez, no en cada cuadro.
+Sonidos que hay: `SFX_ENEMY_SHOT`, `SFX_ALERT` (aviso), `SFX_SLAM` (golpe pesado), `SFX_CLINK` (rebote), `SFX_EXPLODE`, `SFX_HIT`, `SFX_LAND`, `SFX_FLAME`, `SFX_ZAP`, `SFX_BOLT`, `SFX_FREEZE`, `SFX_MELT`, `SFX_SPLASH`, `SFX_WHIRL`, `SFX_SHARD`, `SFX_BLADE`, `SFX_DROP`, `SFX_GRATE`, `SFX_BELL`, `SFX_STEAM`, `SFX_GEAR`, `SFX_GUST`, `SFX_STORM`, `SFX_GLASS`, `SFX_PIPE`, `SFX_CROAK`, `SFX_SPRING`, `SFX_HAMMER` (todos en `tools/audio.py`). Un aviso suena una vez, no en cada cuadro.
 
 ### Algo grande que se mueve: con bloques
 
@@ -170,7 +198,8 @@ Los modelos más completos son de `tests/world4.py` a `tests/world7.py`.
 | `lost(g)`, `flying(g)` | la vida que ha perdido Aria; las balas enemigas en vuelo, como (x, y) |
 | `hits_to_kill(g, read, "N", dy)` | cuántos disparos normales aguanta, a la altura dy de su dibujo |
 | `tap(g, n)`, `special(g, n)` | un toque o un especial de la voz puesta, y n cuadros más |
-| `use(g, ICE)` | se pone esa voz con la barra llena |
+| `use(g, ICE)` | se pone esa voz, o ese traje (`BREEZE`, `LEAP`, `TIDE`, `WING`), con la barra llena. El color solo cambia poniéndoselo desde el menú |
+| `wearing(g)` | la voz o el traje puestos, con esos números |
 | `g.run(n, "RIGHT", "A")` | n cuadros con esos botones |
 | `e["px", 2]`, `e["hp"]`, `e["invuln"]` | cualquier variable, para leer o escribir; con 2, de 16 bits |
 | `g.objects(kind("N"))`, `put_bullet(...)` | huecos con ese enemigo; una bala enemiga |
@@ -202,7 +231,7 @@ Antes de entregar, rompe tu código a propósito: `python tests/rompe.py cambios
 
 ## Mapa: `assets/level{N}.txt` y `assets/art/tiles{N}.txt`
 
-El mapa son 12 bloques `chunk` ... `end` de 13 filas de 16 caracteres. Cada carácter es un bloque de `tiles{N}.txt` o un objeto: `P` inicio, `K` baliza, `C` cristal, `H` cápsula, `U` Surge, `L` vida, `J` fragmento, `M` plataforma, y las letras de los enemigos. Bajo un objeto queda el aire que tenga a su izquierda: en medio de una columna, una vidriera o un órgano, el adorno sale con un hueco o repetido. Ponlo en aire liso. Los de HARD van detrás del `end` de su tramo:
+El mapa son 12 bloques `chunk` ... `end` de 13 filas de 16 caracteres. Cada carácter es un bloque de `tiles{N}.txt` o un objeto: `P` inicio, `K` baliza, `C` cristal, `H` cápsula, `U` Surge, `L` vida, `J` fragmento, `$` bote de vida, `@` sabueso (da el traje del nivel, `level_suit` en `src/suits.asm`: TIDE en el 5, WING en el 7 y LEAP en todos los demás; si ya se tiene, no aparece), `M` plataforma, y las letras de los enemigos. Bajo un objeto queda el aire que tenga a su izquierda: en medio de una columna, una vidriera o un órgano, el adorno sale con un hueco o repetido. Ponlo en aire liso. Los de HARD van detrás del `end` de su tramo:
 
 ```
 end
@@ -210,6 +239,8 @@ hard W 11 10
 ```
 
 letra, columna del tramo (0 a 15) y fila (0 a 12).
+
+El mapa lleva una `P`, tres `K` y 64 objetos como mucho, contando los de HARD (el nivel 1 ya gasta 60). Lo recogido no vuelve hasta que se repite el nivel, menos la cápsula `H`, que sale otra vez tras cada derrota. Cogida con la vida llena da una vida en EASY y NORMAL. Los botes `$` se guardan, hasta 9.
 
 Un bloque es `metatile nombre paleta clase carácter`, y 16 filas de 16 píxeles. El primero del archivo es el aire. La clase:
 
@@ -228,18 +259,36 @@ Un bloque es `metatile nombre paleta clase carácter`, y 16 filas de 16 píxeles
 | `lava` | caer en ella es perder. Una gota de WATER la hace roca: el bloque `solid` que va detrás |
 | `hot`, `flame` | suelo al rojo y llama: quitan 2. Con WATER el suelo no quema y la llama quita 1; la gota la apaga |
 
-El arte de cada bloque ocupa una sola paleta de fondo (`bg0`, `bg1`, `bg2`). Caben 256 dibujos de 8 × 8 menos los 109 de la letra y el marcador: unos 145 distintos, y 128 bloques. Si no cabe, repite trozos.
+El arte de cada bloque ocupa una sola paleta de fondo (`bg0`, `bg1`, `bg2`). Caben 256 dibujos de 8 × 8 menos los 101 de la letra y el marcador: unos 155 distintos, y 128 bloques. Si no cabe, repite trozos.
 
 Lo que Aria puede hacer, medido en el juego. Diseña con ello:
 
 | Situación | Alcance |
 |---|---|
-| Salto corriendo | cruza 5 bloques; se usan fosos de 4 como mucho. Sube 3 |
+| Salto corriendo | cruza 5 bloques (6 apurando los 6 cuadros del borde); se usan fosos de 4 como mucho. Sube 3 |
+| BREEZE (se tiene siempre): segundo A subiendo | llega de pie a una repisa 5 bloques más alta, no a una de 6. Cruza 6, no 7 |
+| LEAP (ARRIBA + A, 2 de barra) | llega a 9 bloques, no a 10 |
+| TIDE (dentro del agua) | nada en ocho direcciones a 1,5 px; las corrientes no la mueven. Con A sale y sube a una orilla 1 bloque sobre el agua |
+| WING (A en el aire, mantenida) | vuela a 1,5 px en ocho direcciones 192 cuadros con la barra llena (288 px); no pasa de y = 4 ni va en el agua |
 | Planeo con WIND | cruza 9; se usan vacíos de 7 y 8 |
 | Con ráfaga en contra, a favor | 35 px, 135 px |
 | Dentro del agua | sube 4 bloques y llega a 131 px |
 | Derrape | 65 px por huecos de 1 bloque, con 2 de suelo libre antes y después |
 | Techo de 3 bloques sobre 9 de lava | no se salta ni se planea |
+
+Con un traje, Aria dispara como CRIMSON y no tiene otra voz puesta. BREEZE se tiene desde el principio; LEAP, TIDE y WING son los sabuesos escondidos en los niveles 3, 5 y 7. LEAP y WING gastan la misma barra que los especiales (16). WIND no es WING: planea, cae despacio y gratis.
+
+### Camino que se bifurca y premios
+
+Cada nivel tiene al menos un tramo con dos caminos: el corto y otro, casi siempre alto, que lleva a un bote, un corazón o un traje.
+
+- Ningún traje, ni BREEZE, hace falta para terminar: el camino corto se anda sin ellos.
+- El premio pide su traje: se alcanza con él y no sin él.
+- El camino alto no se salta ninguna puerta de voz, ni la lava, ni nada que el corto obligue a hacer.
+- BREEZE abre atajos donde una puerta era un salto alto o un foso justo. Se cierran subiendo la roca o el túnel hasta la fila 0, para que no se pase por encima, o poniendo techo sobre el premio. Mira `assets/level4.txt`: en el tramo 5, las `g` llegan ahora a las filas 0 a 2.
+- Un traje de otro nivel puede pedirse: quien no lo tenga volverá.
+
+Lo que `--mapa` comprueba de los premios sale de la tabla «Caminos y premios nuevos en los niveles 1 a 7» de PLAN.md: nivel, tramos, premio (`bote`, `traje`, `corazón`) y lo que pide (nombres de trajes y voces en mayúsculas). Para que compruebe los de un nivel nuevo, **añade sus filas a esa tabla**. Cada uno se alcanza con las voces de ese nivel, BREEZE y lo que pide, y no si se quita una sola de las que pide. Con `corazón` basta con que un corazón de esos tramos lo cumpla. Con `--pendientes`, lo que el mapa aún no tiene no es fallo.
 
 Reglas: un peligro nuevo se estrena donde fallar no cuesta nada. No se estrenan dos enemigos en el mismo tramo. Nada que mate queda fuera de la pantalla cuando hay que saltar. Aria nunca se queda encerrada: o hay salida o es un foso. Un enemigo que persigue no puede alcanzar a quien pasa andando sin pararse. La arena (tramo 11) no se toca: el jefe cuenta con ella.
 
@@ -257,7 +306,7 @@ Lo que costó acertar en los niveles 4 a 7:
 
 Lo decorativo no se puede confundir con el suelo: el suelo lleva un borde claro arriba, el fondo es más oscuro y no lo lleva, y lo que hace daño tiene un color que nada más usa en el nivel. Un color significa lo mismo en los doce tramos, y se dice en la cabecera de `tiles{N}.txt`: en la cripta, el azul vivo resbala o se derrite, el gris es piedra que no resbala, el rojo hace daño y el azul apagado es fondo. Las columnas van del suelo al techo, y las cadenas y las lámparas cuelgan de algo.
 
-`python tests/nivel.py N --mapa` compara cada tramo con la tabla del plan, lo cruza con un explorador que solo usa las voces que se tienen al llegar, comprueba que cada puerta pide la suya y que la vida y el fragmento se alcanzan, y deja en `build/nivel{N}/` la foto de los 12 tramos, y todas juntas en `hoja.png`. Hay que mirarlas.
+`python tests/nivel.py N --mapa` compara cada tramo con la tabla del plan (enemigos, vida `L`, fragmento `J`, `U`, balizas y cápsulas; `$` y `@` no), lo cruza de baliza en baliza con las voces que se tienen al llegar y con BREEZE, lo cruza otra vez sin ningún traje, comprueba que cada puerta pide su voz aun con BREEZE, y que los premios se alcanzan. El explorador (`search`, en `tests/game.py`) lleva BREEZE, que hace de CRIMSON; cada traje que se le da prueba sus jugadas (`SUIT_MOVES`). Mide también los cuadros perdidos, los sprites por línea y que el menú no deje restos. Y deja en `build/nivel{N}/` la foto de los 12 tramos, y todas juntas en `hoja.png`. Hay que mirarlas.
 
 ## Jefe: `src/boss{N}.asm`
 
@@ -271,11 +320,11 @@ STAND = BOSS_FLOOR - 48                                  ; boss_y con los pies e
 
 Al empezar el combate se copian a la RAM, seguidas y en ese orden: `boss_hit` (las dos cajas), `boss_touch` (el daño) y `boss_stand`. Si en una postura el jefe es más bajo o más ancho, escribe ahí sus cajas, en cada cuadro y según `boss_state`: la furia puede pillarlo a medias.
 
-Declara también las rutinas `bank_start` (coloca al jefe, pone `boss_elem` y, si no son 48 puntos, llama a `boss_life`), `bank_tick` (un cuadro), `bank_draw` y la tabla `bullets`, igual que las de un nivel.
+Declara también las rutinas `bank_start` (coloca al jefe, pone `boss_elem` y el color de fondo, y, si no son 48 puntos, llama a `boss_life` con un múltiplo de 16), `bank_tick` (un cuadro), `bank_draw` y la tabla `bullets`, igual que las de un nivel.
 
 | Variable | Qué es |
 |---|---|
-| `boss_state` | `B_INTRO` (1) mientras entra: no recibe daño. 2 es el reposo; del 3 al 127, tus ataques. Con el bit 7 puesto manda el motor: `B_RAGE` y `B_DYING`. Entonces solo haz caer al jefe con `boss_gravity` si está en el aire |
+| `boss_state` | `B_INTRO` (1) mientras entra: no recibe daño; lo dejas en 2 cuando aterriza. 2 es el reposo; del 3 al 127, tus ataques. Con el bit 7 puesto manda el motor: `B_RAGE` y `B_DYING`. Entonces solo haz caer al jefe con `boss_gravity` si está en el aire |
 | `boss_x`, `boss_y` | 16 bits. La arena va de `MAX_CAM` a `MAX_CAM+255` |
 | `boss_dir` | 1 mira a la izquierda, como el arte |
 | `boss_timer`, `boss_attack` | tuyos. Al empezar, `boss_timer` = 90 |
@@ -288,7 +337,32 @@ Rutinas: `boss_face` (mira a Aria), `boss_gravity` (cae; C=1 si está en el suel
 
 `bank_draw` empieza con el sitio del jefe ya puesto: `ldy #MS_x` y `jsr paint`. Para pintar otra cosa, como la sombra de algo que va a caer, pon su punto del nivel en `cx` y `cy` (16 bits), llama a `screen_pos` y luego a `paint`.
 
-Los ejemplos son `src/boss3.asm`, que cambia sus cajas con la postura, pinta sombras y deja un bloque en la arena; `src/boss4.asm`, que vuela y mueve el viento; `src/boss5.asm`, que avisa haciendo parpadear una paleta del fondo; `src/boss6.asm`, que nada y arrastra a Aria; y `src/boss7.asm`, que baja una prensa y pone el suelo al rojo. El jefe se dibuja en 64 celdas propias; 32 px de ancho son 4 sprites por línea, y Aria gasta 3: una nube de 48 px a su lado parpadea. El arte mira a la izquierda.
+### Dos fases, siempre
+
+Todo jefe tiene dos fases en las tres dificultades, y la segunda trae **al menos un ataque que la primera no tiene**. Empieza a media vida; en HARD, con tres cuartos. EASY le quita un cuarto de vida. El motor hace el cambio (`boss_rage` = 1); el banco decide qué cambia.
+
+La forma de los jefes 2, 4 y 5 es una tabla `pattern` de 16 estados: ocho por turnos en calma y ocho en la segunda fase; el índice es `boss_rage` × 8 + `boss_attack`. El motor pone `boss_attack` a 0 al enfurecerlo: el primero de la segunda fila es lo primero que se ve, así que pon ahí el ataque nuevo.
+
+Cada jefe tiene su manera de esperar (`rest` y su estado 2): el 4 vuela en ochos, el 5 se deshace en chispas y reaparece en otra varilla. No hagas otro que aguarde de pie igual que los demás, y que en el reposo se le pueda pegar.
+
+### Color de fondo, paletas y música
+
+- `boss_sky` pone el fondo de toda la arena. Contra el negro, el contorno negro de un jefe no se ve: elige otro color (el 2 usa `$07`). **Al acabar el cambio de fase el motor deja `$06`**: mira al jefe también contra ese.
+- El jefe se ve con las paletas `sp2` y `sp3` de `sprites{N}.txt`. Las líneas `palette` de `boss{N}.txt` no llegan al juego. Si quiere otros colores, escríbelos en `bank_start` en `pal_target` y `pal_buf` (`sp2` en 25 a 27, `sp3` en 29 a 31), como `src/boss2.asm`.
+- Al empezar la segunda fase la canción se acelera sola: el motor resta 1 a `mus_tempo`. No hagas nada.
+
+### Ejemplos
+
+| Archivo | Qué enseña |
+|---|---|
+| `src/boss2.asm` | paletas y fondo propios, cajas según la postura, tabla de turnos |
+| `src/boss3.asm` | cajas según la postura, sombras, un bloque que queda en la arena |
+| `src/boss4.asm` | vuela en ochos y aspira a Aria sumando a `push` |
+| `src/boss5.asm` | avisa haciendo parpadear una paleta del fondo; desaparece sacando sus cajas de la pantalla |
+| `src/boss6.asm` | nada y arrastra a Aria |
+| `src/boss7.asm` | baja una prensa y pone el suelo al rojo |
+
+El jefe se dibuja en 64 celdas propias; 32 px de ancho son 4 sprites por línea, y Aria gasta 3: una nube de 48 px a su lado parpadea. El arte mira a la izquierda. Al entrar en la arena el motor quita los enemigos del nivel.
 
 Si el plan no da el daño, su cuerpo y sus embestidas quitan 4, y los demás ataques, 3.
 
@@ -296,7 +370,53 @@ Reglas de un combate justo: cada ataque avisa lo que dice el plan, con una postu
 
 Las pruebas empiezan con `from bosses import *`, que trae también lo de `game.py`: `place(e, aria, boss)` los pone en esas x de la arena, `lasts(g, estado)` cuenta los cuadros que quedan en ese estado, `damage(g, n, press)` dice lo que pierde Aria, `window(g, n)` en cuántos cuadros seguidos se puede saltar y salir ilesa, `boxes(e)` lee las dos cajas y `photo(g, nombre)` saca una foto sin gastar cuadros. El modelo es `tests/boss4.py`.
 
-En las pruebas, `arena(g, states, N, voice, dif)` deja el combate empezado y al jefe en su primer reposo. Para probar un ataque se escribe `e["boss_state"]` y `e["boss_timer"]`. De cada postura se prueba su dibujo, con `drawn(g, "boss{N}.ms_boss_x")`, y sus cajas, un píxel dentro y uno fuera. `tests/nivel.py N --jefe` enfrenta al jefe con robots en las tres dificultades.
+En las pruebas, `arena(g, states, N, voice, dif)` deja el combate empezado y al jefe en su primer reposo. Para probar un ataque se escribe `e["boss_state"]` y `e["boss_timer"]`. De cada postura se prueba su dibujo, con `drawn(g, "boss{N}.ms_boss_x")`, y sus cajas, un píxel dentro y uno fuera. `tests/nivel.py N --jefe` enfrenta al jefe con robots: quieto y disparando no puede ganar; sin fallos gana 7 de 10 en NORMAL y HARD; con 3 fallos de 10, 6 en EASY; ni un cuadro perdido y 2 cambios fuertes de luz por segundo como mucho. Si el jefe tiene una debilidad, añádela a `weak` en `check_boss` (llega hasta el 7). Prueba también que la segunda fase llega en las tres dificultades, que su ataque nuevo sale y que nunca sale en calma. El modelo es `tests/boss2.py`.
+
+## Música
+
+Una canción es una entrada de `SONGS` en `tools/audio.py` (`p1`, `p2`, `tri`, `noise`; compases de 16 pasos). Su nombre se pone en `LEVELS` o `BOSSES`, en `tools/assets.py`. `tempo` son cuadros por paso: menos es más rápido, y la de un jefe necesita 2 o más para acelerarse. `loop=True` vuelve al principio; `loop=2` es la **marca de vuelta**: repite desde el compás 3, y los dos primeros suenan una vez (la entrada de `BOSS`). `loop=False` suena una vez. Ya están las de los niveles 8, 9 y 10 (`CLOCK`, `KEEP`, `ENGINE`) y sus jefes (`METRONOME`, `COURT`, `MAESTRO`).
+
+## El tablero
+
+Cada nivel del 1 al 9 tiene su casilla; el 10 es el centro grande. Todo sale de `assets/art/board.txt`:
+
+- La cara de un jefe es `image faceN faceN`, de 32 × 32, con `palette faceN`: el 0 es negro, el 1 el cielo, 2 y 3 el jefe. N es el nivel. La cara vencida y su aspa las hace el build.
+- El nombre sale de la línea `level N` de `assets/story.txt` (sin «THE», 22 letras como mucho).
+- Se ve cuando `LEVEL_COUNT` llega a N. Las casillas y su orden son `cell_level` y `level_cell` en `src/board.asm`, y `CELL_LEVEL` en `tests/board.py`.
+
+Pruebas en `tests/board.py`: `open_hub(g, states, reach, unveil, levels=9)` lo abre con esos vencidos.
+
+## El cartucho: 512 KB de programa y 256 KB de gráficos
+
+Bancos de 8 KB. `build.py` dice lo que gasta cada uno.
+
+| Bancos | Qué | Libre hoy |
+|---|---|---|
+| 0 a 13 | nivel N en `BANK_LEVEL+N-1` (las etapas, 10 a 13) | 7 a 13 |
+| 16 a 29 | su jefe, en `BANK_BOSS+N-1` | 23 a 29 |
+| 32 a 34 | música y efectos | unos 4 KB en el 34 |
+| 35 | voces, bloques, ayudas y menú | 1,5 KB |
+| 36 | pantallas, escenas, sus textos y contraseña | 1,1 KB |
+| 37, 38 | tablero y mapa; sala de pruebas | |
+| 40 a 43 | dibujos de las escenas | |
+| 62, 63 | el motor | 5 KB |
+
+**Lo escaso son los gráficos.** Se reparten en páginas de 1 KB (64 dibujos de 8 × 8):
+
+| Qué | Gasta |
+|---|---|
+| Un nivel: fondo y enemigos | 4 + 2 KB, aunque vayan medio vacíos |
+| Un jefe | 2 KB |
+| Una escena: fondo y figuras | 4 + 2 KB; el fondo, 2 si no pasa de 128 dibujos |
+| El tablero | 20 KB (2 comunes y 2 por cara) y 2 del cursor |
+| El mapa; el título | 4 KB cada uno |
+
+Hoy van 134 de 256 KB; con los siete niveles y etapas que faltan, provisionales, 190. Para no malgastar:
+
+- No añadas páginas medio vacías: lo que solo necesita 128 dibujos se guarda en 2 KB (`rom.add(datos[:2048], even=True)`, como en `tools/scenes.py`).
+- Si varias pantallas comparten casi todo, una mitad común de 2 KB y otra por pantalla (así va el tablero).
+- Los fondos empiezan en página par: una sola página de 1 KB suelta desperdicia otra.
+- La página de objetos y disparos está llena en tres voces (32 de 32): no cabe un objeto común más sin quitar otro.
 
 ## El README
 
@@ -312,7 +432,8 @@ Con el nivel terminado, su sección en `README.md`:
 | Qué | Tope |
 |---|---|
 | Código, dibujos y mapa de un nivel | 8.192 bytes; el mapa y sus tablas ya gastan unos 4.000 |
-| Jefe | 8.192 bytes |
+| Jefe | 8.192 bytes; 64 celdas de dibujo |
+| Objetos del mapa | 64 |
 | Enemigos a la vista | 4 por tramo, contando los de HARD |
 | Balas a la vez | 5 de un tramo, 8 de un jefe |
 | Cuadros perdidos | ninguno |

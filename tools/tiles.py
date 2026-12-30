@@ -96,9 +96,9 @@ class ChrRom:
     def __init__(self):
         self.data = bytearray()
 
-    def add(self, data):
-        """Devuelve el número de la primera página. Los fondos (4 KB) empiezan en página par."""
-        if len(data) == 4096 and len(self.data) % 2048:
+    def add(self, data, even=False):
+        """Devuelve el número de la primera página. Los fondos (4 KB, o 2 si even) empiezan en página par."""
+        if (even or len(data) >= 4096) and len(self.data) % 2048:
             self.data += bytes(1024)
         page = len(self.data) // 1024
         self.data += data

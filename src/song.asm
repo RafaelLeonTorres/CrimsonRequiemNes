@@ -1,56 +1,56 @@
 ; La melodía que guarda la partida: REMEMBER THIS SONG, su dibujo en GAME OVER y CONTINUE (SING IT BACK).
-; Son ocho notas de 3 bits: 14 de partida (nivel, dificultad y fragmentos) y 10 de comprobación.
+; Son diez notas de 3 bits: 20 bits de partida (reach, dificultad y botes, fragmentos y trajes) y 10 de comprobación.
 NOTE_TIME = 22
+NOTES     = 10
+SONG_POLY = $733                    ; grado 10: ni cambiar una nota ni trocar dos da otra partida (tests/story.py)
+CHECK_POLY = SONG_POLY & $3FF       ; el polinomio de la comprobación, sin su bit 10
+SAVE_MAX  = LEVEL_COUNT             ; el mayor reach que puede llevar una contraseña
 
 song_text:
     .byte $20, $A7
     .text "REMEMBER THIS SONG", $FF
-    .byte $23, $2B
+    .byte $23, $4B
     .text "PRESS START", $FF
     .byte 0
 over_text:
     .byte $20, $AC
     .text "GAME OVER", $FF
-    .byte $23, $08
+    .byte $23, $28
     .text "START CONTINUE", $FF
-    .byte $23, $48
-    .text "SELECT TITLE", $FF
+    .byte $23, $68
+    .text "SELECT STAGES", $FF
     .byte 0
 sing_text:
     .byte $20, $AA
     .text "SING IT BACK", $FF
-    .byte $22, $C4
+    .byte $22, $E4
     .text "UP DOWN: CHANGE THE NOTE", $FF
-    .byte $23, $0B
+    .byte $23, $2B
     .text "START: SING", $FF
-    .byte $23, $4A
+    .byte $23, $6A
     .text "SELECT: TITLE", $FF
     .byte 0
 dif_names:
     .text "NORMALEASY  HARD  "
-note_x:   .byte 40, 64, 88, 112, 136, 160, 184, 208
-dies_irae: .byte 3, 2, 3, 1, 2, 0, 1, 1
+; dos pentagramas de cinco notas: con diez en uno, diez sprites caerían en la misma línea
+note_x:    .byte 40, 80, 120, 160, 200, 40, 80, 120, 160, 200
+note_base: .byte 84, 84, 84, 84, 84, 148, 148, 148, 148, 148
+digit_hi:  .byte $21, $21, $21, $21, $21, $22, $22, $22, $22, $22
+digit_lo:  .byte $A5, $AA, $AF, $B4, $B9, $A5, $AA, $AF, $B4, $B9
+dies_irae: .byte 3, 2, 3, 1, 2, 0, 1, 1, 3, 3
 
-; El nivel se ha acabado: world pasa al siguiente y se enseña su melodía.
+; El nivel se ha acabado. La primera vez sube reach; después, su melodía y, con Start, el tablero.
 next_world:
-    inc world
     lda world
     cmp reach
-    bcc @known
-    sta reach
-@known:
-    cmp #LEVEL_COUNT      ; shortcut: aún no hay más mundos; el juego vuelve al primero con lo ganado
-    bcc @next
-    lda #0
-    sta world
-@next:
+    bne @song
+    inc reach
+    inc unveil
+@song:
     lda #0
     sta checkpoint
     jsr clear_spawns
     jsr stop_music
-    lda world
-    bne song_enter
-    jmp intro_enter
 song_enter:
     lda #<song_text
     ldx #>song_text
@@ -71,20 +71,37 @@ song_saved:
     tax
     pla
     jsr song_screen
-    lda #$22              ; LEVEL 04 - EASY
-    ldx #$C8
+    lda #$22              ; LEVEL 04 - EASY: el nivel más alto al que se ha llegado; del 11 al 14, STAGE 1 a 4
+    ldx #$E8
     ldy #17
     jsr vram_open
-    ldx #0
+    ldx reach
+    cpx open_levels
+    bcc @reached
+    ldx open_levels
+    dex
+@reached:
+    stx sg_i
+    ldy #0
+    cpx #10
+    bcc @word
+    ldy #6
 @word:
-    lda text_level1+2,x
+    ldx #6
+@letter:
+    lda level_word,y
     jsr vram_put
-    inx
-    cpx #6
-    bne @word
-    ldx world
-    inx
-    txa
+    iny
+    dex
+    bne @letter
+    lda sg_i
+    cmp #10
+    bcc @level
+    sbc #9
+    bne @number
+@level:
+    adc #1
+@number:
     jsr put_two
     lda #0
     jsr vram_put
@@ -105,6 +122,8 @@ song_saved:
     dey
     bne @name
     jmp nmi_vram          ; con la pantalla apagada se escribe al momento
+level_word:
+    .text "LEVEL STAGE "
 
 ; A, X = textos. El pentagrama con las notas de song.
 song_screen:
@@ -122,23 +141,24 @@ song_screen:
     sta sg_pos
     lda #0
     sta sg_wait
-    ldx #7
+    ldx #NOTES-1
 @digit:
     jsr song_digit
+    stx sg_i
+    jsr nmi_vram          ; de uno en uno: los diez no caben en la cola
+    ldx sg_i
     dex
     bpl @digit
-    jsr nmi_vram
     jmp scene_draw
 
 ; Escribe el número de la nota X. Conserva X.
 song_digit:
     stx tmp
-    txa
-    asl a
-    adc tmp
-    adc #$45
+    lda digit_hi,x
+    pha
+    lda digit_lo,x
     tax
-    lda #$22
+    pla
     ldy #1
     jsr vram_open
     ldx tmp
@@ -154,7 +174,8 @@ song_update:
     and #BTN_START
     beq song_done
     jsr fade_out
-    jmp intro_enter
+    lda #SCR_BOARD
+    jmp open_screen
 song_again:
     lda #$FF
     sta sg_pos
@@ -171,7 +192,7 @@ song_frame:
     bne @draw
     inc sg_pos
     ldx sg_pos
-    cpx #8
+    cpx #NOTES
     bcs @draw
     lda #NOTE_TIME
     sta sg_wait
@@ -188,7 +209,7 @@ song_note:
 
 ; Las notas en el pentagrama: la que suena, en rojo; en CONTINUE, grises las que faltan
 tick_song:
-    ldx #7
+    ldx #NOTES-1
 @note:
     stx sg_i
     ldy #0
@@ -200,16 +221,18 @@ tick_song:
     beq @sounding
     ldy #3
 @sounding:
-    lda #116
+    lda note_base,x
     cpx sg_pos
     bne @height
     lda sg_wait
     beq @quiet
     ldy #2
-    lda #114
+    lda note_base,x
+    sec
+    sbc #2
     bne @height
 @quiet:
-    lda #116
+    lda note_base,x
 @height:
     sty spr_pal
     sta tmp
@@ -220,7 +243,7 @@ tick_song:
     sec
     adc tmp
     ldy #song.MS_note
-    cmp #116              ; el do va con su línea, debajo del pentagrama
+    cmp note_base,x       ; el do va con su línea, debajo del pentagrama
     bcc @paint
     iny
 @paint:
@@ -238,12 +261,17 @@ tick_song:
     lda state
     cmp #ST_SING
     bne @done
-    lda sg_pick
-    bne @done
     sta spr_pal
     ldx sg_sel
+    lda note_base,x       ; debajo de su número
+    clc
+    adc #30
+    pha
     lda note_x,x
-    ldx #154
+    tay
+    pla
+    tax
+    tya
     ldy #song.MS_arrow
     jmp figure
 @done:
@@ -252,10 +280,9 @@ tick_song:
 ; --- CONTINUE
 sing_enter:
     jsr new_game
-    ldx #7
+    ldx #NOTES-1
     lda #0
     sta sg_sel
-    sta sg_pick
 @clear:
     sta song,x
     dex
@@ -272,12 +299,8 @@ sing_update:
     jsr song_frame
     lda sg_wait
     bne @done             ; mientras canta no se toca
-    lda sg_pick
-    beq @notes
-    jmp sing_pick
-@notes:
     lda sg_pos
-    cmp #8
+    cmp #NOTES
     beq sing_judge
     lda pressed
     and #BTN_START
@@ -319,7 +342,7 @@ sing_update:
     rts
 @right:
     inx
-    cpx #8
+    cpx #NOTES
     bcs @done
 @select:
     stx sg_sel
@@ -330,14 +353,16 @@ sing_update:
 sing_judge:
     lda #$FF
     sta sg_pos
-    ldx #7
+    ldx #NOTES-1
 @secret:
     lda song,x
     cmp dies_irae,x
     bne @read
     dex
     bpl @secret
-    inc all_voices        ; el Dies irae: la partida entera con las seis voces
+    inc all_voices        ; el Dies irae: la partida entera con las seis voces y los cuatro trajes
+    lda #$0F
+    sta suits
     jsr sing_good
     jmp mode_enter
 @read:
@@ -346,70 +371,13 @@ sing_judge:
     lda #SFX_WRONG
     jmp play_sfx
 @good:
-    lda world
-    cmp #LEVEL_COUNT
-    bcs @finished
     jsr sing_good
-    jmp intro_enter
-@finished:                ; con el juego acabado se elige por dónde empezar
-    lda #1
-    sta sg_pick
-    bne sing_level
+    lda #SCR_BOARD
+    jmp open_screen
 sing_good:
     lda #SFX_START
     jsr play_sfx
     jmp fade_out
-
-sing_pick:
-    ldx sg_pick
-    lda pressed
-    and #BTN_START|BTN_A
-    beq @move
-    dex
-    stx world
-    jsr sing_good
-    jmp intro_enter
-@move:
-    lda pressed
-    and #BTN_UP|BTN_RIGHT
-    beq @down
-    inx
-    cpx #LEVEL_COUNT+1
-    bcc @set
-@down:
-    lda pressed
-    and #BTN_DOWN|BTN_LEFT
-    beq pick_done
-    dex
-    beq pick_done
-@set:
-    stx sg_pick
-sing_level:                ; el nivel, en el sitio del texto que explica cómo cambiar las notas
-    lda #$22
-    ldx #$C4
-    ldy #24
-    jsr vram_open
-    ldx #0
-@word:
-    lda pick_text,x
-    jsr vram_put
-    inx
-    cpx #18
-    bne @word
-    lda sg_pick
-    jsr put_two
-    ldx #4
-@blank:
-    lda #0
-    jsr vram_put
-    dex
-    bne @blank
-    lda #SFX_CURSOR
-    jmp play_sfx
-pick_done:
-    rts
-pick_text:
-    .text "   START AT LEVEL "
 
 ; A = número: sus dos cifras, a la cola de vídeo
 put_two:
@@ -425,153 +393,307 @@ put_two:
     jmp vram_put
 
 ; --- la cuenta
-; song = la melodía de world, dif y pages
+; La partida son 20 bits en tmp (bajo) a tmp+2: reach (4), dif*10 + botes (5), fragmentos (8) y trajes sin BREEZE (3).
+; Las notas son esos 20 bits y su resto de 10, con el resto mezclado por encima de la partida (todo lineal: ver tests/story.py)
+; y una máscara, de la más alta a la más baja. song = la melodía de reach, dif, tanks, pages y suits
 song_make:
-    lda world
+    lda dif
     asl a
     asl a
-    ora dif
+    adc dif
+    asl a                 ; dif*10
+    adc tanks
+    sta tmp+3
+    lda reach             ; tmp+2: reach; luego dif*10 + botes...
     sta tmp+2
     lda pages
+    sta tmp+1
+    lda suits
+    lsr a
+    and #7
+    sta tmp
+    ; montaje: reach<<16 | (dif*10+botes)<<11 | fragmentos<<3 | trajes
+    lda tmp+1             ; fragmentos<<3
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    sta tmp+4             ; sus 3 bits altos
+    lda tmp+1
     asl a
-    rol tmp+2
     asl a
-    rol tmp+2
+    asl a
+    ora tmp
+    sta tmp
+    lda tmp+3             ; (dif*10+botes)<<3, con los fragmentos debajo
+    asl a
+    asl a
+    asl a
+    ora tmp+4
+    sta tmp+1
+    lda tmp+2             ; reach<<0 sobre el byte alto: bits 16 a 19
+    sta tmp+2
+    jsr song_rest         ; tmp+4, tmp+5 = resto
+    jsr song_spread       ; la partida, mezclada con el resto
+    ; los 30 bits: partida<<10 | resto, en tmp a tmp+3
+    lda tmp+2
+    sta tmp+3
+    lda tmp+1
+    sta tmp+2
+    lda tmp
     sta tmp+1
     lda #0
     sta tmp
-    jsr song_rest
-    lda tmp+1
-    ora tmp+4
-    sta tmp+1
-    lda tmp+3
+    asl tmp+1             ; <<8 ya está; faltan 2
+    rol tmp+2
+    rol tmp+3
+    asl tmp+1
+    rol tmp+2
+    rol tmp+3
+    lda tmp+4
     sta tmp
+    lda tmp+5
+    ora tmp+1
+    sta tmp+1
     jsr song_mask
+    ldx #NOTES-1
+@note:                    ; de la última, los 3 bits bajos, a la primera
+    lda tmp
+    and #7
+    sta song,x
+    ldy #3
+@shift:
+    lsr tmp+3
+    ror tmp+2
+    ror tmp+1
+    ror tmp
+    dey
+    bne @shift
+    dex
+    bpl @note
+    rts
+
+; C = 1 si song vale, y entonces deja puestos reach, dif, tanks, pages y suits (y world = 0)
+song_read:
+    lda #0
+    sta tmp
+    sta tmp+1
+    sta tmp+2
+    sta tmp+3
     ldx #0
 @note:
     ldy #3
-    lda #0
-@bit:
+@shift:
     asl tmp
     rol tmp+1
     rol tmp+2
-    rol a
+    rol tmp+3
     dey
-    bne @bit
-    sta song,x
-    inx
-    cpx #8
-    bne @note
-    rts
-
-; C = 1 si song vale, y entonces deja puestos world, reach, dif y pages
-song_read:
-    ldx #0
-@note:
+    bne @shift
     lda song,x
-    asl a
-    asl a
-    asl a
-    asl a
-    asl a
-    ldy #3
-@bit:
-    asl a
-    rol tmp
-    rol tmp+1
-    rol tmp+2
-    dey
-    bne @bit
+    ora tmp
+    sta tmp
     inx
-    cpx #8
+    cpx #NOTES
     bne @note
     jsr song_mask
-    jsr song_rest
-    lda tmp+3
-    ora tmp+4
-    bne @bad
-    lsr tmp+2
-    ror tmp+1             ; tmp+1 = fragmentos; tmp+2 = nivel*4 + dificultad
-    lsr tmp+2
-    ror tmp+1
-    lda tmp+2
+    lda tmp               ; resto recibido: los 10 bits bajos
+    sta tmp+6
+    lda tmp+1
     and #3
-    cmp #3
-    beq @bad
-    tay
+    sta tmp+7
+    ldy #2                ; la partida: los 20 de arriba
+@down:
+    lsr tmp+3
+    ror tmp+2
+    ror tmp+1
+    dey
+    bne @down
+    lda tmp+1
+    sta tmp
     lda tmp+2
-    lsr a
-    lsr a
-    beq @bad
-    cmp #LEVEL_COUNT      ; shortcut: con los diez niveles, solo hay que rechazar los mayores que 10
-    bcc @level
-    cmp #10
+    sta tmp+1
+    lda tmp+3
+    and #$0F
+    sta tmp+2
+    lda tmp+6
+    sta tmp+4
+    lda tmp+7
+    sta tmp+5
+    jsr song_spread       ; deshace la mezcla
+    jsr song_rest
+    lda tmp+4
+    cmp tmp+6
     bne @bad
-@level:
-    tax
+    lda tmp+5
+    cmp tmp+7
+    bne @bad
+    lda tmp+2             ; reach
+    beq @bad
+    cmp #SAVE_MAX+1
+    bcs @bad
+    sta tmp+6
+    lda tmp+1             ; dif*10 + botes
+    lsr a
+    lsr a
+    lsr a
+    cmp #30
+    bcs @bad
+    ldy #0
+@dif:
+    cmp #10
+    bcc @tanks
+    sbc #10
+    iny
+    bne @dif
+@tanks:
+    sta tmp+7             ; botes
+    sty tmp+5             ; dificultad
+    lda tmp+1
+    and #7
+    sta tmp+4
+    lda tmp
+    lsr a
+    lsr a
+    lsr a
     sta tmp+3
-    cpx #8
-    bcs @good
-    lda tmp+1             ; no puede llevar el fragmento de un nivel al que no ha llegado
-@shift:
+    lda tmp+4
+    asl a
+    asl a
+    asl a
+    asl a
+    asl a
+    ora tmp+3
+    sta tmp+3             ; fragmentos
+    lda tmp+6             ; ninguno de un nivel al que no ha llegado
+    cmp #8
+    bcs @suits
+    tax
+    lda tmp+3
+@pages:
     lsr a
     dex
-    bne @shift
+    bne @pages
     tax
     bne @bad
-@good:
-    sty dif
-    lda tmp+1
-    sta pages
+@suits:
+    lda tmp
+    and #7
+    tax                   ; LEAP pide haber llegado al nivel 3; TIDE, al 5; WING, al 7
+    lda tmp+6
+    cmp suit_reach,x
+    bcc @bad
+    txa
+    asl a
+    ora #1
+    sta suits
     lda tmp+3
-    sta world
+    sta pages
+    lda tmp+5
+    sta dif
+    lda tmp+7
+    sta tanks
+    lda tmp+6
     sta reach
+    lda #0
+    sta world
     sec
     rts
 @bad:
     clc
     rts
+; el reach mínimo de cada juego de trajes (bit 0 LEAP, 1 TIDE, 2 WING)
+suit_reach: .byte 0, 2, 4, 4, 6, 6, 6, 6
 
-; Para que dos partidas parecidas no den melodías parecidas
-song_mask:
+; tmp+4, tmp+5 = resto de dividir por el polinomio la partida (tmp a tmp+2, 20 bits) seguida de diez ceros. Conserva tmp a tmp+3 y tmp+6, tmp+7.
+song_rest:
     lda tmp
-    eor #$F0
-    sta tmp
+    pha
     lda tmp+1
-    eor #$43
-    sta tmp+1
+    pha
     lda tmp+2
-    eor #$2A
+    pha
+    ldy #4                ; los 20 bits, al tope de los 24
+@top:
+    asl tmp
+    rol tmp+1
+    rol tmp+2
+    dey
+    bne @top
+    sty tmp+4             ; Y = 0
+    sty tmp+5
+    ldx #20
+@bit:
+    asl tmp
+    rol tmp+1
+    rol tmp+2             ; C = el bit que entra
+    lda tmp+5
+    and #2                ; el bit 9 del resto
+    beq @low
+    lda #1
+@low:
+    bcc @in
+    eor #1
+@in:
+    asl tmp+4
+    rol tmp+5
+    cmp #0
+    beq @next
+    lda tmp+4
+    eor #<CHECK_POLY
+    sta tmp+4
+    lda tmp+5
+    eor #>CHECK_POLY
+    sta tmp+5
+@next:
+    lda tmp+5
+    and #3
+    sta tmp+5
+    dex
+    bne @bit
+    pla
+    sta tmp+2
+    pla
+    sta tmp+1
+    pla
+    sta tmp
+    rts
+
+; partida ^= resto | resto << 10 (en 20 bits). Es su propia inversa.
+song_spread:
+    lda tmp+4
+    eor tmp
+    sta tmp
+    lda tmp+5
+    eor tmp+1
+    sta tmp+1
+    lda tmp+4             ; resto << 10: sus bits 0 a 5 caen en tmp+1 (2 a 7), el resto en tmp+2
+    asl a
+    asl a
+    eor tmp+1
+    sta tmp+1
+    lda tmp+5
+    sta tmp+3
+    lda tmp+4
+    asl a
+    rol tmp+3
+    asl a
+    rol tmp+3
+    lda tmp+3
+    eor tmp+2
+    and #$0F
     sta tmp+2
     rts
 
-; tmp+3, tmp+4 = resto de dividir los 24 bits de tmp entre el polinomio $4F9
-song_rest:
-    lda tmp
-    sta tmp+5
-    lda tmp+1
-    sta tmp+6
-    lda tmp+2
-    sta tmp+7
-    lda #0
-    sta tmp+3
-    sta tmp+4
-    ldx #24
-@bit:
-    asl tmp+5
-    rol tmp+6
-    rol tmp+7
-    rol tmp+3
-    rol tmp+4
-    lda tmp+4
-    and #4
-    beq @next
-    eor tmp+4
-    sta tmp+4
-    lda tmp+3
-    eor #$F9
-    sta tmp+3
-@next:
+; Para que la partida de todo a cero no suene a cero
+song_mask:
+    ldx #3
+@byte:
+    lda tmp,x
+    eor mask,x
+    sta tmp,x
     dex
-    bne @bit
+    bpl @byte
     rts
+mask: .byte $F0, $43, $2A, $15

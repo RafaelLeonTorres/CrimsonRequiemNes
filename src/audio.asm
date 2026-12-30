@@ -1,7 +1,7 @@
 ; Motor de sonido. Música en pulso 1, pulso 2, triángulo y ruido; los efectos toman
 ; prestado pulso 2 o ruido. Los datos los genera tools/audio.py.
 ;
-; Flujo de canal: [nota, ticks] | $80,ticks (silencio) | $F0,instrumento | $FF (repetir) | $FE (fin)
+; Flujo de canal: [nota, ticks] | $80,ticks (silencio) | $F0,instrumento | $F1 (aquí vuelve) | $FF (repetir) | $FE (fin)
 ; Efecto en pulso: [control, período bajo, alto]... 0     en ruido: [control, período]... 0
 
 audio_init:
@@ -243,6 +243,23 @@ mus_step:
     sta mus_wait,x
     rts
 @not_end:
+    cmp #$F1              ; tras la entrada: la vuelta empieza aquí
+    bne @not_mark
+    iny
+    sty snd_tmp
+    txa
+    asl a
+    tay
+    lda snd_tmp
+    clc
+    adc snd_ptr
+    sta mus_start,y
+    lda snd_ptr+1
+    adc #0
+    sta mus_start+1,y
+    ldy snd_tmp
+    bne @read
+@not_mark:
     cmp #$F0
     bne @note
     iny

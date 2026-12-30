@@ -56,12 +56,19 @@ ST_MODE     = 6          ; elegir la dificultad
 ST_STORY    = 7
 ST_SONG     = 8          ; la melodía que guarda la partida
 ST_SING     = 9          ; CONTINUE: cantarla de vuelta
+ST_BOARD    = 10         ; el tablero de jefes
+ST_MAP      = 11         ; y el mapa del nivel oculto
+
+BOARD_SONG = MUS_SELECT
+MAP_SONG   = MUS_SCORE
 
 SCR_TITLE    = 0         ; las pantallas que abre el motor, con open_screen
 SCR_GAMEOVER = 1
 SCR_VICTORY  = 2
 SCR_STORY    = 3         ; la intro
-SCR_NEXT     = 4         ; el nivel siguiente
+SCR_NEXT     = 4         ; lo que sigue a un nivel vencido
+SCR_BOARD    = 5         ; el tablero; con los diez jefes vencidos, el mapa
+SCR_CARD     = 6         ; el rótulo del nivel `world`, y el nivel
 
 ; del 1 al 11, los enemigos y las plataformas (OBJ_W, OBJ_D... OBJ_M): su código está en el banco del nivel
 OBJ_CRYSTAL = 12      ; de aquí en adelante, objetos que lleva el motor
@@ -123,8 +130,23 @@ SLIDE_TIME = 26       ; 65 px
 DUCK_TOP   = 14       ; agachada, la caja pierde 14 px por arriba y cabe en huecos de 16
 PLAY_TOP = 32         ; el campo de juego empieza bajo el HUD
 START_LIVES = 3
+MAX_TANKS   = 9
+S_BREEZE    = 1          ; trajes; el bit n-1 de suits dice si se tiene
+S_LEAP      = 2
+S_TIDE      = 3
+S_WING      = 4
 CHARGE_SOUND = 18
 SURGE_TIME   = $0200
+BREEZE_VEL   = $042E     ; el impulso de BREEZE
+BREEZE_MAX   = $0100     ; y lo que puede correr hasta tocar suelo
+LEAP_VEL     = $0826     ; 9 bloques
+LEAP_COST    = 2
+SWIM_VEL     = $0180     ; TIDE
+SWIM_ACCEL   = $20
+FLY_VEL      = $0180     ; WING
+FLY_TIME     = 12        ; cuadros por unidad de la barra
+HINT_TIME    = 150
+FILL_TIME    = 3         ; el bote da un punto cada 3 cuadros
 ENERGY_FULL  = 16
 SPECIAL_COST = 4
 B_INTRO  = 1          ; entra: aún no recibe daño. Del 2 al 127, los estados de cada jefe; el 2, siempre el de reposo
@@ -157,6 +179,7 @@ HUD_D_CRYSTALS = 4
 HUD_D_STATUS   = 8
 HUD_D_VOICE    = 16
 HUD_D_ALL      = 31
+HUD_D_HINT     = 32      ; la línea que enseña a usar el traje
 
 SHOT_NORMAL = 1
 SHOT_SURGE  = 2
@@ -307,7 +330,7 @@ boss_vx:      .res 2     ; velocidad del salto (8.8, con signo)
 ; lo que se conserva entre niveles
 voice:        .res 1     ; voz puesta: V_CRIMSON, V_FIRE...
 energy:       .res 1     ; 0 a 16
-reach:        .res 1     ; el nivel más alto al que se ha llegado; 10 = juego terminado
+reach:        .res 1     ; niveles vencidos en orden (el más alto al que se ha llegado, desde 0), hasta 14
 voice_count:  .res 1     ; esto sale de reach: voces para elegir, vida máxima y cuadros de carga
 max_hp:       .res 1
 charge_full:  .res 1
@@ -431,6 +454,27 @@ tb_hi:       .res MAX_TEMP
 tb_old:      .res MAX_TEMP
 menu_col:    .res 1      ; columna del nivel donde empieza la ventana
 menu_step:   .res 1      ; 0 a 5 abriendo, 6 abierta, 7 a 12 cerrando
+menu_sel:    .res 1      ; dónde está la flecha: 0 a 5 voces, 6 a 9 trajes, 10 el bote
+menu_voice:  .res 1      ; la voz y el traje que llevaba al abrir
+menu_suit:   .res 1
+filling:     .res 1      ; 1 = un bote está llenando la vida
+fill_t:      .res 1
+hint_t:      .res 1      ; cuadros que quedan del aviso de cómo se usa el traje
+; lo que hacen los trajes
+lifted:      .res 1      ; 1 = BREEZE ya ha impulsado en este salto
+leapt:       .res 1      ; 1 = este salto ha sido de LEAP, hasta pisar suelo
+leaping:     .res 1      ; 1 = subiendo de un salto de LEAP: soltar A no lo recorta
+flying:      .res 1      ; 1 = WING en vuelo
+fly_t:       .res 1
+kick:        .res 1      ; 1 = TIDE en un impulso de A: manda la gravedad hasta que deja de subir
+grace:       .res 1      ; cuadros desde que nadaba en los que A todavía impulsa
+puff_t:      .res 1      ; la ráfaga de BREEZE: cuadros y sitio
+puff_x:      .res 2
+puff_y:      .res 1
+bub_clock:   .res 1
+bub_t:       .res 1      ; la burbuja de TIDE: cuadros y sitio
+bub_x:       .res 2
+bub_y:       .res 1
 .assert * <= $0780, "la página $07 invade lo que es de los niveles"
 .ende
 
@@ -469,4 +513,10 @@ sfx_on:       .res 2     ; 0 pulso 2, 1 ruido
 sfx_prio:     .res 2
 sfx_first:    .res 1
 snd_lock:     .res 1
+; lo que se conserva entre niveles y en la contraseña (esta página no se borra al empezar un nivel)
+suit:         .res 1     ; traje puesto: 0 ninguno, S_BREEZE... Con un traje, voice es V_CRIMSON
+suits:        .res 1     ; los que tiene: bit 0 BREEZE (siempre), 1 LEAP, 2 TIDE, 3 WING
+tanks:        .res 1     ; botes de vida guardados, de 0 a MAX_TANKS
+unveil:       .res 1     ; 1 = se acaba de vencer por primera vez: el tablero o el mapa lo enseñan
+open_levels:  .res 1     ; LEVEL_COUNT: los que se ven en el tablero (las pruebas lo suben para ver lo que vendrá)
 .ende

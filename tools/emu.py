@@ -19,9 +19,10 @@ BUTTONS = {"B": 0, "SELECT": 2, "START": 3, "UP": 4, "DOWN": 5, "LEFT": 6, "RIGH
 
 def find_core(name):
     for d in CORE_DIRS:
-        p = Path(d) / f"{name}_libretro.dll" if d else None
-        if p and p.exists():
-            return p
+        for ext in ("dll", "so"):         # .so, en Linux: basta con poner su carpeta en NES_CORES
+            p = Path(d) / f"{name}_libretro.{ext}" if d else None
+            if p and p.exists():
+                return p
     return None
 
 

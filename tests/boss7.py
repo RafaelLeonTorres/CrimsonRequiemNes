@@ -1,10 +1,10 @@
 """El Herrero: mazazo, escoria, prensa y suelo al rojo, con CRIMSON."""
 from bosses import *  # noqa: F401,F403
 
-IDLE, RAISE, SLAM, STOKE, TOSS, PULL, DROP = range(2, 9)
+IDLE, RAISE, SLAM, STOKE, TOSS, PULL, DROP, RAIN = range(2, 10)
 EB_SLAG = 4
 CALM = [RAISE, STOKE, PULL, RAISE, PULL, STOKE, RAISE, PULL]
-FURY = [PULL, RAISE, STOKE, RAISE, PULL, STOKE, PULL, RAISE]
+FURY = [RAIN, RAISE, STOKE, PULL, RAIN, STOKE, RAISE, PULL]
 BOXES = [4, 8, 24, 40, 5, 12, 22, 36]
 SIDES = [0, 1, 2, 3, 4, 10, 11, 12, 13, 14]
 CENTER = [5, 6, 7, 8, 9]
@@ -599,7 +599,162 @@ def test_edges(g, states):
     check(var(e, "heat_side") == 1, "desde x=4 no empieza a la izquierda")
 
 
+def rain(g, states, aria=80, prev=0, **more):
+    """La lluvia recién empezada; prev es el hueco anterior."""
+    arena(g, states, 7)
+    e = g.e
+    stand(e, aria)
+    e["boss_x", 2] = CAM + more.get("boss", 192)
+    use(g, more.get("voice", CRIMSON))
+    poke(e, "gap", prev)
+    if "seed" in more:
+        e["rng_seed"] = more["seed"]
+    e["boss_rage"], e["boss_attack"], e["boss_state"], e["boss_timer"] = 1, 0, IDLE, 1
+    e["hp"], e["invuln"] = e["max_hp"], 0
+    g.run(1)
+    check(e["boss_state"] == RAIN, f"sale el estado {e['boss_state']}")
+    return e
+
+
+def cols(e):
+    return [var(e, "drip_col", i) for i in range(4)]
+
+
+def good_wave(e, aria, prev):
+    """El hueco: 48 px sin gotas, distinto sitio, nunca entero en lo rojo; y una gota sobre Aria."""
+    gap, drops = var(e, "gap"), cols(e)
+    col = min((aria + 5) // 16, 14)
+    check(3 <= gap <= 9 and abs(gap - prev) >= 2, f"Aria en {aria}: hueco {gap} tras {prev}")
+    check(set(range(gap, gap + 3)) & set(CENTER), f"hueco {gap} entero en lo rojo")
+    check(not set(drops) & set(range(gap, gap + 3)), f"gotas {drops} en el hueco {gap}")
+    check(len(set(drops)) == 4 and max(drops) <= 14 and drops[0] == col, f"Aria en {aria}: gotas {drops}")
+    check(all(abs(a - b) >= 2 for a in drops for b in drops if a != b and not {a, b} & set() and (min(a, b) >= gap + 3 or max(a, b) < gap)), f"gotas pegadas {drops}")
+    near = min(max(g - col, col - g - 2) for g in range(3, 10) if abs(g - prev) >= 2 and not g <= col <= g + 2)
+    check(max(gap - col, col - gap - 2) == near, f"Aria en la columna {col}: el hueco {gap} no es el más cercano")
+    return gap
+
+
+def test_gap(g, states):
+    """Siempre hay 48 px libres, nunca dos veces seguidas en el mismo sitio, y una gota va a por Aria."""
+    seen, dances = set(), set()
+    for aria in range(0, 236, 9):
+        for prev in (0, 3, 5, 7, 9):
+            e = rain(g, states, aria=aria, prev=prev, seed=1 + (aria * 7 + prev * 31) % 255)
+            seen.add(good_wave(e, aria, prev))
+            a = (aria + 5) // 16
+            at = [(c - var(e, "gap") - 3) % 15 for c in cols(e)]     # su sitio entre las 12 columnas sin hueco
+            dances.add(tuple((i - at[0]) % 12 for i in at))
+    check(seen == set(range(3, 10)), f"huecos {sorted(seen)}")
+    check(len(dances) >= 6, f"las gotas caen casi siempre igual: {sorted(dances)}")
+
+
+def test_rain(g, states):
+    """Dos tandas de cuatro: la sombra 40 cuadros antes, 48 entre una y otra."""
+    e = rain(g, states, aria=40)
+    check(e["shake"], "no golpea el suelo")
+    first, gap = cols(e), var(e, "gap")
+    waves = {}
+    for t in range(140):
+        e["invuln"] = 60
+        spot = 40 if t < 40 else (gap if t <= 80 else var(e, "gap")) * 16 + 19     # siempre fuera de las gotas
+        stand(e, spot)
+        drops = cols(e)
+        shaded = [c for c in drops if painted(g, "drip_shade", c * 16, 160)]
+        want = t < 40 or 48 <= t < 88
+        if t > 13 and t not in (48, 88):        # con temblor la pantalla va corrida
+            check((sorted(shaded) == sorted(drops)) == want, f"cuadro {t}: sombras {shaded}")
+        now = bullets(g)
+        for x, y in now:
+            waves.setdefault(t, []).append((x, y))
+        if t == 20:
+            g.shot("sombras")
+        if t == 60:
+            g.shot("lluvia")
+            check(all(painted(g, "drip0", x, y) for x, y in now), "las gotas no se ven")
+        check((e["boss_state"] == RAIN) == (t < 126), f"cuadro {t}: estado {e['boss_state']}")
+        if e["boss_state"] == RAIN:
+            check(painted(g, "boss_slam", x_of(e) - 8, 128) or t <= 13, f"cuadro {t}: no golpea")
+        if t == 48:
+            second = cols(e)
+            good_wave(e, spot, gap)
+        g.run(1)
+    check(sorted(waves) == list(range(40, 76)) + list(range(88, 124)), f"caen en los cuadros {sorted(waves)}")
+    for start, drops in ((40, first), (88, second)):
+        check(sorted(waves[start]) == sorted((c * 16, 20) for c in drops), f"tanda {start}: nacen en {waves[start]}")
+        check(sorted(waves[start + 35]) == sorted((c * 16, 160) for c in drops), f"tanda {start}: acaban en {waves[start + 35]}")
+    for voice, want in ((CRIMSON, 3), (WATER, 2)):
+        e = rain(g, states, aria=40, voice=voice)
+        poke(e, "heat_side", 2)                       # el suelo al rojo, al otro lado: que solo dé la gota
+        lost = damage(g, 84)
+        check(lost == want, f"voz {voice}: la gota quita {lost}")
+
+
+def walk_to_gap(g, start, delay):
+    """Lo que pierde Aria yendo al hueco delay cuadros después de cada sombra (la segunda, ya sin gotas en el aire)."""
+    e = g.e
+    e.load(start)
+    lost, target = 0, None
+    for t in range(130):
+        if t == delay or t == 76 + delay:
+            target = min(max(var(e, "gap") * 16 + 19, 83), 148)      # la parte del hueco que no está al rojo
+        x = e["px", 2] - CAM
+        buttons = () if target is None or abs(x - target) <= 3 else ("LEFT",) if x > target else ("RIGHT",)
+        before = e["hp"]
+        g.run(1, *buttons)
+        lost += before - e["hp"]
+    return lost
+
+
+def test_rain_dodge(g, states):
+    """Se va andando al hueco, desde cualquier columna, también cruzando el suelo ya caliente."""
+    notes = []
+    for col in range(15):
+        rain(g, states, aria=max(col * 16 + 3, 4))
+        g.e["boss_y", 2] = 40                               # que no estorbe
+        poke(g.e, "heat_t", 144)
+        start = g.e.save()
+        delay = 0
+        while delay < 16 and not walk_to_gap(g, start, delay):
+            delay += 1
+        notes.append(delay)
+    check(min(notes) >= 9, f"márgenes {notes}")
+    return f"margen {notes}"
+
+
+def test_only_furious(g, states):
+    """En calma no sale nunca; al enfurecerse, en las tres dificultades, es lo primero y sale 2 de cada 8."""
+    for dif in (EASY, NORMAL, HARD):
+        arena(g, states, 7, dif=dif)
+        e = g.e
+
+        def turns(count):
+            seen = []
+            for _ in range(4000):
+                e["invuln"] = 60
+                stand(e, 40)
+                before = e["boss_state"]
+                g.run(1)
+                if before == 2 and e["boss_state"] not in (2, 0x80):
+                    seen.append(e["boss_state"])
+                if len(seen) == count:
+                    break
+            return seen
+        check(RAIN not in turns(9), f"dificultad {dif}: sale en calma")
+        while e["boss_state"] != 2:
+            e["invuln"] = 60
+            g.run(1)
+        e["boss_hp"], e["boss_flash"] = e["boss_rage_at"], 0
+        put_shot(e, 0, 1, e["boss_x", 2] - 4, e["boss_y", 2] + 28)
+        for _ in range(5):
+            e["invuln"] = 60
+            g.run(1)
+        check(e["boss_rage"] == 1, f"dificultad {dif}: no se enfurece")
+        seen = turns(8)
+        check(seen[0] == RAIN and seen.count(RAIN) == 2, f"dificultad {dif}: furioso salen {seen}")
+
+
 # cada grupo en su proceso: tests/rompe.py corta los que pasan de 20 s
 GROUPS = [[test_order, test_intro, test_walk, test_edges], [test_hammer], [test_slag_columns, test_drop_water],
           [test_slag, test_ember], [test_slag_dodge], [test_press, test_press_box, test_rage_press],
-          [test_press_dodge], [test_heat, test_heat_escape], [test_floor_cools, test_postures]]
+          [test_press_dodge], [test_heat, test_heat_escape], [test_floor_cools, test_postures],
+          [test_gap, test_rain], [test_rain_dodge], [test_only_furious]]

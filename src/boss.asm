@@ -149,6 +149,7 @@ b_rage:
     tya
     jmp boss_sky
 @over:
+    dec mus_tempo         ; la segunda fase, un tempo más deprisa
     lda #2
     sta boss_state
     lda #24

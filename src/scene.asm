@@ -8,11 +8,10 @@ sc_end:   .res 1          ; la que sigue a la última
 sc_exit:  .res 1          ; pantalla que se abre al acabar (SCR_x)
 sc_left:  .res 1          ; lo que le queda, de 4 en 4 cuadros; 0 = hasta que se pulse
 sc_tint:  .res 1          ; color de la voz que se libera
-song:     .res 8          ; la melodía de la contraseña: notas de 0 a 7
+song:     .res 10         ; la melodía de la contraseña: notas de 0 a 7
 sg_pos:   .res 1          ; la que suena; $FF u 8 = ninguna
 sg_wait:  .res 1          ; cuadros que le quedan; 0 = callada
 sg_sel:   .res 1          ; CONTINUE: la que se cambia
-sg_pick:  .res 1          ; con el juego acabado, el nivel elegido
 sg_i:     .res 1
 sc_t:     .res 2          ; cuadros que lleva puesta
 sc_y:     .res 1          ; en las de dos pantallas, la línea por la que empieza lo que se ve: de 240, abajo, a 0

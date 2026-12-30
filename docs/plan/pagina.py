@@ -10,7 +10,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 # el nombre de cada sección en la barra de arriba, en su orden
-SHORT = "Resumen Historia Voces Elementos Recorrido Dificultad Niveles Motor Agentes Riesgos Decisiones Fuera Pruebas Seguir".split()
+SHORT = "Ajustes Resumen Historia Voces Elementos Recorrido Dificultad Niveles Motor Agentes Riesgos Decisiones Fuera Pruebas Seguir".split()
 
 
 def inline(text):
@@ -69,9 +69,10 @@ def convert(lines):
         elif line.startswith("!["):
             alt, src = re.match(r"!\[([^\]]*)\]\(([^)]+)\)", line).groups()
             name = Path(src).stem
-            kind = "bo" if name.startswith("nivel") else "en" if name.startswith("enemigos") else name
+            kind = "bo" if name.startswith("nivel") else "ancha" if name.startswith("ruta") or name in ("jefes2", "trajes", "tablero", "castillo") else "en" if name.startswith("enemigos") else name
             if name != "mapa":                                  # el mapa va en la cabecera
-                out.append(f'<img class="{kind}" src="{src}" alt="{html.escape(alt)}">')
+                picture = f'<img class="{kind}" src="{src}" alt="{html.escape(alt)}">'
+                out.append(f"<figure>{picture}<figcaption>{inline(alt)}</figcaption></figure>" if name.startswith("ruta") else picture)
         elif line.startswith("```"):
             used = lines.index("```", i + 1) - i + 1
             out.append("<pre>" + html.escape("\n".join(lines[i + 1:i + used - 1])) + "</pre>")

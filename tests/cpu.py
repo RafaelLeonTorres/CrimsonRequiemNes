@@ -30,7 +30,7 @@ def cycles(op, mode):
 
 
 class Cpu:
-    """El motor en su sitio, el banco 23 en $8000 y el que se pida en $A000. mem es toda la memoria."""
+    """El motor en su sitio, BANK_PLAY en $8000 y el que se pida en $A000. mem es toda la memoria."""
 
     def __init__(self, bank, build=ROOT / "build"):
         rom = (build / "crimson_requiem.nes").read_bytes()[16:]
@@ -41,9 +41,10 @@ class Cpu:
             if at and "@" not in name:
                 places[name] = int(at[0]) // BANK
         self.mem = bytearray(0x8000)
-        for n in (23, bank, 30, 31):
+        used = (self.sym["BANK_PLAY"], bank, self.sym["BANK_ENGINE"], self.sym["BANK_ENGINE"] + 1)
+        for n in used:
             self.mem += rom[n * BANK:(n + 1) * BANK]
-        self.labels = {self.sym[name]: name.split(".")[-1] for name, n in places.items() if n in (23, bank, 30, 31)}
+        self.labels = {self.sym[name]: name.split(".")[-1] for name, n in places.items() if n in used}
         self.a = self.x = self.y = self.n = self.v = self.z = self.c = 0
 
     def __getitem__(self, name):

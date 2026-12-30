@@ -101,6 +101,10 @@ hud_update:
     lda col_pending
     bne @done
     lda hud_dirty
+    ldx hint_t            ; el aviso del traje ocupa la segunda línea
+    beq @pick
+    and #~(HUD_D_STATUS|HUD_D_VOICE)
+@pick:
     lsr a
     bcs @hp
     lsr a
@@ -111,12 +115,16 @@ hud_update:
     bcs @to_status
     lsr a
     bcs @to_voice
+    lsr a
+    bcs @to_hint
 @done:
     rts
 @to_status:
     jmp hud_status
 @to_voice:
     jmp hud_voice
+@to_hint:
+    jmp hud_hint
 @hp:
     lda hud_dirty
     and #~HUD_D_HP
@@ -275,10 +283,17 @@ hud_voice:
     ldy #16
     jsr vram_open
     ldx #16
+    lda suit
+    beq @voice
+    clc
+    adc #6                ; los trajes van detrás de los guiones
+    bne @index
+@voice:
     lda voice_count
     cmp #2
     bcc blanks
     lda voice
+@index:
     asl a
     asl a
     asl a

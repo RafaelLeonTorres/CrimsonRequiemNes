@@ -2,7 +2,7 @@
 """Hace las imágenes del README jugando la ROM ya construida: python tools/capturas.py [nombre...]
 
 Las deja en docs/capturas/. Con nombres, solo las que empiecen por alguno: nivel6, voz, enemigo7. Necesita Pillow.
-Un nivel nuevo lleva su línea en NIVELES, en JEFES y en ENEMIGOS.
+Un nivel nuevo lleva su línea en NIVELES, en JEFES (o sus ataques en ATAQUES) y en ENEMIGOS.
 """
 import random
 import sys
@@ -33,15 +33,32 @@ def special(after):
 # La voz es la que vence a los de ese nivel.
 NIVELES = {
     1: (CRIMSON, [(46, play(52)), (62, play(64)), (105, play(86))]),
-    2: (CRIMSON, [(6, play(60)), (42, play(34)), (132, play(34))]),
+    2: (CRIMSON, [(8, play(60)), (44, play(34)), (132, play(34))]),
     3: (FIRE, [(33, play(60)), (78, play(34)), (141, play(60))]),
-    4: (ICE, [(17, play(96)), (60, play(86)), (114, play(60))]),
+    4: (ICE, [(17, play(96)), (73, play(86)), (114, play(60))]),
     5: (WIND, [(134, play(54, "")), (78, play(34)), (114, play(48, ""))]),
-    6: (THUNDER, [(78, play(60)), (101, play(54)), (150, play(60))]),
-    7: (WATER, [(24, play(60)), (56, play(56)), (78, play(112))]),
+    6: (THUNDER, [(78, play(60)), (101, play(54)), (148, play(60))]),
+    7: (WATER, [(22, [(20, "B"), (42, "")]), (56, play(56)), (78, play(112))]),
 }
+# Los trajes en uso: nivel, columna, traje y botones.
+TRAJES = {
+    "breeze": (1, 64, BREEZE, [(14, "A"), (2, ""), (6, "A")]),
+    "leap": (1, 96, LEAP, [(1, ""), (22, "UP A")]),
+    "tide": (6, 35, TIDE, [(50, "DOWN"), (14, "UP RIGHT")]),
+    "wing": (5, 100, WING, [(20, "A"), (1, ""), (16, "UP RIGHT A"), (20, "RIGHT A")]),
+}
+# Un ataque de un jefe: nivel, voz, dónde se queda Aria, si es de la segunda fase, estado del jefe y cuadros dentro.
+ATAQUES = {
+    "jefe2-llamarada": (2, CRIMSON, 48, False, 4, 17),
+    "jefe2-corona": (2, CRIMSON, 48, True, 11, 40),
+    "jefe4-succion": (4, ICE, 40, False, 10, 40),
+    "jefe4-tornados": (4, ICE, 118, True, 2, 40),
+    "jefe5-rayos": (5, WIND, 56, False, 4, 4),
+    "jefe5-centella": (5, WIND, 48, True, 11, 6),
+}
+TABLEROS = {"tablero-inicio": (0,), "tablero-tres": (3,), "tablero-nueve": (9, 9), "mapa-llegada": (10,), "mapa-etapas": (12,)}
 # El combate lo juega el robot de tests/nivel.py: voz y cuadro de la foto.
-JEFES = {1: (CRIMSON, 264), 2: (CRIMSON, 280), 3: (FIRE, 388), 4: (ICE, 488), 5: (WIND, 64), 6: (THUNDER, 312), 7: (WATER, 192)}
+JEFES = {1: (CRIMSON, 264), 3: (FIRE, 388), 6: (THUNDER, 312), 7: (WATER, 192)}       # los de 2, 4 y 5, en ATAQUES
 # Cada enemigo en su sitio del mapa: letra, columna, fila y cuadro de la foto. Después, si hace falta, a cuántos
 # píxeles está Aria, cuánto sube el encuadre y si se la deja libre: la mano de hielo solo sale si pisa el suelo.
 ENEMIGOS = {
@@ -54,7 +71,7 @@ ENEMIGOS = {
     7: [("W", 36, 9, 16), ("N", 24, 9, 64), ("O", 51, 8, 8), ("Q", 139, 5, 16), ("X", 150, 9, 24), ("Y", 71, 5, 24)],
 }
 VOCES = {
-    CRIMSON: (2, 12, special(6)), FIRE: (3, 15, special(14)), ICE: (4, 118, special(18)),
+    CRIMSON: (2, 12, special(6)), FIRE: (3, 15, special(14)), ICE: (4, 116, special(18)),
     WIND: (5, 117, special(18)), THUNDER: (6, 80, special(6)), WATER: (7, 44, special(12)),
 }
 
@@ -85,13 +102,18 @@ def arrive(g, states, level, column, voice=CRIMSON):
         choose(g, voice)
         states[level, voice] = e.save()
     e.load(states[level, voice])
+    taken = [e[at["spawn_state"] + i] == 3 for i in range(64)]        # en NORMAL, los de HARD
+    kept = {k: e[k] for k in ("lives", "crystals", "total_crystals", "checkpoint", "tanks", "pages")}
+    e["suits"] = 15               # con todos, el viaje no se pone el traje de ningún sabueso
     travel(g, column * 16)
+    e["suits"] = 1
     for i in range(MAX_OBJ):
         e[at["o_type"] + i] = 0
-    for i in range(64):
-        if e[at["spawn_state"] + i] != 3:
-            e[at["spawn_state"] + i] = 0
-    e["hp"], e["energy"], e["invuln"] = e["max_hp"], 16, 0
+    for i in range(64):           # lo que el viaje ha recogido vuelve a estar
+        e[at["spawn_state"] + i] = 3 if taken[i] else 0
+    for name, value in kept.items():
+        e[name] = value
+    e["hp"], e["energy"], e["invuln"], e["hud_dirty"] = e["max_hp"], 16, 0, 0xFF
 
 
 def act(g, script):
@@ -102,7 +124,75 @@ def act(g, script):
 
 def scene(g, states, level, column, voice, script):
     arrive(g, states, level, column, voice)
-    return act(g, script)
+    image = act(g, script)
+    check(g.e["hp"] == g.e["max_hp"] and not g.e["invuln"], f"a Aria le dan en la columna {column}")
+    return image
+
+
+def wear(g, suit):
+    """Se pone ese traje (BREEZE, LEAP, TIDE, WING) desde el menú, que es como cambia de color."""
+    e, number = g.e, suit - BREEZE + 1
+    e["suits"] = 15
+    e.press("START", 16)
+    for _ in range(12):
+        if e["suit"] == number:
+            break
+        e.press("DOWN", 8)
+    e.press("START", 24)
+    check(e["suit"] == number, f"el traje es {e['suit']}, no {number}")
+
+
+def suit_shot(g, states, level, column, suit, script):
+    """Aria con ese traje, en plena jugada."""
+    e = g.e
+    arrive(g, states, level, column)
+    wear(g, suit)
+    e["hint_t"], e["hud_dirty"] = 1, 0xFF                  # sin el aviso de cómo se usa
+    image = act(g, script)
+    check(e["hp"] == e["max_hp"] and not e["invuln"], f"a Aria le dan con el traje en la columna {column}")
+    return image
+
+
+def hub(g, states, reach, levels=None):
+    """El tablero, o el mapa, con esos niveles vencidos."""
+    e = g.e
+    pick_mode(g, states)
+    e["reach"], e["unveil"], e["suits"], e["tanks"] = reach, 0, (1, 3, 7, 15)[min(reach // 3, 3)], min(reach, 3)
+    if levels:
+        e["open_levels"] = levels
+    e.press("START", 90)
+    check(e["state"] == (MAP if reach >= 10 else BOARD), f"no sale el tablero (estado {e['state']})")
+    return e.image()
+
+
+def attack(g, states, level, voice, aria, rage, state, after):
+    """El jefe en mitad de un ataque, con Aria a `aria` px del borde de la arena. Con rage llega a la segunda fase
+    a tiros, como quien juega, y espera al primer ataque que sea ese."""
+    e = g.e
+    arena(g, states, level)
+    choose(g, voice)
+
+    def step(*keys, x=aria):
+        e["px", 2], e["pvx", 2], e["invuln"], e["hp"] = MAX_CAM + x, 0, 59, e["max_hp"]
+        g.run(1, *keys)
+    if rage:
+        e["boss_hp"] = 25
+        for n in range(900):
+            if e["boss_rage"]:
+                break
+            d = e["boss_x", 2] + 11 - e["px", 2]
+            face = "RIGHT" if d > 0 else "LEFT"
+            step(*([face] if (d > 0) != (e["facing"] == 0) else []), *(["B"] if n % 12 < 2 else []), *(["A"] if n % 50 < 20 else []))
+        check(e["boss_rage"], f"el jefe {level} no llega a la segunda fase")
+    for _ in range(900):
+        if e["boss_state"] == state:
+            break
+        step()
+    check(e["boss_state"] == state, f"el jefe {level} no llega al estado {state}")
+    for _ in range(after):
+        step()
+    check(e["boss_hp"] > 0, f"el jefe {level} ya ha caído")
+    return e.image()
 
 
 def card(g, states, level, letter, column, row, frame, dx=-72, up=0, free=False):
@@ -131,8 +221,8 @@ def whole(g, states, level):
     for n in range(12):
         x = n * 256 + 120
         arrive(g, states, level, x // 16)
-        for _ in range(16):
-            e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2], e["invuln"] = x, 20, 0, 0, 62
+        for _ in range(16):       # por encima de la pantalla, para que no recoja nada
+            e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2], e["invuln"] = x, 0xFFC0, 0, 0, 62
             g.run(1)
             x += n * 256 - e["cam_x", 2]
         sheet.paste(e.image().crop((0, 32, 256, 240)), (n % 4 * 256, n // 4 * 214))
@@ -180,12 +270,13 @@ def screens(g, states, name):
         e.run(420)
     elif name == "contrasena":
         new_game(g, states, NORMAL)
-        e["state"], e["state_timer"], e["pages"], e["world"] = VICTORY, 0, 0, 5
+        e["state"], e["state_timer"], e["pages"], e["world"], e["reach"] = VICTORY, 0, 0, 5, 5
         e.press("START", 90)
         e.run(150)
     elif name == "menu":
         arrive(g, states, 7, 38, THUNDER)
         act(g, play(20))
+        e["suits"], e["tanks"], e["pages"] = 15, 3, 0x1A
         e.press("START", 16)
         e.press("DOWN", 12)
     elif name == "agacharse":
@@ -217,11 +308,18 @@ def jobs():
                                            *(f"intro{i}" for i in range(1, 7)))}
     for voice, (level, column, script) in VOCES.items():
         out[f"voz-{VOICES[voice].lower()}"] = 2, scene, (level, column, voice, script)
+    for suit, args in TRAJES.items():
+        out[f"traje-{suit}"] = 2, suit_shot, args
+    for name, args in ATAQUES.items():
+        out[name] = 2, attack, args
+    for name, args in TABLEROS.items():
+        out[name] = 2, hub, args
     for level, (voice, scenes) in NIVELES.items():
         for i, (column, script) in enumerate(scenes, 1):
             out[f"nivel{level}-{i}"] = 2, scene, (level, column, voice, script)
         out[f"nivel{level}-mapa"] = 1, whole, (level,)
-        out[f"nivel{level}-jefe"] = 2, boss, (level, *JEFES[level])
+        if level in JEFES:
+            out[f"nivel{level}-jefe"] = 2, boss, (level, *JEFES[level])
         for foe_ in ENEMIGOS[level]:
             out[f"enemigo{level}{foe_[0]}"] = 2, card, (level, *foe_)
     return out
@@ -244,7 +342,7 @@ def main():
     names = [n for n in jobs() if not sys.argv[1:] or n.startswith(tuple(sys.argv[1:]))]
     groups = {}
     for name in names:                 # las de un mismo nivel comparten proceso; cada jefe, el suyo
-        groups.setdefault(name if "jefe" in name or name[:3] in ("voz", "int") else name[:8], []).append(name)
+        groups.setdefault(name if "jefe" in name or name[:3] in ("voz", "int", "tra", "tab", "map") else name[:8], []).append(name)
     with ProcessPoolExecutor(12, max_tasks_per_child=1) as pool:
         wrong = [w for part in pool.map(work, groups.values()) for w in part]
     print(f"{len(names) - len(wrong)} imágenes en {OUT.relative_to(ROOT)}", *wrong, sep="\n")

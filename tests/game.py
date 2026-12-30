@@ -16,18 +16,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import art  # noqa: E402
+from assets import BANK_ROOM  # noqa: E402
 from emu import Emu  # noqa: E402
 from tiles import read_font  # noqa: E402
 
-TITLE, INTRO, PLAY, MENU, GAMEOVER, VICTORY, MODE, STORY, SONG, SING = range(10)
+TITLE, INTRO, PLAY, MENU, GAMEOVER, VICTORY, MODE, STORY, SONG, SING, BOARD, MAP = range(12)
 NORMAL, EASY, HARD = range(3)
 CRIMSON, FIRE, ICE, WIND, THUNDER, WATER = range(6)
-CRYSTAL, HEALTH, SURGE, ONEUP, BEACON, PAGE = range(12, 18)
+CRYSTAL, HEALTH, SURGE, ONEUP, BEACON, PAGE, TANK, SUIT = range(12, 20)
 PLATFORM = 11                     # M: lo único de los enemigos que no lo es
 B_INTRO, B_IDLE = 1, 2
 B_SHOOT, B_SHOCK, B_WARN, B_CHARGE, B_LEAP, B_RAGE, B_DYING = 3, 4, 5, 6, 7, 0x80, 0x81
 MAX_OBJ, EBULLETS = 10, 8
 VOICES = ("CRIMSON", "FIRE", "ICE", "WIND", "THUNDER", "WATER")
+BREEZE, LEAP, TIDE, WING = range(16, 20)     # los trajes, para use() y el explorador: no chocan con las voces
+SUIT_NAMES = {BREEZE: "BREEZE", LEAP: "LEAP", TIDE: "TIDE", WING: "WING"}
 BEATS = {FIRE: ICE, ICE: WIND, WIND: THUNDER, THUNDER: WATER, WATER: FIRE}      # la voz -> el elemento al que vence
 FLOOR = 148                       # py de Aria de pie en la fila 11, la del suelo llano
 MAX_CAM = 192 * 16 - 256
@@ -50,6 +53,7 @@ def check(cond, msg):
 
 class Game:
     def __init__(self, core, build, shots):
+        self.core = core
         self.e = Emu(core, build / "crimson_requiem.nes", build / "symbols.txt")
         self.shots, self.max_line = shots, 0
         self.rom_bytes = (build / "crimson_requiem.nes").read_bytes()[16:]
@@ -120,15 +124,31 @@ def wait_play(g):
     raise AssertionError(f"no empieza el nivel (estado {g.e['state']})")
 
 
-def new_game(g, states, dif=NORMAL):
-    """Del título a la tarjeta del primer nivel, con esa dificultad."""
+def pick_mode(g, states, dif=NORMAL):
+    """Del título a la elección de dificultad, con esa señalada: un START más abre el tablero."""
     g.e.load(states["title"])
     g.e.press("START", 60)
     check(g.e["state"] == MODE, "START no lleva a elegir la dificultad")
     if dif:
         g.e.press("UP" if dif == EASY else "DOWN", 6)
-    g.e.press("START", 60)
+
+
+def new_game(g, states, dif=NORMAL):
+    """Del título, por el tablero, al rótulo del primer nivel, con esa dificultad."""
+    pick_mode(g, states, dif)
+    g.e.press("START", 45)
+    check(g.e["state"] == BOARD, f"tras la dificultad no sale el tablero (estado {g.e['state']})")
+    g.e.press("A", 45)
     check(g.e["state"] == INTRO and g.e["dif"] == dif, f"no empieza la partida con la dificultad {dif}")
+
+
+def next_level(g):
+    """Estando en el tablero, entra en el nivel señalado (el más nuevo) y espera a poder jugar."""
+    g.run(10)
+    check(g.e["state"] == BOARD, f"no está el tablero (estado {g.e['state']})")
+    g.run(120)                    # el destape
+    g.e.press("A", 45)
+    wait_play(g)
 
 
 def start_level(g, states, level, checkpoint=0, dif=NORMAL):
@@ -137,6 +157,7 @@ def start_level(g, states, level, checkpoint=0, dif=NORMAL):
     g.e["world"], g.e["reach"], g.e["checkpoint"] = level - 1, level - 1, checkpoint
     wait_play(g)
     g.run(90)                     # pasa la invulnerabilidad inicial
+    g.e["frame"] = 208            # la fase de los cuadros no depende de lo que haya tardado el menú
     return g.e.save()
 
 
@@ -154,7 +175,7 @@ def open_scene(g, states, name, voice=FIRE):
     e.load(states["story"])
     target = e.symbols[f"SC_{name}"]
     if name == "voice":
-        e["world"], e["sc_exit"] = voice, e.symbols["SCR_VICTORY"]
+        e["world"], e["reach"], e["sc_exit"] = voice, voice, e.symbols["SCR_VICTORY"]
         e.press("START", 0)
     elif target:
         e["sc_now"], e["sc_end"] = target - 1, target + 1
@@ -174,8 +195,17 @@ def hold(g, frames, *buttons):
 
 
 def use(g, voice):
-    """Se pone esa voz con la barra llena."""
-    g.e["voice"], g.e["energy"] = voice, 16
+    """Se pone esa voz, o ese traje (BREEZE, LEAP, TIDE, WING), con la barra llena."""
+    e = g.e
+    suit = voice - BREEZE + 1 if voice >= BREEZE else 0
+    e["voice"], e["suit"], e["energy"] = CRIMSON if suit else voice, suit, 16
+    if suit:
+        e["suits"] = e["suits"] | 1 << suit - 1
+
+
+def wearing(g):
+    """Lo puesto, con los números de use()."""
+    return g.e["suit"] + BREEZE - 1 if g.e["suit"] else g.e["voice"]
 
 
 def tap(g, frames=0):
@@ -409,11 +439,48 @@ TAPS = [(("B", 2), ("", 46)), (("DOWN", 4), ("DOWN B", 20)), (("A", 14), ("A B",
 GLIDES = [(("RIGHT A", 100),), (("LEFT A", 100),), (("RIGHT A", 16), ("", 22), ("LEFT A", 100))]      # hasta tocar suelo; la última, de vuelta bajo un alero
 
 
+def twice(first, then):
+    """BREEZE: un salto y, soltando un cuadro, el segundo toque."""
+    return (("", 1), ("A", first), ("", 1)) + then
+
+
+def fly(*then):
+    """WING: un salto y una A nueva que ya no se suelta."""
+    return (("", 1), ("A", 14), ("", 1)) + then
+
+
+# Las jugadas de cada traje; el explorador solo las prueba con él puesto
+SUIT_MOVES = {
+    BREEZE: [twice(20, (("A", 30),)),
+             twice(20, (("A", 12), ("RIGHT A", 50))), twice(20, (("A", 12), ("LEFT A", 50))),
+             twice(20, (("RIGHT A", 60),)), twice(20, (("LEFT A", 60),)),
+             twice(6, (("RIGHT A", 60),)), twice(6, (("LEFT A", 60),)),       # un salto corto e impulso: bajo techos
+             (("", 1), ("RIGHT A", 22), ("RIGHT", 1), ("RIGHT A", 60)), (("", 1), ("LEFT A", 22), ("LEFT", 1), ("LEFT A", 60))],
+    LEAP: [(("", 1), ("UP A", 40)),
+           (("", 1), ("UP A", 30), ("RIGHT", 45)), (("", 1), ("UP A", 30), ("LEFT", 45)),
+           (("", 1), ("UP A", 16), ("RIGHT", 60)), (("", 1), ("UP A", 16), ("LEFT", 60)),
+           (("", 1), ("UP RIGHT A", 70)), (("", 1), ("UP LEFT A", 70))],
+    TIDE: [(("RIGHT", 30),), (("LEFT", 30),), (("UP", 30),), (("DOWN", 30),),
+           (("UP RIGHT", 30),), (("UP LEFT", 30),), (("DOWN RIGHT", 30),), (("DOWN LEFT", 30),),
+           (("", 1), ("A", 14), ("RIGHT A", 30)), (("", 1), ("A", 14), ("LEFT A", 30))],
+    WING: [fly(("RIGHT A", 60)), fly(("LEFT A", 60)), fly(("UP A", 40), ("RIGHT A", 50)), fly(("UP A", 40), ("LEFT A", 50)),
+           fly(("UP RIGHT A", 60)), fly(("UP LEFT A", 60)), fly(("UP A", 90), ("RIGHT A", 90)), fly(("UP A", 90), ("LEFT A", 90)),
+           fly(("RIGHT A", 170)), fly(("LEFT A", 170)),
+           fly(("UP A", 36), ("RIGHT A", 90)), fly(("UP A", 36), ("LEFT A", 90))],     # nivelada a y = 20: por una rendija alta
+}
+OWNER = {id(move): suit for suit, moves in SUIT_MOVES.items() for move in moves}
+
+
+def swimming(g):
+    """Flotando con TIDE: también es un sitio donde acabar una jugada."""
+    return bool(g.e["suit"] == TIDE - BREEZE + 1 and g.e["wet"])
+
+
 def presses(g, move):
     """Los botones de cada cuadro de una jugada, hasta que acaba con Aria en el suelo."""
     frames, flown = [tuple(buttons.split()) for buttons, n in move for _ in range(n)], False
     for i in range(len(frames) + 90):
-        if g.e["grounded"] and (i >= len(frames) or flown and move in GLIDES):
+        if (g.e["grounded"] or i >= len(frames) + 8 and swimming(g)) and (i >= len(frames) or flown and move in GLIDES):
             return
         yield frames[i] if i < len(frames) else ()
         flown = flown or not g.e["grounded"]
@@ -422,7 +489,9 @@ def presses(g, move):
 def do_move(g, move, each=lambda: None):
     """Hace una jugada sin enemigos. Devuelve False si Aria recibe daño o no acaba en el suelo."""
     e = g.e
-    if isinstance(move, int):             # ponerse esa voz
+    if id(move) in OWNER:
+        e["energy"] = 16                  # la barra se rellena con cristales: aquí no cuenta
+    if isinstance(move, int):             # ponerse esa voz o ese traje
         use(g, move)
         g.clear_enemies()
         e.run(1)
@@ -433,7 +502,7 @@ def do_move(g, move, each=lambda: None):
         e.run(1, *buttons)
         if e["hp"] < e["max_hp"] or e["dead_timer"]:
             return False
-    return bool(e["grounded"])
+    return bool(e["grounded"]) or swimming(g)
 
 
 def columns_with(g, area, *names):
@@ -446,7 +515,7 @@ def place_key(g, step, windy):
     """Lo que distingue un sitio de otro para el explorador: dónde está (de step en step píxeles), si viene corriendo, su voz, cómo ha dejado el mapa y dónde van las plataformas."""
     e, at = g.e, g.e.symbols
     boats = tuple((e[at["o_x"] + i] >> 4, e[at["o_y"] + i] >> 4) for i in g.objects(PLATFORM))
-    return (e["px", 2] // step, e["py", 2] // 8, e["pvx", 2] >> 9 == 1, e["voice"], e["px", 2] // 16 in windy and e["gust_dir"], boats, hash(bytes(memoryview(e.wram)[:0xC00])))
+    return (e["px", 2] // step, e["py", 2] // 8, e["pvx", 2] >> 9 == 1, wearing(g), e["px", 2] // 16 in windy and e["gust_dir"], boats, hash(bytes(memoryview(e.wram)[:0xC00])))
 
 
 def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000, step=12):
@@ -456,10 +525,13 @@ def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000, step
     Para encontrar un camino basta un paso de 12 píxeles; para fiarse de que no lo hay, 4.
     """
     e = g.e
+    if BREEZE in voices:
+        limit *= 4                    # sus jugadas casi doblan lo que hay que probar en cada sitio, y llega a más
     e.load(start)
     if not columns_with(g, area, "lava", "flame"):      # WATER no serviría más que para hacer rocas fuera de la zona, y cada una multiplica los sitios
         voices = [v for v in voices if v != WATER] or [CRIMSON]
-    moves = MOVES + (TAPS if len(voices) > 1 or voices[0] else []) + (GLIDES if WIND in voices else []) + (list(voices) if len(voices) > 1 else [])
+    moves = MOVES + (TAPS if len(voices) > 1 or voices[0] else []) + (GLIDES if WIND in voices else [])
+    moves += [m for v in voices for m in SUIT_MOVES.get(v, [])] + (list(voices) if len(voices) > 1 else [])
     use(g, voices[0])
     windy = {near for c in columns_with(g, area, "gust_level") for near in range(c - 12, c + 13)}      # solo ahí importa hacia dónde sopla
     stack, seen, tried, best = [(e.save(), 0, None)], set(), 0, 0
@@ -470,7 +542,7 @@ def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000, step
         stack.append((state, n + 1, path))
         e.load(state)
         move = moves[n]
-        if move == e["voice"] and isinstance(move, int) or move in GLIDES and e["voice"] != WIND or move in TAPS and not e["voice"]:
+        if move == wearing(g) and isinstance(move, int) or OWNER.get(id(move), wearing(g)) != wearing(g) or move in GLIDES and e["voice"] != WIND or move in TAPS and not e["voice"]:
             continue
         tried += 1
         check(tried < limit, f"no acaba de buscar: {tried} jugadas y lo más lejos fue x={best}")

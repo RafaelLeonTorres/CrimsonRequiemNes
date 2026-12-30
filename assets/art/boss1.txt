@@ -1,4 +1,4 @@
-; El centinela (32x48, mira a la izquierda). Lo usan los niveles 1 y 2.
+; El centinela (32x48, mira a la izquierda). El jefe del nivel 1.
 palette sp3 0F 16 30
 
 sprite boss_idle sp3

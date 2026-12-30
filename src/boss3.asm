@@ -1,4 +1,4 @@
-; El Centinela pálido: aliento (se salta), carámbanos (se sale de la sombra) y derrape (se salta).
+; El Centinela pálido: aliento (se salta), carámbanos (se sale de la sombra) y derrape (se salta). Patina; furioso, púas (se anda).
 HIT_X     = 4                     ; de pie
 HIT_Y     = 4
 HIT_W     = 24
@@ -18,11 +18,20 @@ B_BLOW   = 4
 B_CALL   = 5
 B_CROUCH = 6
 B_SLIDE  = 7
+B_SPIKE  = 8
+
+SPIKE_GAP  = 40                   ; de una marca a la siguiente
+SPIKE_WARN = 30                   ; y de cada marca a su pico
+SPIKE_LIFE = 16
+SPIKE_TIME = 2*SPIKE_GAP+SPIKE_WARN+SPIKE_LIFE
+NEAR       = 80                   ; patina para quedar entre estas distancias de Aria
+FAR        = 120
 
 SHADOWS   = 36                    ; cuadros de sombra
 ICE_FALL  = 44                    ; y los que se le dejan para caer
 EB_BREATH = EB_OWN
 EB_ICICLE = EB_OWN + 1
+EB_SPIKE  = EB_OWN + 2
 
 ; las x de la arena son su byte bajo
 .assert (MAX_CAM & $FF) == 0
@@ -33,14 +42,16 @@ ice_i    = level_vars+6
 blk_on   = level_vars+7           ; hay un bloque clavado: su x y lo que tapó
 blk_x    = level_vars+8
 blk_old  = level_vars+9
+lean     = level_vars+10          ; 0 quieta, 1 patina hacia Aria, 2 se aparta
+spike_x  = level_vars+11
 
 ; Ataques por turnos: en calma y en la segunda fase.
 pattern:
     .byte B_INHALE, B_CALL, B_CROUCH, B_INHALE, B_CROUCH, B_CALL, B_INHALE, B_CROUCH
-    .byte B_CALL, B_CROUCH, B_INHALE, B_CROUCH, B_CALL, B_INHALE, B_CROUCH, B_INHALE
+    .byte B_SPIKE, B_CALL, B_CROUCH, B_INHALE, B_SPIKE, B_CROUCH, B_CALL, B_INHALE
 ; por estado, desde B_INHALE
-durations: .byte 30, 0, SHADOWS+ICE_FALL, 30
-sounds:    .byte SFX_WHIRL, 0, SFX_FREEZE, SFX_ALERT
+durations: .byte 30, 0, SHADOWS+ICE_FALL, 30, 0, SPIKE_TIME
+sounds:    .byte SFX_WHIRL, 0, SFX_FREEZE, SFX_ALERT, 0, SFX_ALERT
 
 bank_start:
     lda #V_ICE
@@ -72,7 +83,7 @@ bank_tick:
 @done:
     rts
 steps:
-    .word b_intro-1, b_idle-1, b_inhale-1, b_blow-1, b_call-1, b_crouch-1, b_slide-1
+    .word b_intro-1, b_idle-1, b_inhale-1, b_blow-1, b_call-1, b_crouch-1, b_slide-1, b_spike-1
 
 ; Las dos cajas según la postura.
 set_boxes:
@@ -132,7 +143,9 @@ b_intro:
 b_idle:
     jsr boss_face
     dec boss_timer
-    bne @done
+    beq @attack
+    jmp skate
+@attack:
     lda boss_rage
     asl a
     asl a
@@ -152,9 +165,141 @@ b_idle:
     lda sounds-B_INHALE,x
     jsr play_sfx
     lda boss_state
+    cmp #B_SPIKE
+    bne @call
+    jmp mark
+@call:
     cmp #B_CALL
     bne @done
     jmp aim
+@done:
+    rts
+
+; 0,75 px por cuadro hasta quedar entre NEAR y FAR de Aria; el bloque clavado la para como una pared.
+skate:
+    lda #0
+    sta lean
+    lda boss_x
+    sta tmp+1               ; donde estaba
+    clc
+    adc #16
+    sta tmp
+    lda px
+    clc
+    adc #PW/2
+    ldx #0                  ; X = 0: Aria a la derecha
+    sec
+    sbc tmp
+    bcs @abs
+    eor #$FF
+    adc #1
+    inx
+@abs:
+    ldy #1                  ; acercarse
+    cmp #FAR+1
+    bcs @go
+    cmp #NEAR
+    bcs @done
+    iny                     ; apartarse: hacia el otro lado
+    txa
+    eor #1
+    tax
+@go:
+    sty tmp+2
+    cpx #0
+    bne @left
+    lda boss_x
+    cmp #<MAX_X
+    bcs @done
+    lda boss_xsub
+    adc #$C0                ; C=0
+    sta boss_xsub
+    lda boss_x
+    adc #0
+    jmp @move
+@left:
+    lda boss_x
+    cmp #<BOSS_MIN_X+1
+    bcc @done
+    lda boss_xsub
+    sec
+    sbc #$C0
+    sta boss_xsub
+    lda boss_x
+    sbc #0
+@move:
+    sta boss_x
+    lda blk_on
+    beq @moved
+    lda boss_x              ; ¿se mete en el bloque?
+    sec
+    sbc blk_x
+    clc
+    adc #31
+    cmp #47
+    bcs @moved
+    lda blk_x
+    jsr cell
+    jsr kind_at
+    cmp #K_MELT             ; derretido ya no estorba
+    bne @moved
+    lda tmp+1
+    sta boss_x
+    rts
+@moved:
+    lda tmp+2
+    sta lean
+@done:
+    rts
+
+; Marca el suelo donde está Aria.
+mark:
+    lda px
+    sec
+    sbc #(16-PW)/2
+    bcs @set
+    lda #0
+@set:
+    sta spike_x
+    rts
+
+b_spike:
+    dec boss_timer
+    beq @rest
+    lda boss_timer
+    cmp #SPIKE_TIME-SPIKE_WARN
+    beq @spike
+    cmp #SPIKE_TIME-SPIKE_GAP-SPIKE_WARN
+    beq @spike
+    cmp #SPIKE_TIME-2*SPIKE_GAP-SPIKE_WARN
+    beq @spike
+    cmp #SPIKE_TIME-SPIKE_GAP
+    beq @mark
+    cmp #SPIKE_TIME-2*SPIKE_GAP
+    bne @done
+@mark:
+    lda #SFX_ALERT
+    jsr play_sfx
+    jmp mark
+@spike:
+    lda spike_x
+    jsr cell
+    lda #BOSS_FLOOR-32
+    sta cy
+    lda #0
+    sta tmp
+    sta tmp+1
+    sta tmp+2
+    sta tmp+3
+    lda #EB_SPIKE
+    jsr ebullet_spawn
+    bcc @done
+    lda #SPIKE_LIFE+1       ; se descuenta ya en este cuadro
+    sta e_time,x
+    lda #SFX_SHARD
+    jmp play_sfx
+@rest:
+    jmp rest
 @done:
     rts
 
@@ -480,9 +625,10 @@ b_slide:
 bullets:                  ; daño, elemento, caja, marcas, dibujo
     .byte 3, V_ICE, 0, 0, 48, 16, BF_GHOST|BF_STAY, MS_boss_breath
     .byte 3, V_ICE, 0, 0, 8, 16, BF_GHOST, MS_boss_icicle
+    .byte 3, V_ICE, 0, 0, 16, 32, BF_GHOST|BF_STAY, MS_boss_spikes
 
 ; por estado, desde B_INTRO
-poses: .byte MS_boss_idle, MS_boss_idle, MS_boss_inhale, MS_boss_blow, MS_boss_call, MS_boss_crouch, MS_boss_slide
+poses: .byte MS_boss_idle, MS_boss_idle, MS_boss_inhale, MS_boss_blow, MS_boss_call, MS_boss_crouch, MS_boss_slide, MS_boss_spike
 
 bank_draw:
     ldy #MS_boss_idle
@@ -490,6 +636,23 @@ bank_draw:
     bmi @draw
     beq @draw
     ldy poses-1,x
+    cpx #B_IDLE
+    bne @crouch
+    lda lean
+    beq @draw
+    ldy #MS_boss_leanf
+    cmp #1
+    beq @leaning
+    ldy #MS_boss_leanb
+@leaning:
+    lda spr_x               ; mide 36: 2 a cada lado
+    sec
+    sbc #2
+    sta spr_x
+    bcs @draw
+    dec spr_x+1
+    jmp @draw
+@crouch:
     cpx #B_CROUCH
     bne @draw
     lda frame               ; tiembla antes de salir disparado
@@ -501,6 +664,29 @@ bank_draw:
 @draw:
     jsr paint
     lda boss_state
+    cmp #B_SPIKE
+    bne @call
+    lda #SPIKE_TIME
+    sec
+    sbc boss_timer          ; cuadros desde la primera marca
+    cmp #2*SPIKE_GAP+SPIKE_WARN
+    bcs @done
+@turn:
+    cmp #SPIKE_GAP
+    bcc @warned
+    sbc #SPIKE_GAP
+    bcs @turn
+@warned:
+    cmp #SPIKE_WARN
+    bcs @done
+    lda spike_x
+    jsr cell
+    lda #BOSS_FLOOR-16
+    sta cy
+    jsr screen_pos
+    ldy #MS_boss_mark
+    jmp paint
+@call:
     cmp #B_CALL
     bne @done
     lda boss_timer

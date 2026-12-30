@@ -4,6 +4,7 @@ import re
 
 import art
 import audio
+import hub
 import scenes
 from tiles import CHR_SIZE, BgTable, ChrRom, SpriteTable, add_font, byte_lines, cells, crop, fail, mirror, palette, read_font
 
@@ -11,16 +12,16 @@ ARIA = ["idle0", "idle1", "walk0", "walk1", "walk2", "walk3", "run0", "run1", "r
         "shoot", "shoot_air", "charge", "hurt", "dead0", "dead1", "crouch", "slide",
         "walk_shoot0", "walk_shoot1", "walk_shoot2", "walk_shoot3", "run_shoot0", "run_shoot1", "run_shoot2", "run_shoot3"]
 COMMON = ["orb", "wave0", "wave1", "spark0", "spark1", "boom0", "boom1", "dust0", "dust1",
-          "crystal0", "crystal1", "health", "surge", "oneup", "beacon_off", "beacon_on", "page"]
+          "crystal0", "crystal1", "health", "surge", "oneup", "beacon_off", "beacon_on", "page", "tank", "hound"]
 # los disparos de cada voz van en su propia página, con los dibujos comunes en el mismo sitio que en las demás
-VOICES = {"CRIMSON": ["shot", "charged0", "charged1"], "FIRE": ["flame0", "flame1", "dash0", "dash1"],
+VOICES = {"CRIMSON": ["shot", "charged0", "charged1", "gale", "wing0", "wing1", "bubble"], "FIRE": ["flame0", "flame1", "dash0", "dash1"],
           "ICE": ["shard0", "shard1", "frost0", "frost1"], "WIND": ["blade0", "blade1", "whirl0", "whirl1"],
           "THUNDER": ["zap0", "zap1", "bolt0", "bolt1"], "WATER": ["drop0", "drop1", "surf0", "surf1"]}
 HUD_TILES = ["hud_black", "hud_line", "hud_hp_full", "hud_hp_half", "hud_hp_empty",
              "hud_boss_full", "hud_boss_half", "hud_surge", "hud_head", "hud_crystal",
-             "hud_arrow", "hud_boss", "hud_voice_full", "hud_voice_half", "hud_voice_empty"]
+             "hud_arrow", "hud_boss", "hud_voice_full", "hud_voice_half", "hud_voice_empty", "hud_tank"]
 FOES = "WDTENOQXYZM"            # tipos 1 a 11: su código está en el banco del nivel. La M son las plataformas que se mueven
-ITEMS = "CHULKJ"                # del 12 en adelante: los lleva el motor
+ITEMS = "CHULKJ$@"              # del 12 en adelante: los lleva el motor
 ITEM_BOX = {"C": (0, 0, 8, 16), "K": (0, 0, 16, 32)}      # dx, dy, ancho y alto; el resto, como la cápsula
 GROUNDED = "PKWTE"              # estas letras exigen suelo debajo
 ROWS, WIDTH, PLAYER_H = 13, 192, 28
@@ -28,12 +29,16 @@ MAX_TILES, MAX_SPAWNS = 128, 64
 HARD = 0x80                     # en el tipo de un objeto: solo sale en HARD
 
 # nivel -> jefe que lo cierra y su música; jefe -> su música
-LEVELS = [(1, "LEVEL"), (1, "CATHEDRAL"), (3, "CRYPT"), (4, "PASS"), (5, "SPIRES"), (6, "AQUEDUCT"), (7, "FOUNDRY")]
-BOSSES = {1: "BOSS", 3: "BOSS", 4: "BOSS", 5: "BOSS", 6: "BOSS", 7: "COURT"}
+LEVELS = [(1, "LEVEL"), (2, "CATHEDRAL"), (3, "CRYPT"), (4, "PASS"), (5, "SPIRES"), (6, "AQUEDUCT"), (7, "FOUNDRY")]
+BOSSES = {1: "BOSS", 2: "BOSS", 3: "BOSS", 4: "BOSS", 5: "BOSS", 6: "BOSS", 7: "COURT"}
 
-BANK_LEVEL, BANK_BOSS, BANK_MUSIC, BANK_PLAY, BANK_STORY, BANK_ROOM = 0, 10, 20, 23, 24, 26
+# El cartucho: PRG_BANKS bancos de 8 KB. 0-13 los niveles 1 a 10 y las cuatro etapas, 16-29 sus jefes, los dos últimos el motor.
+PRG_BANKS = 64
+BANK_LEVEL, BANK_BOSS, BANK_MUSIC, BANK_PLAY, BANK_STORY, BANK_BOARD, BANK_ROOM, BANK_SCENE = 0, 16, 32, 35, 36, 37, 38, 40
+BANK_ENGINE = PRG_BANKS - 2
+SCENE_BANKS = {"intro": BANK_SCENE, "voice": BANK_SCENE + 1, "song": BANK_SCENE + 1, "end": BANK_SCENE + 2, "page": BANK_SCENE + 3}
 # Los bancos de nivel y de jefe empiezan igual: 6 saltos y estas tablas, seguidas. El motor las lee con el mismo nombre.
-FIELDS = {"box_ox": 17, "box_oy": 17, "box_w": 17, "box_h": 17, "foe_hp": 11, "foe_dmg": 11, "foe_elem": 11,
+FIELDS = {"box_ox": 19, "box_oy": 19, "box_w": 19, "box_h": 19, "foe_hp": 11, "foe_dmg": 11, "foe_elem": 11,
           "bullet_ptr": 2, "ms_ptr": 4, "bank_info": 10, "start_x": 8, "start_y": 4}
 HEAD = {name: 0xA012 + sum(list(FIELDS.values())[:i]) for i, name in enumerate(FIELDS)} | {
     "level_palette": 0xA0E0, "level_tables": 0xA100, "level_kinds": 0xA500, "level_map": 0xA580}
@@ -253,11 +258,18 @@ def generate(root, out):
           + byte_lines("pal_title", palette(title_backdrop, title_pals, spr_pals))
           + byte_lines("pal_text", palette(0x0F, title_pals, spr_pals)))
 
-    scene_consts, scene_data, scene_tables, lines = scenes.generate(root, rom, glyphs, spr_pals)
+    scene_consts, scene_data, scene_tables, lines = scenes.generate(root, rom, glyphs, spr_pals, SCENE_BANKS)
     consts += scene_consts + [f"P_{pose} = {i}" for i, pose in enumerate(ARIA)]
     summary += lines
     write("scenes", scene_data)
     write("story", scene_tables)
+
+    # --- el tablero y el mapa
+    levels = [" ".join(args[1:]) for word, args, _ in scenes.read_story(root / "assets" / "story.txt") if word == "level"]
+    board_consts, board_data, board_lines = hub.generate(root, rom, glyphs, levels)
+    consts += board_consts + [f"LEVEL_TEXTS = {len(levels)}"]
+    summary += board_lines
+    write("board", board_data)
 
     # --- niveles
     classic = {b.name: b for b in art.parse(art_dir / "foes.txt")[2]}
@@ -318,16 +330,17 @@ def generate(root, out):
         summary.append(f"nivel {str(n).strip('_')}: fondo {len(table.tiles)}/256, {len(world)}/{MAX_TILES} bloques, "
                        f"enemigos {len(foes.cells)}/64 celdas, {len(spawns)}/{MAX_SPAWNS} objetos")
 
-    music_consts, fixed_audio, music_data = audio.generate()
+    music_consts, fixed_audio, music_data = audio.generate(BANK_MUSIC)
     write("common", common + fixed_audio)
     write("music", music_data)
     consts += [f"HUD_FONT_OFS = {hud_font_ofs}", f"CHAR_0 = {charmap['0']}", f"CHAR_X = {charmap['x']}", f"CHAR_DASH = {charmap['-']}", f"TITLE_MENU = {TITLE_MENU}"]
     consts += [f"{name.upper()} = {i}" for name, i in hud_ids.items()]
     consts += [f"OBJ_{ch} = {i}" for i, ch in enumerate(FOES, 1)]
+    consts += [f"OBJ_TANK = {type_of('$')}", f"OBJ_SUIT = {type_of('@')}"]
     consts += [f"K_{kind.upper()} = {i}" for i, kind in enumerate(art.KINDS, 1)]
     consts += [f"V_{voice} = {i}" for i, voice in enumerate(VOICES)]
     consts += [f"{name} = ${at:04X}" for name, at in HEAD.items()]
-    consts += [f"{k} = {v}" for k, v in (("BANK_LEVEL", BANK_LEVEL), ("BANK_MUSIC", BANK_MUSIC), ("BANK_PLAY", BANK_PLAY), ("BANK_STORY", BANK_STORY), ("BANK_ROOM", BANK_ROOM),
+    consts += [f"{k} = {v}" for k, v in (("BANK_LEVEL", BANK_LEVEL), ("BANK_MUSIC", BANK_MUSIC), ("BANK_BOSS", BANK_BOSS), ("BANK_PLAY", BANK_PLAY), ("BANK_STORY", BANK_STORY), ("BANK_BOARD", BANK_BOARD), ("BANK_ROOM", BANK_ROOM), ("BANK_ENGINE", BANK_ENGINE),
                                          ("MAX_TILES", MAX_TILES), ("MAX_SPAWNS", MAX_SPAWNS), ("LEVEL_COUNT", len(LEVELS)))]
     write("constants", "\n".join(consts) + "\n" + music_consts)
     summary.append(f"gráficos: {len(rom.data) // 1024} de {CHR_SIZE // 1024} KB")

@@ -42,6 +42,16 @@ spawn_update:
     bcs @outside
     lda spawn_state,x
     bne @next
+    lda spawn_type,x
+    cmp #OBJ_SUIT         ; el traje que ya se tiene no aparece
+    bne @wanted
+    stx tmp+6
+    jsr suit_owned
+    php
+    ldx tmp+6
+    plp
+    bcs @next
+@wanted:
     lda arena_locked      ; en la arena no entran enemigos: su banco ya no está puesto
     beq @spawn
     lda spawn_type,x
@@ -273,9 +283,11 @@ object_touch:
     lda o_type,x
     cmp #OBJ_BEACON
     bne @test
-    lda #0                ; la baliza cuenta a cualquier altura: no se puede saltar
+    lda #0                ; la baliza cuenta a cualquier altura, hasta por encima de la pantalla: no se puede saltar
     sta b_y
     sta b_y+1
+    sta a_y
+    sta a_y+1
     lda #208
     sta b_h
 @test:
@@ -348,6 +360,13 @@ collect:
     bne @surge
     ldy dif
     lda hp
+    cmp max_hp
+    bcc @heal
+    cpy #2                ; con la vida llena, en EASY y NORMAL, una vida
+    beq @heal
+    jsr energy_fill
+    jmp gain_life
+@heal:
     clc
     adc capsule,y
     cmp max_hp
@@ -376,10 +395,23 @@ collect:
 @life:
     cmp #OBJ_ONEUP
     beq gain_life
+    cmp #OBJ_TANK
+    beq @tank
+    cmp #OBJ_SUIT
+    bne @page
+    jmp suit_take
+@tank:
+    lda tanks
+    cmp #MAX_TANKS
+    bcs @chime_life
+    inc tanks
+    jmp @chime_life
+@page:
     ldx world             ; un fragmento de la última página: el del nivel 2 es el bit 0
     lda page_bit-1,x
     ora pages
     sta pages
+@chime_life:
     lda #SFX_LIFE
     jmp play_sfx
 capsule:  .byte 6, 20, 4          ; NORMAL, EASY y HARD

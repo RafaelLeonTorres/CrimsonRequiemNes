@@ -1,13 +1,13 @@
 """El Centinela pálido: cada ataque avisa, hace el daño del plan y se esquiva como dice la tabla, con CRIMSON."""
 from bosses import *  # noqa: F401,F403
 
-INHALE, BLOW, CALL, CROUCH, SLIDE = 3, 4, 5, 6, 7
+INHALE, BLOW, CALL, CROUCH, SLIDE, SPIKE = 3, 4, 5, 6, 7, 8
 BREATH, ICICLE = 3, 4                        # EB_OWN y EB_OWN + 1
 ICE_MELT = "boss3.blk_on"
 CROUCHED = [4, 20, 24, 28, 5, 20, 22, 28]
 SLIDING = [0, 20, 32, 28, 0, 20, 32, 28]
 CALM = [INHALE, CALL, CROUCH, INHALE, CROUCH, CALL, INHALE, CROUCH]
-FURY = [CALL, CROUCH, INHALE, CROUCH, CALL, INHALE, CROUCH, INHALE]
+FURY = [SPIKE, CALL, CROUCH, INHALE, SPIKE, CROUCH, CALL, INHALE]
 
 
 def attack(g, states, turn, rage=0, aria=40, boss=160, voice=CRIMSON):
@@ -27,7 +27,7 @@ def breath(g, states, **more):
 
 
 def call(g, states, **more):
-    return attack(g, states, 0, 1, **more) if more.pop("rage", 0) else attack(g, states, 1, **more)
+    return attack(g, states, 1, **more)
 
 
 def slide(g, states, **more):
@@ -257,7 +257,7 @@ def test_gap(g, states):
         aria = n * 5 % 247
         e = call(g, states, aria=aria, rage=1)
         g.run(n % 7)
-        e["boss_state"], e["boss_attack"], e["boss_timer"] = 2, 0, 1
+        e["boss_state"], e["boss_attack"], e["boss_timer"] = 2, 1, 1
         place(e, aria)
         g.run(1)
         cols = columns(e)
@@ -314,7 +314,7 @@ def test_block(g, states):
     g.run(20)
     g.shot("bloque")
     # la siguiente tanda quita el anterior
-    e["boss_state"], e["boss_attack"], e["boss_timer"] = 2, 0, 1
+    e["boss_state"], e["boss_attack"], e["boss_timer"] = 2, 1, 1
     place(e, 40)
     g.run(1)
     for i, c in enumerate([2, 8, 10, 12, 14]):
@@ -371,6 +371,181 @@ def test_block_stops_slide(g, states):
     check(level_column(e, 6) != ice, "un toque de FIRE no derrite el bloque")
 
 
+def meta(g, name):
+    data = g.rom("boss3.ms_" + name, 130)
+    parts = []
+    for i in range(1, 129, 4):
+        if data[i] == 0x80:
+            break
+        parts.append(data[i:i + 4])
+    return data[0], parts
+
+
+def painted(g, name, x, y, flip=False):
+    """Ese metasprite está entero en pantalla, con su esquina en (x, y) de la arena y así de reflejado."""
+    w, parts = meta(g, name)
+    on = {(g.e.ram[i + 3], g.e.ram[i], g.e.ram[i + 1], g.e.ram[i + 2] & 0x40) for i in range(0x200, 0x300, 4)}
+    want = {((x + (w - 8 - dx if flip else dx)) & 255, y + dy + 31, tile, (attr ^ (0x40 if flip else 0)) & 0x40)
+            for dx, dy, tile, attr in parts}
+    return want <= on
+
+
+def stand(e, x, y=148):
+    e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2] = CAM + x, y, 0, 0
+
+
+def skate(g, states, aria, boss, frames):
+    """En reposo desde boss, con Aria quieta en aria: las x que recorre."""
+    arena(g, states, 3)
+    e = g.e
+    stand(e, aria)
+    e["boss_x", 2] = CAM + boss
+    e["boss_state"], e["boss_timer"] = 2, 250
+    xs = []
+    for _ in range(frames):
+        e["invuln"] = 60
+        stand(e, aria)
+        g.run(1)
+        xs.append(x_of(e))
+    return xs
+
+
+def test_skate(g, states):
+    """En reposo patina a 0,75 por cuadro hasta quedar entre 80 y 120 px, inclinándose hacia donde va."""
+    for aria, boss, end, lean, flip in ((20, 190, 129, "leanf", False), (100, 110, 169, "leanb", False),
+                                        (190, 40, 59, "leanf", True), (100, 60, 9, "leanb", True),
+                                        (170, 200, 208, "leanb", False), (60, 14, 4, "leanb", True),
+                                        (100, 189, 189, None, False), (100, 169, 169, None, False),
+                                        (100, 9, 9, None, True), (100, 49, 9, "leanb", True)):
+        xs = skate(g, states, aria, boss, 8)
+        if lean:
+            want = 6 if abs(end - boss) >= 6 else abs(end - boss)
+            check(abs(xs[-1] - boss) == want, f"Aria en {aria}, desde {boss}: en 8 cuadros va a {xs[-1]}")
+            g.run(1)
+            check(painted(g, f"boss_{lean}", x_of(g.e) - 2, 128, flip) or want < 6, f"Aria en {aria}, desde {boss}: no se inclina ({lean})")
+        xs = skate(g, states, aria, boss, 200)
+        check(xs[-1] == end, f"Aria en {aria}, desde {boss}: acaba en {xs[-1]}, no en {end}")
+        g.run(2)
+        check(painted(g, "boss_idle", end, 128, flip), f"parado en {end} no está derecho")
+    xs = skate(g, states, 20, 190, 6)
+    photo(g, "patina", 0)
+
+
+def test_skate_block(g, states):
+    """El bloque clavado la para como una pared, por los dos lados; derretido, pasa."""
+    e = plant(g, states, cols=[2, 6, 8, 10, 12])            # columna 6: de 96 a 112
+    built = e.save()
+    for aria, boss, end, free in ((190, 150, 112, 99), (230, 20, 64, 99), (40, 50, 64, 109)):
+        for melted in (False, True):
+            e.load(built)
+            if melted:
+                e[0x6000 + (CAM // 16 + 6) * 16 + 10] = 0
+            stand(e, aria)
+            e["boss_x", 2] = CAM + boss
+            e["boss_state"], e["boss_timer"] = 2, 250
+            for _ in range(220):
+                e["invuln"] = 60
+                stand(e, aria)
+                g.run(1)
+            want = free if melted else end
+            check(x_of(e) == want, f"desde {boss}, derretido={melted}: para en {x_of(e)}, no en {want}")
+
+
+def spikes(g, states, aria=100, **more):
+    return attack(g, states, 0, 1, aria=aria, boss=190, **more)
+
+
+def test_spikes(g, states):
+    """Tres marcas de 30 cuadros, una cada 40, donde está Aria entonces; cada una saca un pico de 16 cuadros."""
+    for spots in ((100, 60, 130), (4, 230, 40)):
+        e = spikes(g, states, aria=spots[0])
+        marks, up = [], []
+        check(e["boss_state"] == SPIKE, "no son las púas")
+        for t in range(140):
+            k = min((t + 1) // 40, 2)                           # se va al siguiente sitio justo al caer la marca
+            e["invuln"] = 60
+            stand(e, spots[k] if t < 120 else 60)
+            x = max(spots[min(t // 40, 2)] - 3, 0)
+            marked = painted(g, "boss_mark", x, 160)
+            if marked:
+                marks.append(t)
+            now = flying(g)
+            if now:
+                x = max(spots[(t - 30) // 40] - 3, 0)
+                check(now == [(CAM + x, 144)], f"cuadro {t}: pico en {[(a - CAM, b) for a, b in now]}, no en {x}")
+                check(painted(g, "boss_spikes", x, 144) or t % 2, f"cuadro {t}: el pico no se ve")
+                up.append(t)
+            check((e["boss_state"] == SPIKE) == (t < 126), f"cuadro {t}: estado {e['boss_state']}")
+            g.run(1)
+        check(marks == [t for s in (0, 40, 80) for t in range(s, s + 30)], f"Aria en {spots}: marcas en {marks}")
+        check(up == [t for s in (30, 70, 110) for t in range(s, s + 16)], f"Aria en {spots}: picos en {up}")
+    spikes(g, states)
+    g.run(3)
+    check(drawn(g, "boss3.ms_boss_spike") and boxes(g.e) == STANDING, "no levanta los brazos")
+    g.shot("aviso_puas")
+    g.run(34)
+    g.shot("pua")
+    for voice, want in ((CRIMSON, 3), (FIRE, 2)):
+        spikes(g, states, voice=voice)
+        lost = damage(g, 44)
+        check(lost == want, f"voz {voice}: un pico quita {lost}")
+
+
+def steps(delay, ways, walk=14):
+    """Tras cada marca, delay cuadros de reacción y walk andando hacia su lado; luego suelta y patina."""
+    return lambda k: (ways[min(k // 40, 2)],) if delay <= k % 40 < delay + walk and k < 120 else ()
+
+
+def test_spikes_dodge(g, states):
+    """Sin FIRE y sobre hielo: basta andar un poco tras cada marca, seguido o cambiando de lado, que patina."""
+    notes = []
+    for aria, ways in ((180, ("LEFT",) * 3), (60, ("RIGHT",) * 3), (120, ("LEFT", "RIGHT", "LEFT")), (100, ("RIGHT", "LEFT", "RIGHT"))):
+        spikes(g, states, aria=aria)
+        start = g.e.save()
+        delay = 0
+        while delay < 30:
+            g.e.load(start)
+            if damage(g, 140, steps(delay, ways)):
+                break
+            delay += 1
+        notes.append(delay)
+    check(min(notes) >= 9, f"márgenes {notes}")
+    return f"margen {notes}"
+
+
+def test_only_furious(g, states):
+    """En calma no sale nunca; al enfurecerse, en las tres dificultades, es lo primero y sale 2 de cada 8."""
+    for dif in (EASY, NORMAL, HARD):
+        arena(g, states, 3, dif=dif)
+        e = g.e
+
+        def turns(count):
+            seen = []
+            for _ in range(4000):
+                e["invuln"] = 60
+                stand(e, 40)
+                before = e["boss_state"]
+                g.run(1)
+                if before == 2 and e["boss_state"] not in (2, 0x80):
+                    seen.append(e["boss_state"])
+                if len(seen) == count:
+                    break
+            return seen
+        check(SPIKE not in turns(9), f"dificultad {dif}: sale en calma")
+        while e["boss_state"] != 2:
+            e["invuln"] = 60
+            g.run(1)
+        e["boss_hp"], e["boss_flash"] = e["boss_rage_at"], 0
+        put_shot(e, 0, 1, e["boss_x", 2] - 4, e["boss_y", 2] + 28)
+        for _ in range(5):
+            e["invuln"] = 60
+            g.run(1)
+        check(e["boss_rage"] == 1, f"dificultad {dif}: no se enfurece")
+        seen = turns(8)
+        check(seen[0] == SPIKE and seen.count(SPIKE) == 2, f"dificultad {dif}: furioso salen {seen}")
+
+
 # cada grupo en su proceso: tests/rompe.py corta los que pasan de 20 s
 GROUPS = [[test_order, test_intro, test_rage_stands_up], [test_postures], [test_breath, test_breath_size], [test_breath_jump], [test_slide], [test_slide_jump],
-          [test_icicles, test_icicles_dodge], [test_gap], [test_block, test_block_stops_slide]]
+          [test_icicles, test_icicles_dodge], [test_gap], [test_block, test_block_stops_slide],
+          [test_skate, test_skate_block], [test_spikes, test_spikes_dodge], [test_only_furious]]

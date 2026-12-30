@@ -556,6 +556,7 @@ draw_object:
 item_frames:
     .word ms_crystal0, ms_crystal1, ms_health, ms_health, ms_surge, ms_surge
     .word ms_oneup, ms_oneup, ms_beacon_off, ms_beacon_on, ms_page, ms_page
+    .word ms_tank, ms_tank, ms_hound, ms_hound
 
 draw_projectiles:
     jsr draw_shots

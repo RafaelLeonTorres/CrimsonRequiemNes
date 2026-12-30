@@ -6,56 +6,83 @@ from game import *  # noqa: F401,F403
 from game import ROOT
 from scenes import read_story
 
-DIES_IRAE = [4, 3, 4, 2, 3, 1, 2, 2]
+DIES_IRAE = [4, 3, 4, 2, 3, 1, 2, 2, 4, 4]
 STORY_TEXT = read_story(ROOT / "assets" / "story.txt")
+POLY = 0x733
+MASK = 0x152A43F0
+NEEDS = {1: 2, 2: 4, 4: 6}            # LEAP, TIDE y WING: el reach que piden (bits de suits >> 1)
 
 
-def melody(level, dif, pages):
-    """La cuenta de PLAN.md hecha aparte: las ocho notas, del 1 al 8. Nivel 11 = juego acabado."""
-    data = level - 1 << 10 | dif << 8 | pages
+def remainder(data):
+    """El resto de dividir por el polinomio los 20 bits de la partida seguidos de diez ceros."""
     rest = data << 10
-    for i in range(13, -1, -1):
+    for i in range(19, -1, -1):
         if rest >> 10 + i & 1:
-            rest ^= 0x4F9 << i
-    value = (data << 10 | rest) ^ 0x2A43F0
-    return tuple((value >> 3 * i & 7) + 1 for i in range(7, -1, -1))
+            rest ^= POLY << i
+    return rest
 
 
-def games():
-    return [(level, dif, pages) for level in range(2, 12) for dif in range(3) for pages in range(1 << min(level, 9) - 1)]
+def encode(data):
+    """Las diez notas, del 1 al 8, de esos 20 bits."""
+    rest = remainder(data)
+    value = ((data ^ (rest | rest << 10)) & 0xFFFFF) << 10 | rest
+    return tuple(((value ^ MASK) >> 3 * i & 7) + 1 for i in range(9, -1, -1))
+
+
+def melody(reach, dif, tanks=0, pages=0, suits=1):
+    return encode(reach << 16 | (dif * 10 + tanks) << 11 | pages << 3 | suits >> 1)
+
+
+def valid(reach, pages, suits):
+    return pages >> reach == 0 and all(reach >= need for bit, need in NEEDS.items() if suits >> 1 & bit)
 
 
 def test_codec(g, states):
-    """Las 3 066 partidas posibles, ida y vuelta, y melodías que no son de ninguna."""
-    cpu = Cpu(24)
-    at, known, fields = cpu.sym["song"], {melody(*game): game for game in games()}, ("world", "dif", "pages")
+    """Muestra de partidas con reach de 1 a 14, ida y vuelta; y el rechazo de lo imposible."""
+    cpu = Cpu(g.e.symbols["BANK_STORY"])
+    at, fields = cpu.sym["song"], ("reach", "dif", "tanks", "pages", "suits")
+    chance = random.Random(1)
 
     def read(notes):
-        cpu.mem[at:at + 8] = bytes(n - 1 for n in notes)
+        cpu.mem[at:at + 10] = bytes(n - 1 for n in notes)
         cpu["reach"] = 99
         cpu.call("song_read")
-        return cpu.c and (cpu["world"] + 1, cpu["dif"], cpu["pages"])
-    for notes, game in known.items():
-        for name, value in zip(fields, (game[0] - 1, *game[1:])):
+        return cpu.c and tuple(cpu[name] for name in fields)
+
+    def make(game):
+        for name, value in zip(fields, game):
             cpu[name] = value
         cpu.call("song_make")
-        got = tuple(n + 1 for n in cpu.mem[at:at + 8])
-        check(got == notes, f"{game} canta {got} y no {notes}")
-    made = {notes: game for notes, game in known.items() if game[0] <= cpu.sym["LEVEL_COUNT"] or game[0] == 11}
-    chance = random.Random(1)
-    some = chance.sample(sorted(made), min(len(made), 300))
-    for notes in some:
-        check(read(notes) == made[notes] and cpu["reach"] == cpu["world"], f"{notes} no devuelve {made[notes]}")
-    wrong = [DIES_IRAE, [2, 3, 4, 5, 6, 4, 3, 2]] + [[chance.randint(1, 8) for _ in range(8)] for _ in range(300)]
-    for notes in chance.sample(sorted(known), 300):
-        i, j = chance.sample(range(8), 2)
-        changed, swapped = list(notes), list(notes)
-        changed[i] = changed[i] % 8 + 1
-        swapped[i], swapped[j] = swapped[j], swapped[i]
-        wrong += [changed, swapped]
+        return tuple(n + 1 for n in cpu.mem[at:at + 10])
+    games = [(reach, dif, tanks, 0, 1) for reach in range(1, 15) for dif in range(3) for tanks in range(10)]
+    games += [(reach, chance.randrange(3), chance.randrange(10), chance.randrange(256), chance.randrange(8) * 2 + 1)
+              for reach in range(1, 15) for _ in range(60)]
+    for game in games:
+        notes = make(game)
+        check(notes == melody(*game), f"{game} canta {notes} y no {melody(*game)}")
+        ok = game[0] <= cpu.sym["LEVEL_COUNT"] and valid(game[0], game[3], game[4])
+        check(read(notes) == (game if ok else 0), f"{game} se lee {read(notes)}")
+    for game in ((0, 0, 0, 0, 1), (cpu.sym["LEVEL_COUNT"] + 1, 0, 0, 0, 1)):
+        check(not read(melody(*game)), f"{game} vale")
+    check(not read(encode(1 << 16 | 30 << 11)), "vale una dificultad que no existe")
+    wrong = [DIES_IRAE, [2, 3, 4, 5, 6, 4, 3, 2, 1, 1]] + [[chance.randint(1, 8) for _ in range(10)] for _ in range(300)]
     for notes in wrong:
-        check((read(notes) or None) == made.get(tuple(notes)), f"{notes} se toma por una partida")
-    return f"{len(known)} partidas, {len(wrong)} melodías ajenas"
+        data = read(notes)
+        check(not data or melody(*data) == tuple(notes), f"{notes} se toma por una partida")
+    return f"{len(games)} partidas, {len(wrong)} melodías ajenas"
+
+
+def test_code_distance(g, states):
+    """Cambiar una nota o trocar dos cualesquiera nunca da otra partida: el código es lineal, así que basta con cada error."""
+    def passes(error):
+        rest = error & 0x3FF
+        return remainder((error >> 10 ^ (rest | rest << 10)) & 0xFFFFF) == rest
+    errors = [d << 3 * i for i in range(10) for d in range(1, 8)]
+    errors += [d << 3 * i | d << 3 * j for i in range(10) for j in range(i + 1, 10) for d in range(1, 8)]
+    check(not any(map(passes, errors)), "algún cambio de una o dos notas da otra partida válida")
+    near = min(sum(a != b for a, b in zip(melody(r, d, t), melody(r, d, (t + 1) % 10))) for r in range(1, 15) for d in range(3) for t in range(10))
+    check(near >= 5, f"un bote de diferencia solo cambia {near} notas")
+    return f"{len(errors)} errores, ninguno pasa; un bote más cambia {near} notas o más"
 
 
 def idle_title(g, states):
@@ -147,53 +174,54 @@ def sing(g, states, notes):
     e.press("START", 60)
     check(e["state"] == SING, f"CONTINUE no abre su pantalla (estado {e['state']})")
     at = e.symbols["song"]
-    check([e[at + i] for i in range(8)] == [0] * 8 and e["sg_wait"] == 0, "no empieza en blanco")
+    check([e[at + i] for i in range(10)] == [0] * 10 and e["sg_wait"] == 0, "no empieza en blanco")
     for i, note in enumerate(notes):
         for _ in range(8):
             if e[at + i] == note - 1:
                 break
             e.press("UP" if (note - 1 - e[at + i]) % 8 < 5 else "DOWN", 3)
-        if i < 7:
+        if i < 9:
             e.press("RIGHT", 3)
-    check([e[at + i] + 1 for i in range(8)] == list(notes) and e["sg_sel"] == 7, "el mando no escribe las notas")
+    check([e[at + i] + 1 for i in range(10)] == list(notes) and e["sg_sel"] == 9, "el mando no escribe las notas")
     e.press("START", 3)
     heard = []
-    for _ in range(260):
+    for _ in range(320):
         g.run(1)
         if e["state"] != SING:
             break
-        if e["sg_pos"] < 8 and (not heard or heard[-1] != e["sg_pos"]):
+        if e["sg_pos"] < 10 and (not heard or heard[-1] != e["sg_pos"]):
             heard.append(e["sg_pos"])
-        if len(heard) == 8 and e["sg_pos"] == 255:
+        if len(heard) == 10 and e["sg_pos"] == 255:
             break
-    check(heard == list(range(8)), f"canta las notas {heard}")
+    check(heard == list(range(10)), f"canta las notas {heard}")
     g.run(60)
 
 
 def test_continue(g, states):
-    """La melodía de cada dificultad devuelve la partida con lo que toca por el nivel."""
+    """La melodía devuelve al tablero con lo guardado y tres vidas."""
     e = g.e
-    for dif, pages in ((NORMAL, 0), (EASY, 1), (HARD, 1)):
-        sing(g, states, melody(2, dif, pages))
-        got = [e[k] for k in ("state", "world", "reach", "dif", "pages", "lives", "crystals", "checkpoint")]
-        check(got == [INTRO, 1, 1, dif, pages, 3, 0, 0], f"CONTINUE deja {got}")
-        wait_play(g)
-        check((e["world"], e["voice_count"], e["hp"]) == (1, 1, 16), "no empieza el nivel 2")
+    for dif, tanks, pages, suits, reach in ((NORMAL, 0, 0, 1, 1), (EASY, 3, 1, 3, 2), (HARD, 9, 5, 15, 7)):
+        sing(g, states, melody(reach, dif, tanks, pages, suits))
+        got = [e[k] for k in ("state", "reach", "dif", "tanks", "pages", "suits", "lives", "crystals", "checkpoint")]
+        check(got == [BOARD, reach, dif, tanks, pages, suits, 3, 0, 0], f"CONTINUE deja {got}")
+    sing(g, states, melody(1, NORMAL))
+    next_level(g)
+    check((e["world"], e["voice_count"], e["hp"]) == (1, 1, 16), "no empieza el nivel 2")
 
 
 def test_wrong_song(g, states):
     e = g.e
-    notes = list(melody(2, NORMAL, 0))
+    notes = list(melody(1, NORMAL))
     notes[3] = notes[3] % 8 + 1
     sing(g, states, notes)
-    check(e["state"] == SING and [e[e.symbols["song"] + i] + 1 for i in range(8)] == notes, "una melodía mala no se queda para corregirla")
-    for _ in range(4):
+    check(e["state"] == SING and [e[e.symbols["song"] + i] + 1 for i in range(10)] == notes, "una melodía mala no se queda para corregirla")
+    for _ in range(6):
         e.press("LEFT", 3)
     check(e["sg_sel"] == 3, f"la flecha va por la nota {e['sg_sel'] + 1}")
     e.press("DOWN", 3)
     e.press("START", 3)
-    g.run(260)
-    check(e["state"] == INTRO and e["world"] == 1, "corregida, no vale")
+    g.run(320)
+    check(e["state"] == BOARD and e["reach"] == 1, f"corregida, no vale (estado {e['state']})")
 
 
 def test_secret_song(g, states):
@@ -201,40 +229,24 @@ def test_secret_song(g, states):
     sing(g, states, DIES_IRAE)
     check(e["state"] == MODE, f"el Dies irae no lleva a elegir la dificultad (estado {e['state']})")
     e.press("START", 60)
-    wait_play(g)
-    check((e["world"], e["voice_count"]) == (0, 6), f"mundo {e['world']} con {e['voice_count']} voces")
+    next_level(g)
+    check((e["world"], e["voice_count"], e["suits"]) == (0, 6, 15), f"mundo {e['world']} con {e['voice_count']} voces y trajes {e['suits']}")
     e.load(states["title"])
-    e["all_voices"] = 1
+    e["all_voices"], e["suits"] = 1, 15
     e.press("START", 60)
     e.press("START", 60)
-    wait_play(g)
-    check(e["voice_count"] == 1, "NEW GAME después del Dies irae conserva las seis voces")
-
-
-def test_finished_song(g, states):
-    """Con el juego acabado se elige el nivel, sin pasarse de los que hay."""
-    e = g.e
-    sing(g, states, melody(11, HARD, 255))
-    check(e["state"] == SING and e["sg_pick"] == 1, "el juego acabado no deja elegir el nivel")
-    check(any("START AT LEVEL 01" in line for line in read_screen(g)), "no dice por qué nivel se empieza")
-    e.press("DOWN", 4)
-    check(e["sg_pick"] == 1, "deja elegir el nivel 0")
-    for _ in range(12):
-        e.press("UP", 4)
-    last = e.symbols["LEVEL_COUNT"]
-    check(e["sg_pick"] == last and any(f"START AT LEVEL {last:02}" in line for line in read_screen(g)), f"llega al nivel {e['sg_pick']}")
-    e.press("START", 60)
-    got = [e[k] for k in ("state", "world", "reach", "dif", "pages")]
-    check(got == [INTRO, last - 1, 10, HARD, 255], f"empieza con {got}")
+    next_level(g)
+    check((e["voice_count"], e["suits"]) == (1, 1), "NEW GAME después del Dies irae conserva las voces o los trajes")
 
 
 def digits(lines):
-    """Los números de la melodía que se ven en pantalla."""
-    return next((tuple(map(int, line.split())) for line in lines if len(line.split()) == 8 and line.replace(" ", "").isdigit()), None)
+    """Los números de la melodía que se ven en pantalla: cinco en cada pentagrama."""
+    rows = [list(map(int, line.split())) for line in lines if len(line.split()) == 5 and line.replace(" ", "").isdigit()]
+    return tuple(sum(rows, [])) or None
 
 
 def test_next_song(g, states):
-    """Al pasar de nivel sale su melodía, en números y cantada; Start sigue con el nivel."""
+    """Al vencer por primera vez sale la melodía, en números y cantada; Start lleva al tablero."""
     e = g.e
     for dif, pages, name in ((NORMAL, 0, "NORMAL"), (EASY, 1, "EASY"), (HARD, 1, "HARD")):
         new_game(g, states, dif)
@@ -242,27 +254,40 @@ def test_next_song(g, states):
         e.press("START", 90)
         check(e["state"] == SONG, f"no sale la melodía (estado {e['state']})")
         lines = read_screen(g)
-        check(digits(lines) == melody(2, dif, pages), f"enseña {digits(lines)} y no {melody(2, dif, pages)}")
+        check(digits(lines) == melody(1, dif, 0, pages), f"enseña {digits(lines)} y no {melody(1, dif, 0, pages)}")
         for text in ("REMEMBER THIS SONG", f"LEVEL 02 - {name}"):
             check(any(text in line for line in lines), f"no se lee {text}")
         g.shot(f"song_{name.lower()}")
-        g.run(200)
-        check(e["sg_pos"] == 8, "no la canta entera")
+        g.run(240)
+        check(e["sg_pos"] == 10, "no la canta entera")
         e.press("A", 30)
-        check(e["sg_pos"] < 8, "A no la repite")
+        check(e["sg_pos"] < 10, "A no la repite")
         e.press("START", 60)
-        check(e["state"] == INTRO and e["world"] == 1, "Start no sigue con el nivel")
+        check(e["state"] == BOARD and e["reach"] == 1, "Start no lleva al tablero")
+
+
+def test_song_level(g, states):
+    """LEVEL nn es el más alto al que se ha llegado; del 11 al 14, STAGE 1 a 4."""
+    e = g.e
+    for reach, levels, text in ((3, 7, "LEVEL 04"), (7, 7, "LEVEL 07"), (9, 14, "LEVEL 10"), (10, 14, "STAGE 01"), (14, 14, "STAGE 04")):
+        new_game(g, states)
+        e["reach"], e["open_levels"], e["world"] = reach, levels, 0
+        e["state"], e["state_timer"] = VICTORY, 0
+        e.press("START", 90)
+        lines = read_screen(g)
+        check(any(text + " - NORMAL" in line for line in lines), f"con reach {reach} no se lee {text}")
 
 
 def test_gameover_song(g, states):
     e = g.e
     start_level(g, states, 2, dif=HARD)
-    e["lives"], e["pages"] = 1, 1
+    e["lives"], e["pages"], e["tanks"] = 1, 1, 4
     g.die()
     g.run(60)
     lines = read_screen(g)
-    check(e["state"] == GAMEOVER and digits(lines) == melody(2, HARD, 1), f"en GAME OVER enseña {digits(lines)}")
-    check(any("GAME OVER" in line for line in lines), "no dice GAME OVER")
+    check(e["state"] == GAMEOVER and digits(lines) == melody(1, HARD, 4, 1), f"en GAME OVER enseña {digits(lines)}")
+    for text in ("GAME OVER", "SELECT STAGES"):
+        check(any(text in line for line in lines), f"no dice {text}")
     g.shot("song_gameover")
     g.run(60)
     e.press("START", 60)
@@ -270,5 +295,5 @@ def test_gameover_song(g, states):
     check((e["world"], e["lives"], e["pages"], e["dif"]) == (1, 3, 1, HARD), "continuar pierde algo de la partida")
 
 
-GROUPS = [(test_codec,), (test_intro, test_skip), (test_title_menu, test_continue, test_wrong_song),
-          (test_secret_song, test_finished_song, test_next_song, test_gameover_song)]
+GROUPS = [(test_codec, test_code_distance), (test_intro, test_skip), (test_title_menu, test_continue, test_wrong_song),
+          (test_secret_song, test_next_song, test_song_level, test_gameover_song)]

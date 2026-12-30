@@ -15,11 +15,16 @@ image line bg0
 ........
 end
 
-place line 32 88 24 8 0
-place line 32 96 24 8 0
-place line 32 104 24 8 0
-place line 32 112 24 8 0
-place line 32 120 24 8 0
+place line 24 56 26 8 0
+place line 24 64 26 8 0
+place line 24 72 26 8 0
+place line 24 80 26 8 0
+place line 24 88 26 8 0
+place line 24 120 26 8 0
+place line 24 128 26 8 0
+place line 24 136 26 8 0
+place line 24 144 26 8 0
+place line 24 152 26 8 0
 
 sprite note sp0
 ......3.

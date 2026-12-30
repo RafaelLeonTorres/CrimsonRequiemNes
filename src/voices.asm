@@ -1130,6 +1130,7 @@ anim_frame4:
     rts
 
 draw_shots:
+    jsr draw_suit
     ldx #3
 @shot:
     lda s_type,x
@@ -1318,11 +1319,21 @@ voice_names:
     .text "THUNDER "
     .text "WATER   "
     .text "------- "              ; las que aún no tiene
+    .text "BREEZE  "              ; los trajes, desde el 7
+    .text "LEAP    "
+    .text "TIDE    "
+    .text "WING    "
+suit_colors: .byte $24, $18, $2C, $10
 
 ; Colores de Aria y dibujos de sus disparos según la voz. También en el objetivo del fundido.
 voice_look:
     ldx voice
     lda voice_colors,x
+    ldx suit              ; con un traje, su color (y voice es CRIMSON)
+    beq @color
+    lda suit_colors-1,x
+@color:
+    ldx voice
     sta pal_target+18
     sta pal_buf+18
     txa
@@ -1337,6 +1348,12 @@ voice_look:
 voice_set:
     stx voice
     lda #0
+    sta suit
+    sta flying
+    sta kick
+    sta grace
+    sta puff_t            ; sus dibujos solo están en la página de CRIMSON
+    sta bub_t
     ldx #MAX_SHOT-1
 @clear:
     sta s_type,x
@@ -1387,3 +1404,5 @@ perks:
 @charge:
     stx charge_full
     rts
+
+.include "suits.asm"

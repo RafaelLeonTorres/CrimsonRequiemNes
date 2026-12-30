@@ -1,4 +1,4 @@
-; El centinela: 32x48, cuatro ataques (disparo, onda de choque, embestida y salto). A media vida se enfurece; el negro ya lo está.
+; El centinela: 32x48, cuatro ataques (disparo, onda de choque, embestida y salto). A media vida se enfurece.
 HIT_X     = 4                     ; caja que recibe daño
 HIT_Y     = 4
 HIT_W     = 24
@@ -18,11 +18,10 @@ B_WARN   = 5
 B_CHARGE = 6
 B_LEAP   = 7          ; salto hacia Aria: se pasa por debajo derrapando
 
-; Ataques por turnos: en calma, furioso y el centinela negro ya furioso.
+; Ataques por turnos: en calma y furioso.
 pattern:
     .byte B_SHOOT, B_SHOCK, B_WARN, B_SHOOT, B_WARN, B_SHOCK, B_SHOOT, B_SHOCK
     .byte B_LEAP, B_SHOOT, B_LEAP, B_WARN, B_SHOCK, B_LEAP, B_SHOOT, B_WARN
-    .byte B_LEAP, B_SHOOT, B_LEAP, B_SHOCK, B_WARN, B_LEAP, B_SHOOT, B_WARN
 PATTERN_LEN = 8
 ; alturas sobre boss_y: 36 bajo (se salta), 8 alto (no saltes), 22 medio (agáchate)
 volley:
@@ -30,16 +29,8 @@ volley:
     .byte 22, 36, 22
 
 bank_start:
-    ldx world             ; la arena se oscurece; en la catedral, más aún
-    lda skies,x
+    lda #$0C              ; la arena se oscurece
     jsr boss_sky
-    lda world
-    sta boss_rage
-    beq @place
-    lda #$00              ; el rojo del centinela negro pasa a gris
-    sta pal_target+30
-    sta pal_buf+30
-@place:
     lda #<(MAX_X-16)
     sta boss_x
     lda #>(MAX_X-16)
@@ -49,7 +40,6 @@ bank_start:
     lda #>(-48)
     sta boss_y+1
     rts
-skies: .byte $0C, $06
 
 bank_tick:
     lda boss_state
@@ -102,9 +92,7 @@ b_idle:
     jsr boss_face
     dec boss_timer
     bne @done
-    lda boss_rage         ; la fila depende de la furia y del mundo
-    clc
-    adc world
+    lda boss_rage         ; la fila depende de la furia
     asl a
     asl a
     asl a

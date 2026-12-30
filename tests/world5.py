@@ -96,13 +96,19 @@ def test_cloud(g, states):
         x = left(read)
         g.run(5)
         check(x - left(read) == moves, f"a {dx} px se mueve {x - left(read)}")
-    for y in (60, 0xFFF0):
+    # con Aria en 56 todavía la sigue; de 55 para arriba va por encima de la tormenta: baja a 96, se queda quieto y no descarga
+    for y, start, want in ((60, 40, 24), (56, 40, 24), (54, 40, 70), (0xFFF0, 40, 70), (4, 90, 96), (4, 120, 120)):
         stage(g, states, LEVEL)
-        read = foe(g, "O", -11, y=40, o_timer=200)
+        read = foe(g, "O", -11, y=start)
+        if want == 24:
+            poke(g, "o_timer", 200)
+        x = left(read)
         for _ in range(30):
-            e["py", 2] = y
+            e["py", 2], e["pvy", 2] = y, 0
             g.run(1)
-        check(read("o_y") == 24, f"con Aria en {y} sube hasta {read('o_y')}")
+        check(read("o_y") == want, f"con Aria en {y} y él en {start} queda en {read('o_y')}")
+        if want != 24:
+            check(read("o_state") == 0 and left(read) == x and not rays(g), f"con Aria en {y} la sigue o descarga")
 
     for dx, want in ((-7, 0), (-8, 1), (-14, 1), (-15, 0)):     # se mueve 1 px antes de mirar
         stage(g, states, LEVEL)

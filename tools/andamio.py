@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Monta un nivel provisional que ya construye y se juega: python tools/andamio.py N
 
+N = 8, 9 o 10, un nivel; 11 a 14, una etapa del mapa del nivel oculto. Van en orden: cada uno se añade tras el anterior.
+
 Sale de los bocetos de docs/plan/bocetos/ y de las tablas de PLAN.md. El mapa es llano, con los enemigos y los premios de
 cada tramo en su sitio; ni los enemigos ni el jefe hacen nada. Sobre él trabaja cada agente, en su copia del proyecto.
+Una etapa no tiene tabla ni boceto: sale llana y sin enemigos, con los bloques del nivel 10, y con su rótulo en story.txt.
 """
 import re
 import shutil
@@ -16,7 +19,9 @@ import nivel  # noqa: E402
 
 # la música del nivel y la de su jefe
 SONGS = {3: ("CRYPT", "BOSS"), 4: ("PASS", "BOSS"), 5: ("SPIRES", "BOSS"), 6: ("AQUEDUCT", "BOSS"), 7: ("FOUNDRY", "COURT"),
-         8: ("CLOCK", "METRONOME"), 9: ("KEEP", "COURT"), 10: ("ENGINE", "MAESTRO")}
+         8: ("CLOCK", "METRONOME"), 9: ("KEEP", "COURT"), 10: ("ENGINE", "MAESTRO"),
+         11: ("CRYPT", "COURT"), 12: ("FOUNDRY", "BOSS"), 13: ("AQUEDUCT", "COURT"), 14: ("ENGINE", "MAESTRO")}
+STAGES = {11: "I  KYRIE", 12: "II  DIES IRAE", 13: "III  LACRIMOSA", 14: "IV  LUX AETERNA"}      # su rótulo
 FLOORS = ("ice_floor", "grass", "block", "core_floor", "metal", "masonry")      # el suelo, por orden de preferencia
 
 BOSS = """; Jefe del nivel {n}, provisional: entra, se queda quieto y recibe golpes.
@@ -122,11 +127,16 @@ def foe_stub(letter, elem, hp, drawing):
 def main():
     n = int(sys.argv[1])
     assert n in SONGS and not (ROOT / f"assets/level{n}.txt").exists(), f"el nivel {n} no está en el plan o ya existe"
-    foes, chunks = nivel.plan(n)
+    assert (ROOT / f"assets/level{n - 1}.txt").exists(), f"antes va el {n - 1}: los niveles se numeran por su orden en LEVELS"
+    if n in STAGES:
+        foes, chunks = {}, [dict(foes="", hard="", prizes={}, beacon=k in (3, 6, 9), capsules=0) for k in range(12)]
+    else:
+        foes, chunks = nivel.plan(n)
     names = {code: f"V_{name}" if code else "0" for name, code in nivel.ELEMENTS.items()}
-    found = re.search(r"\*\*Jefe: .*?\*\* Elemento: (\w+)", read("PLAN.md").split(f"### Nivel {n}:")[1])[1]
+    found = "" if n in STAGES else re.search(r"\*\*Jefe: .*?\*\* Elemento: (\w+)", read("PLAN.md").split(f"### Nivel {n}:")[1])[1]
+    sketch = min(n, 10)
     for kind in ("tiles", "sprites"):
-        shutil.copy(ROOT / f"docs/plan/bocetos/{kind}{n}.txt", ROOT / f"assets/art/{kind}{n}.txt")
+        shutil.copy(ROOT / f"docs/plan/bocetos/{kind}{sketch}.txt", ROOT / f"assets/art/{kind}{n}.txt")
         print(f"  assets/art/{kind}{n}.txt")
     blocks = {b.name: b for b in art.parse(ROOT / f"assets/art/tiles{n}.txt")[2]}
     floor = next(name for name in FLOORS if name in blocks)
@@ -143,10 +153,12 @@ def main():
     level, boss = SONGS[n]
     text = swap(read("tools/assets.py"), r"^LEVELS = \[(.*)\]$", rf'LEVELS = [\1, ({n}, "{level}")]')
     write("tools/assets.py", swap(text, r"^BOSSES = \{(.*)\}$", rf'BOSSES = {{\1, {n}: "{boss}"}}'))
+    if n in STAGES:                     # sin su rótulo, saldría el del nivel 1
+        write("assets/story.txt", read("assets/story.txt").rstrip() + f"\n\nlevel {n} {STAGES[n]}\nPROVISIONAL.\n")
     bank = '.bank {b}, $A000\n.scope {name}\n.include "../build/gen/{gen}.asm"\n.include "bank.asm"\n.include "{name}.asm"\n.endscope\n\n'
     before, after = read("src/main.asm").split(".bank BANK_ROOM, $A000")
-    write("src/main.asm", (before + bank.format(b=n - 1, name=f"world{n}", gen=f"level{n}") + ".bank BANK_ROOM, $A000" + after.rstrip()
-                           + "\n\n" + bank.format(b=n + 9, name=f"boss{n}", gen=f"boss{n}")).rstrip() + "\n")
+    write("src/main.asm", (before + bank.format(b=f"BANK_LEVEL+{n - 1}", name=f"world{n}", gen=f"level{n}") + ".bank BANK_ROOM, $A000" + after.rstrip()
+                           + "\n\n" + bank.format(b=f"BANK_BOSS+{n - 1}", name=f"boss{n}", gen=f"boss{n}")).rstrip() + "\n")
 
 
 if __name__ == "__main__":

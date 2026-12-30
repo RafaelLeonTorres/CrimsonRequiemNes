@@ -3,10 +3,11 @@
 
 Notación: "NOTA:ticks" (un tick = 1/16), "R:n" silencio, "|" separa compases de 16 ticks.
 En el ruido: k bombo, s caja, h platillo. El triángulo se escribe en su octava real.
+loop: True vuelve al principio; un número, al compás que sigue a esos tantos de entrada.
 """
 
 CPU_HZ = 1789773
-BANK, BANK_SIZE = 20, 0x2000       # primer banco de música; en él van también los efectos
+BANK_SIZE = 0x2000
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 # nombre: (ciclo de trabajo, volumen, cuadros por cada -1 de volumen; 0 = sostenido)
@@ -86,16 +87,7 @@ SONGS = {
         tri=("bass", bass("D2 A#2 G2 A2 D2 F2 C3 A2 A#2 C3 D2 D2 G2 D2 G2 A2".split(), (0, 0, 0, 12, 0, 7, 0, 12))),
         noise=("hat", " | ".join(["k:4 h:2 h:2 s:4 h:2 k:2"] * 16)),
     ),
-    "BOSS": dict(
-        tempo=5, loop=True,
-        p1=("lead", """D5:2 D5:2 F5:2 D5:2 A5:4 G#5:4 | A5:2 G5:2 F5:2 E5:2 F5:4 D5:4 |
-                       F5:2 D5:2 F5:2 A#5:2 A5:4 F5:4 | E5:2 C#5:2 E5:2 A5:2 G5:2 E5:2 C#5:4 |
-                       D6:4 C6:2 A5:2 D6:4 C6:2 A5:2 | A#5:2 A5:2 G5:2 F5:2 E5:2 F5:2 D5:4 |
-                       G5:2 A#5:2 D6:4 C6:2 A#5:2 A5:4 | A5:2 C#6:2 E6:4 C#6:4 A5:4"""),
-        p2=("stab", arp([DM, DM, BB, AH, DM, DM, GH, AH], (0, 2, 0, 3, 0, 2, 0, 3))),
-        tri=("bass", bass("D2 D2 A#2 A2 D2 D2 G2 A2".split(), (0, 0, 12, 0, 0, 0, 10, 12))),
-        noise=("hat", " | ".join(["k:2 k:2 s:2 h:2 k:2 h:2 s:2 s:2"] * 8)),
-    ),
+    "BOSS": None,               # más abajo: se arma por partes, y aquí guarda su sitio
     "VICTORY": dict(
         tempo=8, loop=False,
         p1=("lead", "G4:2 C5:2 E5:2 G5:6 E5:4 | F5:4 A5:4 G5:8 | E5:2 F5:2 G5:2 A5:2 B5:4 D6:4 | C6:16"),
@@ -380,8 +372,85 @@ SONGS.update({
 })
 
 
-def encode_channel(song, key, default, text):
-    """Devuelve (bytes del canal, ticks totales). Un token "@nombre" cambia de instrumento a mitad del canal."""
+# ------------------------------------------------- el combate con los Centinelas, el tablero y el mapa del nivel oculto
+def gallop(roots):
+    """Bajo al galope, en octavas: corchea y dos semicorcheas, cuatro veces por compás."""
+    return riff(roots, "0:2 12:1 12:1 " * 4)
+
+
+def lift(text, semis):
+    """La misma línea, semis semitonos más arriba."""
+    return " ".join(t if t == "|" or t[0] in "R@" else f"{shift(t.split(':')[0], semis)}:{t.split(':')[1]}" for t in text.split())
+
+
+def answer(text):
+    """El segundo pulso contesta: en la segunda mitad de cada compás, la primera mitad del primero, una octava abajo."""
+    out = []
+    for bar in text.split("|"):
+        ticks, half = 0, []
+        for token in bar.split():
+            name, length = token.split(":")
+            length = min(int(length), 8 - ticks)
+            if length > 0:
+                half.append(f"{shift(name, -12)}:{length}")
+                ticks += length
+        out.append("R:8 " + " ".join(half))
+    return " | ".join(out)
+
+
+BOSS_A = """D5:2 D5:2 A5:4 D6:4 C6:2 A5:2 | G5:2 A5:2 F5:4 D5:2 A5:2 G5:2 F5:2 |
+    A#4:2 A#4:2 F5:4 A#5:4 A5:2 F5:2 | G5:2 E5:2 C5:4 C6:4 A#5:2 G5:2 | A5:6 D5:2 D6:6 C6:2 |
+    A#5:4 G5:2 D5:2 G5:4 A#5:4 | D6:4 A#5:2 F5:2 A#5:4 D6:4 | C#6:4 A5:2 E5:2 A5:2 C#6:2 E6:4"""
+BOSS_A_ROOTS = "D2 D2 A#2 C3 D2 G2 A#2 A2"
+BOSS_B = "A5:12 C6:4 | C6:8 G5:8 | A5:12 F5:4 | D6:8 A#5:8 | C6:12 A5:4 | E6:8 C6:8 | A#5:8 D6:8 | C#6:8 E6:4 G6:4"
+BOSS_B_ROOTS = "F2 C3 D2 A#2 F2 C3 G2 A2"
+BOSS_B_CHORDS = ["A4 C5 F5 A5", "G4 C5 E5 G5", "A4 D5 F5 A5", "A#4 D5 F5 A#5", "A4 C5 F5 A5", "G4 C5 E5 G5", "A#4 D5 G5 A#5", "A4 C#5 E5 A5"]
+GALLOP_DRUMS = "k:2 h:1 h:1 s:2 h:1 h:1 k:2 k:2 s:2 h:1 h:1"
+ROLL = "k:2 s:2 s:2 s:2 s:1 s:1 s:1 s:1 s:1 s:1 k:2"
+
+SONGS["BOSS"] = dict(
+    tempo=5, loop=2,                        # los dos compases de entrada no se repiten
+    p1=("lead", " | ".join([
+        "D5:2 R:2 D5:2 R:2 F5:2 R:2 E5:2 R:2",
+        "D4:1 E4:1 F4:1 G4:1 A4:1 A#4:1 C5:1 C#5:1 D5:1 E5:1 F5:1 G5:1 A5:1 A#5:1 C6:1 C#6:1",
+        BOSS_A, lift(BOSS_A, 5), BOSS_B])),
+    p2=("stab", " | ".join([
+        "D4:2 R:2 D4:2 R:2 F4:2 R:2 E4:2 R:2",
+        "D3:1 E3:1 F3:1 G3:1 A3:1 A#3:1 C4:1 C#4:1 D4:1 E4:1 F4:1 G4:1 A4:1 A#4:1 C5:1 C#5:1",
+        comp([Dm4, Dm4, Bb3, "C4 E4 G4 C5", Dm4, Gm3, Bb3, A3], "R:2 0:2 R:2 2:2 R:2 1:2 R:2 3:2"),
+        "@soft " + answer(lift(BOSS_A, 5)),
+        "@arp " + comp(BOSS_B_CHORDS, "0:1 1:1 2:1 3:1 " * 4)])),
+    tri=("bass", " | ".join([
+        "D3:2 R:2 D3:2 R:2 F3:2 R:2 E3:2 R:2", "A2:4 A2:4 A2:4 A2:4",
+        gallop(BOSS_A_ROOTS), gallop(lift(BOSS_A_ROOTS.replace(" ", ":0 ") + ":0", 5).replace(":0", "")), gallop(BOSS_B_ROOTS)])),
+    noise=("hat", " | ".join(["k:2 R:2 k:2 R:2 s:2 R:2 s:2 R:2", "s:2 s:2 s:2 s:2 s:1 s:1 s:1 s:1 s:1 s:1 s:1 s:1"]
+                             + [drums(GALLOP_DRUMS, 7), ROLL] * 3)),
+)
+
+SONGS["SELECT"] = dict(
+    tempo=7, loop=True,
+    p1=("lead", """D5:4 F5:2 A5:2 D6:6 A5:2 | C6:4 A#5:2 A5:2 G5:4 E5:4 | F5:4 A5:2 D6:2 F6:6 D6:2 | E6:8 C#6:4 A5:4 |
+        A#5:6 A5:2 G5:4 D5:4 | A5:6 G5:2 F5:4 D5:4 | E5:2 F5:2 G5:4 A#5:4 G5:4 | A5:8 C#5:4 E5:4"""),
+    p2=("stab", comp([Dm4, "C4 E4 G4 C5", Dm4, A3, Gm3, Dm4, "A#3 D4 G4 A#4", A3], "R:2 1:2 R:2 2:2 R:2 1:2 R:2 3:2")),
+    tri=("bass", riff("D2 C3 D2 A2 G2 D2 G2 A2", "0:4 12:2 0:2 7:4 12:4")),
+    noise=("hat", drums("k:4 h:2 h:2 s:4 h:2 h:2", 7) + " | " + ROLL),
+)
+
+# sobre las cuatro primeras notas del Dies irae (gregoriano): F E F D
+SONGS["SCORE"] = dict(
+    tempo=9, loop=True,
+    p1=("organ", """F5:8 E5:8 | F5:8 D5:8 | A5:8 G5:8 | A5:8 F5:8 |
+        A#5:8 A5:8 | G5:8 E5:8 | F5:4 E5:4 F5:4 G5:4 | A5:12 C#5:4"""),
+    p2=("pipes", comp([Dm4, Dm4, "C4 E4 G4 C5", Dm4, Gm3, "C4 E4 G4 C5", Dm4, A3], "0:4 1:4 2:4 1:4")),
+    tri=("bass", "F3:8 E3:8 | F3:8 D3:8 | F3:8 E3:8 | F3:8 D3:8 | G2:16 | C3:16 | D3:16 | A2:16"),
+    noise=("hat", drums("r:8 R:8", 1) + " | " + drums("R:16", 3) + " | r:8 R:8 | " + drums("R:16", 3)),
+)
+
+def encode_channel(song, key, default, text, mark=0):
+    """Devuelve (bytes del canal, ticks totales). Un token "@nombre" cambia de instrumento a mitad del canal.
+
+    mark = compases de entrada: tras ellos va la marca $F1, a la que vuelve la canción.
+    """
     out, total, current = [], 0, None
 
     def use(inst):
@@ -392,6 +461,9 @@ def encode_channel(song, key, default, text):
 
     for bar_no, bar in enumerate(text.split("|"), 1):
         ticks = 0
+        if mark and bar_no == mark + 1:
+            out.append(0xF1)
+            current = None                  # al volver, el instrumento es el que se quedó sonando
         for token in bar.split():
             if token.startswith("@"):
                 default = token[1:]
@@ -516,8 +588,8 @@ def byte_lines(data):
     return "".join("    .byte " + ",".join(f"${b:02X}" for b in data[i:i + 16]) + "\n" for i in range(0, len(data), 16))
 
 
-def generate():
-    """Devuelve (constantes, tablas que el motor necesita siempre a la vista, datos por bancos)."""
+def generate(BANK):
+    """Devuelve (constantes, tablas que el motor necesita siempre a la vista, datos por bancos). BANK es el primero de la música; en él van también los efectos."""
     consts = "".join(f"MUS_{n} = {i}\n" for i, n in enumerate(SONGS))
     consts += "".join(f"SFX_{n} = {i}\n" for i, n in enumerate(SFX))
     out = []
@@ -532,7 +604,7 @@ def generate():
     for name, song in SONGS.items():
         channels, lengths = [], set()
         for key in ("p1", "p2", "tri", "noise"):
-            data, total = encode_channel(name, key, *song[key])
+            data, total = encode_channel(name, key, *song[key], mark=0 if song["loop"] is True else int(song["loop"]))
             data.append(0xFF if song["loop"] else 0xFE)
             channels.append(data)
             lengths.add(total)

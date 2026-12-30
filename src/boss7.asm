@@ -1,4 +1,4 @@
-; El Herrero: mazazo con dos ondas (se saltan), escoria que deja brasas (se cae entre ellas), prensa (se sale de debajo) y suelo al rojo.
+; El Herrero: mazazo con dos ondas (se saltan), escoria que deja brasas (se cae entre ellas), prensa (se sale de debajo) y suelo al rojo. Furioso, lluvia de metal (se va al hueco).
 HIT_X     = 4                     ; las mismas cajas en todas las posturas
 HIT_Y     = 8
 HIT_W     = 24
@@ -17,6 +17,14 @@ B_STOKE = 5
 B_TOSS  = 6
 B_PULL  = 7
 B_DROP  = 8
+B_RAIN  = 9
+
+SHADE_TIME = 40                   ; la sombra, antes de que caiga cada tanda
+WAVE_GAP   = 48                   ; de una tanda a la otra
+FALL_TIME  = 36                   ; del techo (16) al suelo, a 4 px por cuadro
+RAIN_TIME  = WAVE_GAP+SHADE_TIME+FALL_TIME+2
+GAP_MIN    = 3                    ; el hueco, de 3 columnas, siempre pisa alguna de las del centro
+GAP_MAX    = 9
 
 RAISE_TIME = 36
 SLAM_TIME  = 24
@@ -30,6 +38,7 @@ WALK_L     = 148
 WALK_R     = 200
 EB_BLAST   = EB_OWN
 EB_SLAG    = EB_OWN+1
+EB_DRIP    = EB_OWN+2
 
 ; las x de la arena son su byte bajo
 .assert (MAX_CAM & $FF) == 0
@@ -43,14 +52,16 @@ heat_side   = level_vars+5        ; 0 sin elegir, 1 la izquierda, 2 la derecha
 slag_col    = level_vars+6        ; tres bytes
 smith_i     = level_vars+9
 cool_i      = level_vars+10
+gap         = level_vars+11       ; primera columna libre de la tanda; la siguiente no repite sitio
+drip_col    = level_vars+12       ; cuatro bytes
 
 ; Ataques por turnos: en calma y en la segunda fase.
 pattern:
     .byte B_RAISE, B_STOKE, B_PULL, B_RAISE, B_PULL, B_STOKE, B_RAISE, B_PULL
-    .byte B_PULL, B_RAISE, B_STOKE, B_RAISE, B_PULL, B_STOKE, B_PULL, B_RAISE
+    .byte B_RAIN, B_RAISE, B_STOKE, B_PULL, B_RAIN, B_STOKE, B_RAISE, B_PULL
 ; por estado, desde B_RAISE
-durations: .byte RAISE_TIME, 0, STOKE_TIME, 0, PULL_TIME
-sounds:    .byte SFX_CHARGE, 0, SFX_FLAME, 0, SFX_GRATE
+durations: .byte RAISE_TIME, 0, STOKE_TIME, 0, PULL_TIME, 0, RAIN_TIME
+sounds:    .byte SFX_CHARGE, 0, SFX_FLAME, 0, SFX_GRATE, 0, SFX_SLAM
 
 bank_start:
     lda #V_FIRE
@@ -101,7 +112,7 @@ bank_tick:
 @done:
     rts
 steps:
-    .word b_intro-1, b_idle-1, b_raise-1, b_slam-1, b_stoke-1, b_toss-1, b_pull-1, b_drop-1
+    .word b_intro-1, b_idle-1, b_raise-1, b_slam-1, b_stoke-1, b_toss-1, b_pull-1, b_drop-1, b_rain-1
 
 rest:
     lda #B_IDLE
@@ -155,9 +166,159 @@ b_idle:
     lda durations-B_RAISE,x
     sta boss_timer
     lda sounds-B_RAISE,x
-    jmp play_sfx
+    jsr play_sfx
+    lda boss_state
+    cmp #B_RAIN
+    bne @done
+    lda #12                 ; golpea el suelo
+    sta shake
+    jmp rain_aim
 @done:
     rts
+
+b_rain:
+    dec boss_timer
+    beq @rest
+    lda boss_timer
+    cmp #RAIN_TIME-SHADE_TIME
+    beq rain_fall
+    cmp #RAIN_TIME-WAVE_GAP-SHADE_TIME
+    beq rain_fall
+    cmp #RAIN_TIME-WAVE_GAP
+    bne @done
+    jmp rain_aim
+@rest:
+    jmp rest
+@done:
+    rts
+
+rain_fall:
+    lda #3
+    sta smith_i
+@each:
+    ldx smith_i
+    lda drip_col,x
+    asl a
+    asl a
+    asl a
+    asl a
+    sta cx
+    lda #>MAX_CAM
+    sta cx+1
+    lda #16
+    sta cy
+    lda #0
+    sta cy+1
+    sta tmp
+    sta tmp+1
+    sta tmp+2
+    lda #4
+    sta tmp+3
+    lda #EB_DRIP
+    jsr ebullet_spawn
+    bcc @next
+    lda #FALL_TIME+1        ; se acaba al llegar al suelo
+    sta e_time,x
+@next:
+    dec smith_i
+    bpl @each
+    lda #SFX_DROP
+    jmp play_sfx
+
+; El hueco es el más cercano a Aria que no la incluye ni repite el anterior; una gota va a su columna.
+rain_aim:
+    lda px
+    clc
+    adc #PW/2
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    cmp #15
+    bcc @aria
+    lda #14
+@aria:
+    sta tmp                 ; su columna
+    lda #$FF
+    sta tmp+1               ; el coste del mejor
+    jsr random
+    and #1
+    sta tmp+3               ; a igual distancia, al azar
+    ldx #GAP_MIN
+@try:
+    txa
+    sec
+    sbc gap
+    clc
+    adc #1
+    cmp #3
+    bcc @next               ; a menos de dos columnas del anterior
+    txa
+    sec
+    sbc tmp
+    beq @next
+    bcs @cost               ; a la derecha de Aria: lo que falta hasta él
+    eor #$FF
+    adc #1                  ; C=0: A = columna de Aria - hueco
+    sec
+    sbc #2
+    beq @next
+    bcc @next
+@cost:
+    cmp tmp+1
+    bcc @best
+    bne @next
+    ldy tmp+3
+    beq @next
+@best:
+    sta tmp+1
+    stx tmp+2
+@next:
+    inx
+    cpx #GAP_MAX+1
+    bne @try
+    lda tmp+2
+    sta gap
+    lda tmp                 ; posición de Aria entre las 12 columnas que no son hueco
+    clc
+    adc #15-3
+    sec
+    sbc gap
+    cmp #15
+    bcc @mine
+    sbc #15
+@mine:
+    sta tmp                 ; y las otras tres, cada tres, con un baile de una
+    ldx #0
+    lda #0
+@drop:
+    clc
+    adc tmp
+    cmp #12
+    bcc @in
+    sbc #12
+@in:
+    sec
+    adc gap
+    adc #2                  ; hueco + 3 + su sitio
+    cmp #15
+    bcc @col
+    sbc #15
+@col:
+    sta drip_col,x
+    jsr random
+    and #1
+    sta tmp+5
+    inx
+    cpx #4
+    beq @end
+    lda times3,x
+    clc
+    adc tmp+5
+    bne @drop
+@end:
+    rts
+times3: .byte 0, 3, 6, 9
 
 ; Un píxel cada dos cuadros: entre 88 y 120 de Aria, sin salir de WALK_L a WALK_R.
 walk:
@@ -622,11 +783,12 @@ cool_floor:
 bullets:                  ; daño, elemento, caja, marcas, dibujo
     .byte 3, V_FIRE, 2, 4, 12, 12, BF_GROUND|BF_ANIM, MS_blast0
     .byte 3, V_FIRE, 2, 2, 12, 12, BF_FALL|BF_GHOST|BF_ANIM, MS_slag0
+    .byte 3, V_FIRE, 2, 2, 12, 12, BF_GHOST, MS_drip0
 
 ; por estado, desde B_INTRO
 poses:
     .byte MS_boss_idle, MS_boss_idle, MS_boss_raise, MS_boss_slam, MS_boss_stoke, MS_boss_toss
-    .byte MS_boss_pull, MS_boss_pull
+    .byte MS_boss_pull, MS_boss_pull, MS_boss_slam
 
 bank_draw:
     ldy #MS_boss_idle
@@ -635,7 +797,10 @@ bank_draw:
     beq @draw
     ldy poses-1,x
     cpx #B_SLAM             ; mide 40: mirando a la izquierda, el mazo sale 8 px por delante
+    beq @wide
+    cpx #B_RAIN
     bne @draw
+@wide:
     lda boss_dir
     beq @draw
     lda spr_x
@@ -646,6 +811,41 @@ bank_draw:
     dec spr_x+1
 @draw:
     jsr paint
+    lda boss_state
+    cmp #B_RAIN
+    bne @press
+    lda #RAIN_TIME
+    sec
+    sbc boss_timer          ; cada tanda tiene su sombra SHADE_TIME cuadros
+    cmp #WAVE_GAP
+    bcc @wave
+    sbc #WAVE_GAP
+@wave:
+    cmp #SHADE_TIME
+    bcs @done
+    lda #3
+    sta smith_i
+@shadow:
+    ldx smith_i
+    lda drip_col,x
+    asl a
+    asl a
+    asl a
+    asl a
+    sta cx
+    lda #>MAX_CAM
+    sta cx+1
+    lda #BOSS_FLOOR-16
+    sta cy
+    lda #0
+    sta cy+1
+    jsr screen_pos
+    ldy #MS_drip_shade
+    jsr paint
+    dec smith_i
+    bpl @shadow
+    rts
+@press:
     lda frame               ; la sombra de la prensa parpadea
     and #4
     beq @done

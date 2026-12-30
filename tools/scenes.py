@@ -8,7 +8,6 @@ import re
 import art
 from tiles import BgTable, SpriteTable, add_font, byte_lines, crop, fail, palette
 
-BANKS = {"intro": 25, "voice": 27, "song": 27, "end": 28, "page": 29}      # el nombre sin su número -> banco
 TEXT_ROWS = (23, 25, 27)                    # donde va el texto de una escena si no dice otra cosa
 
 
@@ -98,7 +97,7 @@ def strings(label, lines):
     return out + "    .byte 0\n"
 
 
-def generate(root, rom, glyphs, sprite_palettes):
+def generate(root, rom, glyphs, sprite_palettes, banks):
     """Devuelve (constantes, datos por bancos, tablas para el banco de la historia, resumen)."""
     art_dir = root / "assets" / "art"
     code = "\n".join(p.read_text(encoding="utf-8") for p in sorted((root / "src").glob("*.asm")))
@@ -108,8 +107,8 @@ def generate(root, rom, glyphs, sprite_palettes):
     if set(order) != drawn or len(set(order)) != len(order):
         fail(f"las escenas de story.txt y los archivos scene_*.txt no son los mismos: {sorted(drawn ^ set(order))}")
     data, summary, bank, bg_page, figure_page = "", [], {}, {}, {}
-    for name in sorted(order, key=lambda n: BANKS.get(n.rstrip("0123456789"), 0)):
-        bank[name] = BANKS.get(name.rstrip("0123456789"))
+    for name in sorted(order, key=lambda n: banks.get(n.rstrip("0123456789"), 0)):
+        bank[name] = banks.get(name.rstrip("0123456789"))
         if bank[name] is None:
             fail(f"la escena {name} no tiene banco en tools/scenes.py")
         pals, backdrop, found = art.parse(art_dir / f"scene_{name}.txt")
@@ -122,7 +121,8 @@ def generate(root, rom, glyphs, sprite_palettes):
         canvas, block_pals = paint(name, images, places)
         packed = [b for top in range(0, len(canvas), 240)
                   for b in pack(nametable(table, canvas[top:top + 240], block_pals[top // 16:top // 16 + 15]))]
-        bg_page[name] = rom.add(table.chr(f"scene_{name}.txt"))
+        chr_data = table.chr(f"scene_{name}.txt")      # con 128 dibujos o menos, la segunda mitad no se usa y no se guarda
+        bg_page[name] = rom.add(chr_data[:2048] if len(table.tiles) <= 128 else chr_data, even=True)
         header = [len(canvas) // 480] + palette(backdrop, {"bg3": [0x0F, 0x16, 0x30]} | pals, sprite_palettes | pals)
         if f".bank {bank[name]}," not in data:
             data += f".bank {bank[name]}, $8000\n"

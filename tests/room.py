@@ -1,7 +1,7 @@
 """Las seis voces, los bloques con efecto, los elementos, la dificultad y el menú, en la sala de pruebas (banco 26)."""
 from game import *  # noqa: F401,F403
 
-ROOM = 27                         # el mundo 26, contando desde 1
+ROOM = BANK_ROOM + 1              # su mundo es su banco, contando desde 1
 TAP, SPECIAL = 0, 3               # huecos de los disparos
 
 
@@ -542,9 +542,9 @@ def test_menu_clean(g, states):
             opened = picture(g)
             check(opened != before, "la ventana no se ve")
             if e["voice_count"] > 1:
-                for _ in range(6):
+                for _ in range(e["voice_count"] + 2):      # las voces, BREEZE y el bote
                     e.press("DOWN", 3)
-            check(e["voice"] == voice, "seis veces abajo no dan la vuelta a la lista")
+            check((e["voice"], e["suit"]) == (voice, 0), "abajo no da la vuelta a la lista")
             e.press("START", 14)
             check(e["state"] == PLAY, "el menú no se cierra")
             after = picture(g)

@@ -1,6 +1,12 @@
 ; El menú de Start: congela la partida y deja elegir voz. La ventana son 6 columnas de bloques que se dibujan de una en
 ; una, por la misma vía que el scroll, encima de las del nivel. Tapa las filas de tiles 0 a 19 y cuelga del marcador.
+; Filas: 1 a 6 las voces, 8 a 11 los trajes, 13 los botes, 15 la barra, 17 las notas y 19 la línea.
 MENU_COLS = 6
+M_SUIT  = 6               ; menu_sel: desde aquí, los trajes...
+M_TANK  = 10              ; ...y al final el bote
+ROW_TANK = 13
+item_row:  .byte 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, ROW_TANK
+item_name: .byte 0, 1, 2, 3, 4, 5, 7, 8, 9, 10
 
 page_notes: .byte 2, 3, 4, 5, 6, 4, 3, 2          ; la melodía de la última página
 
@@ -12,6 +18,20 @@ menu_enter:
     jsr play_sfx
     lda #0
     sta menu_step
+    sta filling
+    jsr hint_stop
+    lda voice
+    sta menu_voice
+    lda suit
+    sta menu_suit
+    beq @voice
+    clc
+    adc #M_SUIT-1
+    bne @sel
+@voice:
+    lda voice
+@sel:
+    sta menu_sel
     lda px                ; al otro lado de donde está Aria; en columna par, por los atributos
     sec
     sbc cam_x
@@ -51,13 +71,40 @@ menu_update:
     bne @done
     lda #ST_PLAY
     sta state
+    lda suit              ; si ha cambiado de traje, cómo se usa
+    beq @resume
+    cmp menu_suit
+    beq @resume
+    jsr hint_start
+@resume:
     jmp resume_music
 @open:
     jsr hud_update
-    ldx voice
+    lda filling           ; llenando no se atienden botones
+    beq @buttons
+    jmp menu_fill
+@buttons:
+    ldx menu_sel
     lda pressed
-    and #BTN_START|BTN_A
+    and #BTN_START
     bne @close
+    lda pressed
+    and #BTN_SELECT
+    beq @a
+    lda world             ; de un nivel ya vencido se sale al tablero
+    cmp reach
+    bcs @done
+    jsr fade_out
+    lda #SCR_BOARD
+    jmp open_screen
+@a:
+    lda pressed
+    and #BTN_A
+    beq @move
+    cpx #M_TANK
+    bne @close
+    jmp tank_use
+@move:
     lda pressed
     lsr a
     lsr a
@@ -70,27 +117,53 @@ menu_update:
 @close:
     inc menu_step
     rts
-@down:
+@down:                    ; al siguiente que tenga, dando la vuelta; el bote está siempre
     inx
-    cpx voice_count
-    bcc @pick
+    cpx #M_TANK+1
+    bcc @has_down
     ldx #0
-    beq @pick
+@has_down:
+    jsr menu_owned
+    bcc @down
+    bcs @pick
 @up:
     dex
-    bpl @pick
-    ldx voice_count
-    dex
+    bpl @has_up
+    ldx #M_TANK
+@has_up:
+    jsr menu_owned
+    bcc @up
 @pick:
-    cpx voice
+    cpx menu_sel
     beq @done
     txa
     pha
     lda #HUD_BLACK
     jsr menu_mark
     pla
+    sta menu_sel
     tax
+    cpx #M_TANK           ; en el bote, vuelve a llevar lo que llevaba al abrir el menú
+    beq @before
+    cpx #M_SUIT
+    bcs @suit
     jsr voice_set
+    jmp @cursor
+@before:
+    ldx menu_voice
+    jsr voice_set
+    lda menu_suit
+    jmp @wear
+@suit:
+    ldx #V_CRIMSON
+    jsr voice_set
+    lda menu_sel
+    sec
+    sbc #M_SUIT-1
+@wear:
+    sta suit
+    jsr voice_look
+@cursor:
     lda #SFX_CURSOR
     jsr play_sfx
     lda #HUD_ARROW
@@ -137,40 +210,116 @@ menu_cover:
     bne @each
     rts
 
-; A = dibujo: lo pone delante del nombre de la voz actual, con la ventana ya abierta.
+; X = sitio del menú (se conserva) -> C=1 si lo tiene
+menu_owned:
+    cpx #M_TANK
+    beq @yes
+    cpx #M_SUIT
+    bcs @suit
+    cpx voice_count
+    bcc @yes
+    clc
+    rts
+@suit:
+    lda suit_bits-M_SUIT,x
+    and suits
+    cmp #1
+    rts
+@yes:
+    sec
+    rts
+
+tank_use:
+    lda hp
+    cmp max_hp
+    bcs @no
+    lda tanks
+    beq @no
+    dec tanks
+    lda #1
+    sta filling
+    lda #FILL_TIME
+    sta fill_t
+    lda tanks
+    clc
+    adc #CHAR_0+HUD_FONT_OFS
+    ldx #ROW_TANK
+    ldy #4
+    jmp menu_poke
+@no:
+    lda #SFX_WRONG
+    jmp play_sfx
+
+menu_fill:
+    dec fill_t
+    bne @done
+    lda #FILL_TIME
+    sta fill_t
+    inc hp
+    lda hud_dirty
+    ora #HUD_D_HP
+    sta hud_dirty
+    lda hp
+    cmp max_hp
+    bcc @sound
+    lda #0
+    sta filling
+@sound:
+    lda #SFX_CRYSTAL
+    jmp play_sfx
+@done:
+    rts
+
+; A = dibujo: lo pone delante de la fila donde está la flecha, con la ventana ya abierta.
 menu_mark:
+    ldx menu_sel
+    ldy item_row,x
     pha
-    lda voice             ; cada voz, dos filas (64 tiles) más abajo; la primera, en la fila 5
+    tya
+    tax
+    pla
+    ldy #1
+; A = dibujo, X = fila de la ventana, Y = columna de texto (0 a 11)
+menu_poke:
+    pha
+    sty tmp
+    lda menu_col          ; la ventana puede cruzar de una pantalla a la otra
+    asl a
+    clc
+    adc tmp
+    and #$3F
+    sta tmp
+    and #$1F
+    sta tmp+1
+    lda tmp
+    and #$20
+    lsr a
     lsr a
     lsr a
     ora #$20
     sta tmp
-    lda menu_col
-    and #$10
+    txa
+    clc
+    adc #4                ; la ventana empieza en la fila 4 de la pantalla
+    pha
+    lsr a
     lsr a
     lsr a
     ora tmp
     sta tmp
-    lda menu_col
-    and #$0F
+    pla
     asl a
-    clc
-    adc #$A1
-    sta tmp+1
-    lda voice
-    and #3
-    tax
-    lda rows64,x
-    clc
-    adc tmp+1
+    asl a
+    asl a
+    asl a
+    asl a
+    ora tmp+1
     tax
     lda tmp
-    adc #0
     ldy #1
     jsr vram_open
     pla
     jmp vram_put
-rows64: .byte 0, 64, 128, 192
 
 ; Prepara la columna menu_step de la ventana: parte de la del nivel, para no tocar lo que hay debajo.
 menu_column:
@@ -212,39 +361,56 @@ menu_strip:
     cmp #1
     beq @arrow
     sec
-    sbc #2                ; los nombres, la barra y la página ocupan las columnas 2 a 9
+    sbc #2                ; los nombres, los botes, la barra y la página ocupan las columnas 2 a 9
     cmp #8
     bcs @done
     sta tmp+1
-    tay
-    lda #0
-    sta tmp+2
+    stx tmp+2
+    ldy #0                ; Y = voz o traje
 @name:
-    lda tmp+2
-    cmp voice_count
-    bcc @known
-    tya
-    pha
-    lda tmp+1
-    ora #6*8              ; una voz que aún no tiene
-    tay
-    jsr @letter
-    pla
-    tay
-    jmp @step
-@known:
-    jsr @letter
-@step:
-    inx
-    inx
-    tya
+    sty tmp+3
+    ldx tmp+3
+    jsr menu_owned
+    lda #6                ; una voz o un traje que aún no tiene
+    bcc @row
+    lda item_name,x
+@row:
+    asl a
+    asl a
+    asl a
     clc
-    adc #8
+    adc tmp+1
     tay
-    inc tmp+2
-    lda tmp+2
-    cmp #6
+    lda item_row,x
+    clc
+    adc tmp+2
+    tax
+    lda voice_names,y
+    jsr hud_char
+    sta col_buf_l,x
+    ldy tmp+3
+    iny
+    cpy #M_TANK
     bne @name
+    ldx tmp+2
+    ldy tmp+1
+    beq @icon
+    dey
+    beq @times
+    dey
+    bne @bar
+    lda tanks
+    clc
+    adc #CHAR_0+HUD_FONT_OFS
+    bne @tank
+@icon:
+    lda #HUD_TANK
+    bne @tank
+@times:
+    lda #CHAR_X+HUD_FONT_OFS
+@tank:
+    sta col_buf_l+ROW_TANK,x
+@bar:
     txa
     pha
     ldx tmp+1
@@ -253,7 +419,7 @@ menu_strip:
     pla
     tax
     tya
-    sta col_buf_l+1,x     ; fila 13
+    sta col_buf_l+15,x
     ldy tmp+1
     lda page_bit,y
     and pages
@@ -265,20 +431,15 @@ menu_strip:
     clc
     adc #CHAR_0+HUD_FONT_OFS
 @page:
-    sta col_buf_l+3,x     ; fila 15
+    sta col_buf_l+17,x
 @done:
     rts
-@letter:
-    lda voice_names,y
-    jsr hud_char
-    sta col_buf_l+1,x
-    rts
 @arrow:
+    ldy menu_sel
     txa
     clc
-    adc voice
-    adc voice
+    adc item_row,y
     tax
     lda #HUD_ARROW
-    sta col_buf_l+1,x
+    sta col_buf_l,x
     rts

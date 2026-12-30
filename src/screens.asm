@@ -6,7 +6,11 @@ gameover_text:
     .byte $22, $48
     .text "START  CONTINUE", $FF
     .byte $22, $88
-    .text "SELECT TITLE", $FF
+    .text "SELECT STAGES", $FF
+    .byte 0
+cells_text:
+    .byte $22, $C6
+    .text "TWO MORE LIFE CELLS", $FF
     .byte 0
 clear_text:
     .byte $20, $AA
@@ -238,11 +242,13 @@ mode_update:
     lda #SFX_START
     jsr play_sfx
     jsr fade_out
+    lda #SCR_BOARD
+    jmp open_screen
 
 intro_enter:
     jsr screen_begin
     lda world             ; la sala de pruebas no tiene rótulo: sale el del 1
-    cmp #10
+    cmp #LEVEL_TEXTS
     bcc @known
     lda #0
 @known:
@@ -307,9 +313,9 @@ intro_update:
 
 gameover_enter:
     jsr fade_out
-    lda world
+    lda reach
     beq @plain
-    lda #<over_text       ; desde el nivel 2, con la melodía
+    lda #<over_text       ; con algún nivel vencido, con la melodía
     ldx #>over_text
     jsr song_saved
     jmp @music
@@ -331,7 +337,10 @@ gameover_enter:
     jmp show_faded
 
 victory_enter:
-    lda world
+    lda world             ; al repetir un nivel ya no hay voz que liberar
+    cmp reach
+    bne @clear
+    cmp #0
     beq @clear
     cmp #6
     bcs @clear
@@ -343,6 +352,17 @@ victory_enter:
     lda #>clear_text
     sta ptr+1
     jsr draw_strings
+    lda world             ; lo que se gana y no es una voz: en el 7, por primera vez, la vida
+    cmp #6
+    bne @count
+    cmp reach
+    bne @count
+    lda #<cells_text
+    sta ptr
+    lda #>cells_text
+    sta ptr+1
+    jsr draw_strings
+@count:
     lda #$22              ; cristales recogidos en toda la partida
     ldx #$53
     jsr ppu_addr
@@ -369,7 +389,7 @@ victory_enter:
     sta state_timer
     jmp show_faded
 
-; Fin de juego y victoria: Start continúa o pasa de mundo; Select vuelve al título.
+; Fin de juego y victoria: Start continúa o sigue; en GAME OVER, Select va al tablero.
 end_update:
     lda state_timer
     beq @wait
@@ -382,24 +402,30 @@ end_update:
     lda state
     cmp #ST_VICTORY
     beq @victory
-    lda #START_LIVES      ; continuar: solo se pierden vidas y cristales del intento
-    sta lives
-    lda #0
-    sta crystals
+    jsr continue_life
     jsr fade_out
     jmp intro_enter
 @victory:
     jsr fade_out
     jmp next_world
-@title:
+@board:
+    jsr continue_life
     jsr fade_out
-    jmp title_enter
+    lda #SCR_BOARD
+    jmp open_screen
 @select:
     lda state
     cmp #ST_GAMEOVER      ; Select solo tiene efecto en GAME OVER
     bne @done
     lda pressed
     and #BTN_SELECT
-    bne @title
+    bne @board
 @done:
+    rts
+
+continue_life:            ; solo se pierden vidas y cristales del intento
+    lda #START_LIVES
+    sta lives
+    lda #0
+    sta crystals
     rts

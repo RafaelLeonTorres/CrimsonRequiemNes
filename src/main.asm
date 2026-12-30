@@ -1,12 +1,13 @@
-; CRIMSON REQUIEM: montaje del cartucho (MMC3, 32 bancos de 8 KB).
-;   0-9   niveles 1 a 10, en $A000        20-22 música y efectos, en $8000
-;   10-19 jefes, en $A000                 23    voces, bloques, ayudas de los enemigos y menú, en $8000
-;   26    sala de pruebas, en $A000       24    pantallas, historia y contraseña, en $A000
-;   30-31 el motor, siempre en $C000      25, 27-29 los dibujos de las escenas, en $8000
+; CRIMSON REQUIEM: montaje del cartucho (MMC3, PRG_BANKS bancos de 8 KB). Los números están en tools/assets.py:
+;   BANK_LEVEL y siguientes: niveles 1 a 10 y las cuatro etapas, en $A000    BANK_MUSIC: música y efectos, en $8000
+;   BANK_BOSS y siguientes: sus jefes, en $A000                              BANK_PLAY: voces, bloques, ayudas y menú, en $8000
+;   BANK_STORY: pantallas, historia y contraseña, en $A000                   BANK_BOARD: tablero y mapa, en $A000
+;   BANK_ROOM: sala de pruebas, en $A000                                     BANK_SCENE: dibujos de las escenas, en $8000
+;   BANK_ENGINE: el motor (16 KB), siempre en $C000
 .include "../build/gen/constants.asm"
 .include "defs.asm"
 
-.bank 30, $C000, $4000
+.bank BANK_ENGINE, $C000, $4000
 .include "system.asm"
 .include "play.asm"
 .include "level.asm"
@@ -51,52 +52,56 @@ boot:
 .include "../build/gen/story.asm"
 .include "../build/gen/screens.asm"
 
+.bank BANK_BOARD, $A000
+.include "board.asm"
+.include "../build/gen/board.asm"
+
 .include "../build/gen/music.asm"
 .include "../build/gen/scenes.asm"
 
-.bank 0, $A000
+.bank BANK_LEVEL+0, $A000
 .scope world1
 .include "../build/gen/level1.asm"
 .include "bank.asm"
 .include "world1.asm"
 .endscope
 
-.bank 1, $A000
+.bank BANK_LEVEL+1, $A000
 .scope world2
 .include "../build/gen/level2.asm"
 .include "bank.asm"
 .include "world2.asm"
 .endscope
 
-.bank 2, $A000
+.bank BANK_LEVEL+2, $A000
 .scope world3
 .include "../build/gen/level3.asm"
 .include "bank.asm"
 .include "world3.asm"
 .endscope
 
-.bank 3, $A000
+.bank BANK_LEVEL+3, $A000
 .scope world4
 .include "../build/gen/level4.asm"
 .include "bank.asm"
 .include "world4.asm"
 .endscope
 
-.bank 4, $A000
+.bank BANK_LEVEL+4, $A000
 .scope world5
 .include "../build/gen/level5.asm"
 .include "bank.asm"
 .include "world5.asm"
 .endscope
 
-.bank 5, $A000
+.bank BANK_LEVEL+5, $A000
 .scope world6
 .include "../build/gen/level6.asm"
 .include "bank.asm"
 .include "world6.asm"
 .endscope
 
-.bank 6, $A000
+.bank BANK_LEVEL+6, $A000
 .scope world7
 .include "../build/gen/level7.asm"
 .include "bank.asm"
@@ -110,42 +115,49 @@ boot:
 .include "room.asm"
 .endscope
 
-.bank 10, $A000
+.bank BANK_BOSS+0, $A000
 .scope boss1
 .include "../build/gen/boss1.asm"
 .include "bank.asm"
 .include "boss1.asm"
 .endscope
 
-.bank 12, $A000
+.bank BANK_BOSS+1, $A000
+.scope boss2
+.include "../build/gen/boss2.asm"
+.include "bank.asm"
+.include "boss2.asm"
+.endscope
+
+.bank BANK_BOSS+2, $A000
 .scope boss3
 .include "../build/gen/boss3.asm"
 .include "bank.asm"
 .include "boss3.asm"
 .endscope
 
-.bank 13, $A000
+.bank BANK_BOSS+3, $A000
 .scope boss4
 .include "../build/gen/boss4.asm"
 .include "bank.asm"
 .include "boss4.asm"
 .endscope
 
-.bank 14, $A000
+.bank BANK_BOSS+4, $A000
 .scope boss5
 .include "../build/gen/boss5.asm"
 .include "bank.asm"
 .include "boss5.asm"
 .endscope
 
-.bank 15, $A000
+.bank BANK_BOSS+5, $A000
 .scope boss6
 .include "../build/gen/boss6.asm"
 .include "bank.asm"
 .include "boss6.asm"
 .endscope
 
-.bank 16, $A000
+.bank BANK_BOSS+6, $A000
 .scope boss7
 .include "../build/gen/boss7.asm"
 .include "bank.asm"

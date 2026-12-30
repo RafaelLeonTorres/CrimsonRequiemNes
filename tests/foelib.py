@@ -9,7 +9,7 @@ SLOT, FOE = 3, WALKER            # caja del andante: 2, 3, 12 x 13
 
 def scene(px=600, py=148, x=700, y=160, direction=1, holes=(), walls=(), kind=FOE):
     """Suelo en la fila 11 del nivel (y = 176), con huecos y paredes en esas columnas, y un enemigo en el hueco 3."""
-    cpu = Cpu(26)
+    cpu = Cpu(BANK_ROOM)
     mem, sym = cpu.mem, cpu.sym
     mem[sym["mt_coll"] + 1] = 1
     for col in range(192):
