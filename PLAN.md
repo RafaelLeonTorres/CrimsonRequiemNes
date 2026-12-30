@@ -1432,12 +1432,12 @@ Parada el 30 de diciembre a las 11:15, por el límite de la sesión. Cada nivel 
 
 | | Hecho | Falta |
 |---|---|---|
-| **Nivel 8** (rama `nivel8`) | el reloj de la música, los 12 tramos ya decorados, los seis enemigos, el jefe y sus pruebas | `nivel.py 8` entero, romper el código a propósito, los otros dos emuladores, mirar las fotos |
-| **Nivel 9** (rama `nivel9`) | los 12 tramos ya decorados, los seis enemigos, la campana, el espejo, el jefe y sus pruebas | confirmar el arreglo de Echo (se quedaba parada con Aria a 120 px) y lo mismo que el 8 |
+| **Nivel 8** (rama `nivel8`) | el reloj de la música, los 12 tramos ya decorados, los seis enemigos, el jefe y su sección del plan; la batería entera en fceumm, `--enemigos` y `--jefe` pasan en los tres emuladores | solo `nivel.py 8 --mapa` con el mapa final (más de una hora con la máquina cargada) y corregir lo que salga: la puerta de THUNDER del tramo 3 y el parpadeo de la baliza 1 |
+| **Nivel 9** (rama `nivel9`) | los 12 tramos ya decorados, los seis enemigos, la campana, el espejo, el jefe y sus pruebas, con Echo ya arreglada; `world9` y `boss9` pasan en fceumm | `nivel.py 9` entero, `boss9` en mesen y nestopia, la batería entera, romper el código y su sección de este plan. El jefe puede ser fácil: el robot gana 10 de 10 y le sobran 18 de vida |
 | **Nivel 10, mapa** (rama `nivel10`) | mapa, seis enemigos, el órgano que calla por balizas y sus pruebas; `--mapa` y `--enemigos` pasaron antes de los últimos retoques | repetir esas dos y la batería entera; su sección de este plan |
 | **Nivel 10, jefe** (rama `jefe10`) | el Maestro y los cinco tubos; sus 31 pruebas pasan en los tres emuladores; dura 43–47 s | la batería entera, romper el código, mirar el rayo y las burbujas |
 
-Cada rama lleva un `ESTADO.md` con el detalle, si el agente llegó a escribirlo.
+Cada rama lleva un `ESTADO.md` con el detalle.
 
 **Orden para retomar**, con cuatro agentes Sonnet como mucho:
 
