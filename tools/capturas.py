@@ -42,6 +42,7 @@ NIVELES = {
     8: (WIND, [(36, play(54)), (66, play(64)), (112, play(44))]),
     9: (FIRE, [(62, play(76)), (88, play(44)), (128, play(54))]),
     10: (WATER, [(18, play(54)), (82, play(66, "")), (140, play(90))]),
+    11: (FIRE, [(22, play(54, "LEFT")), (82, play(54)), (118, [(10, ""), (18, "RIGHT A")])]),
 }
 # Los trajes en uso: nivel, columna, traje y botones.
 TRAJES = {
@@ -64,6 +65,8 @@ ATAQUES = {
     "jefe9-voz": (9, WATER, 56, True, 15, 6),
     "jefe10-maestro": (10, CRIMSON, 56, False, 3, 24),
     "jefe10-tubos": (10, CRIMSON, 56, True, 12, 60),
+    "jefe11-coro": (11, CRIMSON, 60, False, 3, 60),
+    "jefe11-acorde": (11, CRIMSON, 60, True, 4, 66),
 }
 TABLEROS = {"tablero-inicio": (0,), "tablero-tres": (3,), "tablero-nueve": (9, 9), "mapa-llegada": (10,), "mapa-etapas": (12,)}
 # El combate lo juega el robot de tests/nivel.py: voz y cuadro de la foto.
@@ -81,6 +84,7 @@ ENEMIGOS = {
     8: [("N", 43, 10, 8), ("O", 69, 10, 96), ("Q", 141, 9, 150), ("X", 132, 10, 32, -40), ("Y", 22, 10, 64), ("Z", 157, 10, 120, -40)],
     9: [("E", 9, 10, 16), ("D", 47, 5, 16), ("N", 27, 6, 40), ("O", 72, 10, 8), ("Q", 89, 10, 16, -40), ("X", 106, 10, 48)],
     10: [("E", 142, 10, 24), ("N", 23, 8, 16), ("O", 53, 10, 16), ("Q", 85, 10, 40), ("X", 110, 10, 180), ("Y", 135, 10, 180)],
+    11: [("N", 92, 7, 16), ("O", 27, 5, 8, -72), ("Q", 55, 3, 16), ("Y", 41, 7, 24, -72)],
 }
 VOCES = {
     CRIMSON: (2, 12, special(6)), FIRE: (3, 15, special(14)), ICE: (4, 116, special(18)),

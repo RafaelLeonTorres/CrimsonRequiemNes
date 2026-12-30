@@ -6,7 +6,7 @@
 
 Juego original de plataformas y acción para NES, en desarrollo. Aria es la única cantora de su coro que conserva la voz, y sale a recuperar las otras cinco. Cada una que consigue le cambia el color, el disparo y los sitios a los que puede llegar. Además hay cuatro trajes, tres de ellos escondidos.
 
-Ya se juega desde la intro hasta el jefe del nivel 10, con seis voces, cuatro trajes, 57 enemigos distintos, un tablero de jefes, tres dificultades y una contraseña que es una melodía. Faltan las cuatro etapas del nivel oculto y los dos finales: están en [PLAN.md](PLAN.md).
+Ya se juega desde la intro hasta el jefe del nivel 10, con seis voces, cuatro trajes, 59 enemigos distintos, un tablero de jefes, tres dificultades y una contraseña que es una melodía. Del nivel oculto se juega ya la primera de sus cuatro etapas; faltan las otras tres y los dos finales: están en [PLAN.md](PLAN.md).
 
 ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) · 512 KB de PRG + 256 KB de CHR + 8 KB de RAM · NTSC
 
@@ -172,7 +172,7 @@ Al empezar, y después de cada jefe, se elige nivel en un tablero de nueve caras
   <sub>Al empezar · Con tres vencidos · Con los nueve se abre el centro</sub>
 </p>
 
-Detrás del décimo jefe hay un **nivel oculto** de cuatro etapas. Al vencerlo sale ya el mapa que las une; las etapas están por hacer.
+Detrás del décimo jefe hay un **nivel oculto** de cuatro etapas. Al vencerlo sale el mapa que las une. Se juega ya la primera, [Kyrie](#etapa-i-kyrie); las otras tres están por hacer.
 
 <p align="center">
   <img src="docs/capturas/mapa-llegada.png" width="256" alt="The Unfinished Score: un castillo con cuatro etapas unidas por un pentagrama, Aria en la primera">
@@ -218,7 +218,7 @@ Cada nivel tiene un camino que se bifurca: el corto, que no pide ningún traje, 
 | 9 | [The Crimson Keep](#nivel-9-the-crimson-keep) | Echo | cambia para vencerte | la que vence a la suya | la propia voz de Aria |
 | 10 | [The Requiem Engine](#nivel-10-the-requiem-engine) | The Maestro | ninguno, y luego los cinco | según el tubo | abre el nivel oculto |
 
-El nivel oculto y los dos finales aún no están hechos: [PLAN.md](PLAN.md) tiene su diseño.
+Del nivel oculto está hecha la primera etapa, [Kyrie](#etapa-i-kyrie). Las otras tres y los dos finales tienen su diseño en [PLAN.md](PLAN.md).
 
 ### Nivel 1: The Automaton Forest
 
@@ -763,7 +763,7 @@ Las notas son de FIRE o de WIND, y cambian todas a la vez cada cuatro compases. 
 <table>
 <tr>
 <td width="282"><img src="docs/capturas/jefe10-maestro.png" width="256" alt="El Maestro dirige desde el balcón y tres líneas del pentagrama brillan antes de las notas"><br><img src="docs/capturas/jefe10-tubos.png" width="256" alt="Uno de los cinco tubos del órgano suena y ataca; los demás callan"></td>
-<td><b>El jefe: The Maestro</b> · dos barras: la suya, de 32, y la del órgano<br><br>Dirige desde el balcón. Hace brillar tres líneas del pentagrama y por ellas entran tres notas: la baja se salta o se pasa agachada, según cuál sea. Te señala con la batuta y lanza una esquirla. Y cada poco baja al teclado: es cuando mejor se le pega.<br><br><b>Segunda fase</b>: se sienta al órgano y toca contra ti los <b>cinco tubos</b>, uno por elemento. Solo recibe daño el que suena, en la boca, y la voz que lo vence le hace el doble. Cada uno ataca a su manera: llamas, carámbanos, viento con plumas, rayos y burbujas. Si caes aquí, vuelves a esta fase.<br><br>Al callar el último, el órgano se abre: detrás está el <a href='#el-tablero'>nivel oculto</a>.</td>
+<td><b>El jefe: The Maestro</b> · dos barras: la suya, de 48, y la del órgano<br><br>Dirige desde el balcón. Hace brillar tres líneas del pentagrama y por ellas entran tres notas: la baja se salta o se pasa agachada, según cuál sea. Te señala con la batuta y lanza una esquirla. Y cada poco baja al teclado: es cuando mejor se le pega.<br><br><b>Segunda fase</b>: se sienta al órgano y toca contra ti los <b>cinco tubos</b>, uno por elemento. Solo recibe daño el que suena, en la boca, y la voz que lo vence le hace el doble. Cada uno ataca a su manera: llamas, carámbanos, viento con plumas, rayos y burbujas. Si caes aquí, vuelves a esta fase.<br><br>Al callar el último, el órgano se abre: detrás está el <a href='#el-tablero'>nivel oculto</a>.</td>
 </tr>
 </table>
 
@@ -789,6 +789,45 @@ Se lee de izquierda a derecha y de arriba abajo.
 **Caminos altos**
 - En un balcón, cinco bloques por encima del teclado y entre los tubos, hay un bote. Pide BREEZE.
 - En otro balcón más alto, sobre el fuelle mayor, un corazón y cristales. Pide WING.
+
+</details>
+
+### Etapa I: Kyrie
+
+> *The choir is empty. It sings all the same.*
+
+La primera etapa del nivel oculto. El coro vacío, bajo el órgano: sillerías de madera en gradas, cirios y hábitos sin nadie dentro.
+
+- **Elige tu voz**: en cuatro sitios el camino se parte en dos puertas, cada una con la señal de su voz, y vale cualquiera de las dos. Una da a un tramo corto con un enemigo; la otra, a uno más largo con cristales.
+- **No todos los hábitos están vacíos**: los de adorno no se mueven. El que respira se levanta cuando ya has pasado.
+- **La lava, aquí, es cera fundida**: cada gota de WATER deja un trozo duro.
+
+<p align="center">
+  <img src="docs/capturas/nivel11-1.png" width="256" alt="Aria ante una puerta de madera con la señal del fuego; debajo, una reja con la del rayo">
+  <img src="docs/capturas/nivel11-2.png" width="256" alt="Aria dispara a un cirio errante, con una vida guardada detrás de una llama">
+  <img src="docs/capturas/nivel11-3.png" width="256" alt="Tres coristas en la grada mayor">
+  <br>
+  <sub>Arriba, FIRE; abajo, THUNDER · La vida está detrás de una llama: la apaga WATER · La grada mayor</sub>
+</p>
+
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Enemigo | Aguante | Qué hace |
+|---|---|---|---|
+| <img src="docs/capturas/enemigo11N.png" width="96" alt="Capucha"> | **Capucha** | 2 | Un hábito que respira. Cuando ya has pasado se levanta y flota hacia ti por la espalda. Si te vuelves a mirarlo, cae al suelo como un trapo |
+| <img src="docs/capturas/enemigo11O.png" width="96" alt="Cirio errante"> | **Cirio errante** | 2 | FIRE. Anda por los respaldos, se encoge y salta hacia ti |
+| <img src="docs/capturas/enemigo11Q.png" width="96" alt="Murciélago"> | **Murciélago** | 2 | El de la cripta: cuelga como una campanilla, cae y se va en zigzag |
+| <img src="docs/capturas/enemigo11Y.png" width="96" alt="Corista"> | **Corista** | 2 | El del Motor: toman aire y cantan juntos. Cuantos más son, más lejos llega la onda |
+
+<table>
+<tr>
+<td width="282"><img src="docs/capturas/jefe11-coro.png" width="256" alt="Una de las cinco capuchas del coro se enciende y ataca"><br><img src="docs/capturas/jefe11-acorde.png" width="256" alt="El acorde: una cortina de notas con un solo hueco"></td>
+<td><b>El jefe: The Empty Choir</b> · 96 de vida, entre las cinco; el elemento, el de la que canta<br><br>Cinco capuchas en sus sillas, una por voz. Cantan por turnos: la que se levanta se enciende con su color, y solo ella hace daño y lo recibe. Cada una tiene su ataque: una nota rasante a cada lado, tres que caen, una onda al pecho, una nota en arco y otra que rueda botando.<br><br><b>Segunda fase</b>: cantan de dos en dos. Cada cinco turnos se levantan todas para <b>el acorde</b>: una cortina de notas por toda la arena, con un solo hueco que brilla antes.</td>
+</tr>
+</table>
+
+<details>
+<summary><b>El mapa entero</b> (26 cristales)</summary>
+
+<img src="docs/capturas/nivel11-mapa.png" alt="La etapa Kyrie entera, en tres filas de cuatro pantallas">
 
 </details>
 

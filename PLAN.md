@@ -1,6 +1,6 @@
 # CRIMSON REQUIEM: plan de los ajustes, los niveles 3 a 10 y el nivel oculto
 
-Al día a 30 de diciembre de 2026. **Están hechas las fases 0 a 8**: el cartucho nuevo, las seis voces con su menú, las tres dificultades, la intro, la contraseña, toda la música, los diez niveles con sus jefes, los trajes, los botes, los caminos nuevos, el tablero y el mapa del nivel oculto. **La 9, el nivel oculto y los finales, está empezada**: el motor que necesita, sus canciones, el diseño de las cuatro etapas y los encargos ya están en el proyecto; las etapas se están haciendo por piezas. Para seguir basta con pedir «sigue con lo pendiente»; dónde se quedó y cómo retomarlo, también desde otra cuenta, está en la sección 14.
+Al día a 30 de diciembre de 2026. **Están hechas las fases 0 a 8**: el cartucho nuevo, las seis voces con su menú, las tres dificultades, la intro, la contraseña, toda la música, los diez niveles con sus jefes, los trajes, los botes, los caminos nuevos, el tablero y el mapa del nivel oculto. **De la 9, el nivel oculto, se juega ya la primera etapa, Kyrie**; la segunda está a medias y faltan la III, la IV y los dos finales. Para seguir basta con pedir «sigue con lo pendiente»; dónde se quedó y cómo retomarlo, también desde otra cuenta, está en la sección 14.
 
 Yo diseño, hago el motor, integro y pruebo; agentes Sonnet dibujan y programan los niveles.
 
@@ -1230,6 +1230,8 @@ El mapa y los seis enemigos (`assets/level10.txt`, `src/world10.asm`, `tests/wor
 
 ### Etapa I: Kyrie
 
+Hecha el 30 de diciembre. Números que el plan no daba o que cambiaron: el jefe tiene 96 de vida (72 en EASY), porque con 48 caía en 14 segundos y el robot torpe le ganaba 15 de 20; cada cantora ataca tres veces por turno. La capucha despierta cuando Aria va entre 32 y 112 px a su derecha y quita 2; el cirio salta a 64 px y descansa 48 cuadros. Encima de cada puerta hay una señal con el dibujo de su voz. Las sillas del jefe van en el suelo, sin grada, para no dibujar bordes que parezcan pisables.
+
 El coro vacío, bajo el órgano: sillerías de madera oscura en gradas, atriles, cirios y polvo en los rayos de luz.
 
 **Lo nuevo**
@@ -1265,7 +1267,7 @@ El coro vacío, bajo el órgano: sillerías de madera oscura en gradas, atriles,
 | 10 | Antesala con cápsula. Al fondo, cinco sillas vacías. |  |  |  | ★3, cápsula |
 | 11 | El coro: cinco sillas en una grada, y suelo llano delante. |  |  |  |  |
 
-**Jefe: The Empty Choir.** Elemento: el de la que canta. Débil a: la voz que lo vence. Vida: 48, entre todas.
+**Jefe: The Empty Choir.** Elemento: el de la que canta. Débil a: la voz que lo vence. Vida: 96, entre todas.
 
 Cinco capuchas sentadas en el coro, una por elemento. Cantan por turnos de 180 cuadros, con 40 de silencio entre dos: la que canta se levanta, se enciende con su color y flota entre 16 y 40 px sobre el suelo, así que abajo se le da de pie y arriba, saltando. Solo ella recibe daño y solo ella lo hace. Las sentadas son bloques del fondo; la que canta, sprites. Nunca sale dos veces seguidas la misma.
 
@@ -1492,7 +1494,7 @@ Los bloques con efecto (hielo, ráfagas, ventiladores, agua, lava, cintas, condu
 | 8 | las plataformas `M`, para engranajes y agujas. El elemento de un enemigo o de un jefe se puede cambiar en marcha | un reloj que siga a la música: en qué cuadro del compás va (de 0 a 95) y qué compás es. Empieza con la canción, se para en el menú y el jefe lo baja a 80 |
 | 9 | los conductores en orden, con `grates_own`, `lit_col` y `lit_row` | el espejo, que devuelve un toque como bala enemiga |
 | 10 | la vida del jefe a medida, con `boss_life` | callar canales de la música, dos barras de vida seguidas, el modo blanco (daño doble y especiales gratis) y sitio para los finales: en el banco de la historia quedan 1 444 bytes, así que parte de `story.asm` tiene que irse a otro |
-| I a IV | el mapa y el sitio en el cartucho | entrar en la arena de otro jefe y volver (`arena_borrow`), lo que queda sellado, Aria con todas las voces (`white`) y el sitio del final (`src/ending.asm`). **Faltan** las cuatro etapas y las escenas de los dos finales |
+| I a IV | el mapa y el sitio en el cartucho | entrar en la arena de otro jefe y volver (`arena_borrow`), lo que queda sellado, Aria con todas las voces (`white`) y el sitio del final (`src/ending.asm`). La etapa I está hecha. **Faltan** las otras tres y las escenas de los dos finales |
 
 La arena del nivel 10 no es llana, y `tools/andamio.py` la deja llana. Hay que dibujarla antes de repartir las copias, porque la necesitan a la vez quien hace el mapa y quien hace el jefe.
 
@@ -1531,7 +1533,7 @@ Cada nivel empieza con `python tools/andamio.py N`, que monta una versión provi
 | 6. Ajustes | hecha | segunda fase y ataques por elemento de todos los jefes, música de combate, corazones, botes, cuatro trajes, caminos nuevos en los niveles 1 a 7, tablero, mapa del nivel oculto, contraseña de diez notas y cartucho de 512 KB | yo y 10 encargos Sonnet | hasta el 7, entrando desde el tablero y volviendo a por lo escondido |
 | 7. Reloj y castillo | hecha | el reloj de la música y los niveles 8 y 9, con su camino, su bote, su premio de traje y su cara en el tablero | yo y 4 encargos Sonnet | hasta el 9, con el tablero entero |
 | 8. El Motor | hecha | nivel 10, con el Maestro y los cinco tubos | yo y 4 encargos Sonnet | hasta el 10 y el mapa |
-| 9. El nivel oculto | **en marcha** | las cuatro etapas con sus jefes y los dos finales | yo y Sonnet | el juego completo |
+| 9. El nivel oculto | **en marcha**: hecha la etapa I | las cuatro etapas con sus jefes y los dos finales | yo y Sonnet | el juego completo |
 | 10. Ajuste | pendiente | los números de cada dificultad y una revisión completa | yo, con lo que notes al jugar | la versión final |
 
 Cada fase acaba con todas las pruebas pasando, el README al día con capturas de lo nuevo y un commit. Puedes parar o cambiar de idea en cualquiera de ellas y el juego queda entero.
@@ -1721,10 +1723,12 @@ Con las fases 7 y 8 hechas:
 |---|---|
 | Las pruebas del juego, con los diez niveles | 442 en fceumm, todas bien, y las mismas en mesen y nestopia |
 | El camino de cada nivel, con el doble salto nuevo (`nivel.py N --mapa`) | los diez pasan: se cruzan sin ningún traje, cada puerta pide su voz y cada premio se alcanza con lo que dice la tabla y no sin ello |
-| El parpadeo de los tres niveles nuevos | 18 % de los cuadros en el tramo largo del 8, 18 en el 9 y 21 en el 10, disparando sin parar; el tope es 22 |
+| El parpadeo de los tres niveles nuevos | 20 % de los cuadros en el 8, 18 en el 9 y 21 en el 10, disparando sin parar; el tope es 22 |
 | Los tres jefes nuevos, con el robot que no falla | gana 10 de 10 en NORMAL a los tres. En HARD, 10 al Metrónomo, 7 a Echo y 10 al Maestro. Duran 19, 27 y 58 segundos. Quien se queda quieto y dispara pierde siempre |
 | Los mismos, con el robot torpe, que falla la mitad | en NORMAL gana 1 de 20 al Metrónomo, 1 a Echo y 1 al Maestro. A los jefes 1 a 7 les gana entre 0 y 3 de 10 |
 | Cambios a propósito en el código nuevo | 83 en los niveles 8 y 9, con sus jefes: 14 no se notaban; se les pusieron pruebas a las que cambian algo en el juego. Las del nivel 10 (83, preparadas) no se han corrido |
+| La etapa I, Kyrie | se cruza sin ningún traje desde las cuatro balizas; en las cuatro elecciones no se pasa sin una de las dos voces y vale cualquiera de ellas. Sus pruebas pasan en fceumm, mesen y nestopia |
+| The Empty Choir | el robot que no falla gana 10 de 10 en NORMAL y en HARD, en 28 segundos; el torpe, 1 de 20. Quien se queda quieto pierde. 43 cambios a propósito en los enemigos y el jefe: 7 no se notaban y ya tienen prueba |
 | El motor de la fase 9, sin etapas y con ellas llanas | las siete arenas prestadas empiezan, se ganan y se pierden bien, y el mapa del nivel oculto deja entrar solo en las etapas que existen |
 
 Con la fase 6 hecha:
@@ -1796,7 +1800,7 @@ Basta con pedir «sigue con lo pendiente». Lo que viene ahora es para quien lo 
 
 ### Dónde se quedó
 
-Las fases 7 y 8 están en `main`. La 9 está empezada: el 30 de diciembre la hacían cuatro agentes por piezas, que se paran al llegar al 90 % del uso de la sesión.
+Las fases 7 y 8 y la etapa I del nivel oculto están en `main`. El 30 de diciembre se pararon los agentes al llegar al 90 % del uso de la sesión, con la etapa II a medias.
 
 **Qué hay ya de la fase 9, en el proyecto:**
 
@@ -1809,18 +1813,16 @@ Las fases 7 y 8 están en `main`. La 9 está empezada: el 30 de diciembre la hac
 
 | Pieza | Carpeta | Cómo está |
 |---|---|---|
-| Etapa I, el mapa y sus dibujos | `e1m/` | hechos; falta pasar `nivel.py 11 --mapa` |
-| Etapa I, el jefe, The Empty Choir | `e1j/` | combate entero con sus pruebas; falta afinar la dificultad |
-| Etapa I, los enemigos | `e1e/` | empezados |
-| Etapa II, el jefe | `e2j/` | sin empezar; el encargo está escrito |
+| Etapa II, el mapa, los dibujos y los enemigos | `e2m/` | escritos: mapa, puertas, rejas, nota, atril y los dos enemigos de antes. Falta mirarlo en fotos, `nivel.py 12 --mapa` y sus pruebas |
+| Etapa II, el jefe, The Last Measure | `e2j/` | arena, combate, dibujos y pruebas escritos; el robot torpe le gana 4 de 20 y dura 30 segundos. Falta pasar las pruebas, `nivel.py 12 --jefe` y las roturas |
 
 **Orden para retomar**, con cuatro agentes Sonnet como mucho:
 
-1. Acabar las piezas de la tabla. Cada una tiene su carpeta en `build/relevo/`, con un `ESTADO.md` que dice qué falta, y su encargo en `build/relevo/encargos/`.
-2. Juntar la etapa I: `python tools/andamio.py 11` en el proyecto y encima los archivos de sus tres piezas. Después, `python tests/nivel.py 11` entero.
-3. Las etapas II, III y IV, como dice `docs/plan/fase9.md`.
+1. Acabar las dos piezas de la etapa II. Cada una tiene su carpeta en `build/relevo/`, con un `ESTADO.md`, y su encargo en `build/relevo/encargos/` (`p2m.md` y `p2j.md`).
+2. Juntarlas: `python tools/andamio.py 12` en el proyecto y encima sus archivos. Después, `python tests/nivel.py 12` entero, capturas, README y commit.
+3. Las etapas III y IV, repartidas igual: un agente para el mapa, otro para los enemigos y otro para el jefe. Los encargos enteros están en [docs/plan/fase9.md](docs/plan/fase9.md).
 4. Los dos finales, al último: necesitan las cuatro etapas.
-5. README con capturas, `PLAN.html` y commit al acabar cada etapa.
+5. De paso, y si tú quieres, señales con el dibujo de la voz en las puertas de los niveles 3 a 10, como las de la etapa I. Los dibujos son `g_fire`, `g_ice`, `g_wind`, `g_bolt` y `g_drop`, en `assets/art/tiles11.txt`; el nivel 8 no tiene sitio en su juego de dibujos para más de uno.
 
 **Arreglado el 30 de diciembre, tras probarlo tú:**
 

@@ -29,8 +29,8 @@ MAX_TILES, MAX_SPAWNS = 128, 64
 HARD = 0x80                     # en el tipo de un objeto: solo sale en HARD
 
 # nivel -> jefe que lo cierra y su música; jefe -> su música
-LEVELS = [(1, "LEVEL"), (2, "CATHEDRAL"), (3, "CRYPT"), (4, "PASS"), (5, "SPIRES"), (6, "AQUEDUCT"), (7, "FOUNDRY"), (8, "CLOCK"), (9, "KEEP"), (10, "ENGINE")]
-BOSSES = {1: "BOSS", 2: "BOSS", 3: "BOSS", 4: "BOSS", 5: "BOSS", 6: "BOSS", 7: "COURT", 8: "METRONOME", 9: "COURT", 10: "MAESTRO"}
+LEVELS = [(1, "LEVEL"), (2, "CATHEDRAL"), (3, "CRYPT"), (4, "PASS"), (5, "SPIRES"), (6, "AQUEDUCT"), (7, "FOUNDRY"), (8, "CLOCK"), (9, "KEEP"), (10, "ENGINE"), (11, "KYRIE")]
+BOSSES = {1: "BOSS", 2: "BOSS", 3: "BOSS", 4: "BOSS", 5: "BOSS", 6: "BOSS", 7: "COURT", 8: "METRONOME", 9: "COURT", 10: "MAESTRO", 11: "COURT"}
 
 # El cartucho: PRG_BANKS bancos de 8 KB. 0-13 los niveles 1 a 10 y las cuatro etapas, 16-29 sus jefes, los dos últimos el motor.
 PRG_BANKS = 64
