@@ -27,6 +27,7 @@ clear_spawns:
     sta spawn_state,x
     dex
     bpl @loop
+    sta fallen
     rts
 
 level_enter:
@@ -36,7 +37,18 @@ level_enter:
     jsr reset_actors
     jsr bk_start
     jsr player_spawn
+    lda loan
+    beq @camera
+    inc arena_locked      ; en una arena prestada la cámara ya está al final, y su jefe entra en el primer cuadro
+    lda #<MAX_CAM
+    sta cam_x
+    lda #>MAX_CAM
+    sta cam_x+1
+    jsr camera_scroll
+    jmp @draw
+@camera:
     jsr camera_snap
+@draw:
     jsr clear_nametables
     jsr draw_level_full
     jsr hide_oam
@@ -56,8 +68,14 @@ level_enter:
     jsr draw_all
     lda #ST_PLAY
     sta state
+    lda loan
+    bne @quiet            ; la música la pone el jefe
     lda level_song
     jsr play_music
+    jmp @show
+@quiet:
+    jsr stop_music
+@show:
     lda #1
     sta split_on
     jmp show_faded
@@ -117,7 +135,9 @@ play_update:
 @go:
     jsr player_update
     lda respawn_flag
-    bne respawn
+    beq @alive
+    jmp respawn
+@alive:
     jsr camera_update
     jsr level_stream
     jsr blocks_update
@@ -132,21 +152,81 @@ play_update:
     jsr ebullets_update
     jsr fx_update
     jsr surge_update
+    lda white
+    beq @hud
+    lda #ENERGY_FULL
+    sta energy
+@hud:
     jsr hud_update
     jmp draw_all
 @done:
     rts
 
+; respawn_flag: 1 = ha muerto; 2 = entra en la arena prestada; 3 = ha vencido a su jefe y vuelve ante la puerta
 respawn:
+    ldx respawn_flag
     lda #0
     sta respawn_flag
+    dex
+    beq @death
+    dex
+    beq @borrow
+    ldx loan
+    lda page_bit-1,x
+    ora sealed
+    sta sealed
+    inc at_door
+    jsr loan_end
+    jmp @enter
+@borrow:
+    ldx #MAX_SPAWNS-1     ; ese nivel tiene otros objetos: lo recogido en la etapa se guarda
+@keep:
+    lda spawn_state,x
+    sta spawn_kept,x
+    dex
+    bpl @keep
+    bmi @enter
+@death:
+    jsr loan_end
     dec lives
     beq @over
+    lda #1
+    sta fallen
+@enter:
     jsr fade_out
     jmp level_enter
 @over:
     lda #SCR_GAMEOVER
     jmp open_screen
+
+; Deja la arena prestada, si la hay: vuelven los objetos de la etapa.
+loan_end:
+    lda loan
+    beq @done
+    lda #0
+    sta loan
+    ldx #MAX_SPAWNS-1
+@back:
+    lda spawn_kept,x
+    sta spawn_state,x
+    dex
+    bpl @back
+@done:
+    rts
+
+; A = nivel, de 1 a 7. Aria entra en la arena de su jefe; al vencerlo vuelve a donde está ahora y su bit de sealed queda
+; puesto. Si muere dentro, a la última baliza de la etapa. La vida se llena al entrar y al volver.
+arena_borrow:
+    sta loan
+    lda px
+    sta door_x
+    lda px+1
+    sta door_x+1
+    lda py
+    sta door_y
+    lda #2
+    sta respawn_flag
+    rts
 
 surge_update:
     lda surge_timer

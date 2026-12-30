@@ -2,12 +2,32 @@
 ; (px, py) es la esquina superior izquierda de su caja de PW x PH.
 
 player_spawn:
+    lda loan
+    beq @own
+    lda #<(MAX_CAM+40)    ; a la entrada de una arena prestada
+    sta px
+    lda #>(MAX_CAM+40)
+    sta px+1
+    lda #BOSS_FLOOR-PH
+    bne @y
+@own:
+    lda at_door
+    beq @start
+    dec at_door           ; de vuelta, ante su puerta
+    lda door_x
+    sta px
+    lda door_x+1
+    sta px+1
+    lda door_y
+    jmp @y
+@start:
     ldx checkpoint        ; 0 la salida, 1 a 3 las balizas
     lda start_x,x
     sta px
     lda start_x+4,x
     sta px+1
     lda start_y,x
+@y:
     sta py
     lda #0
     sta py+1
@@ -435,8 +455,7 @@ player_jump:
 @weighs:
     lda hurt_timer        ; el retroceso no es un salto, ni una corriente de aire: soltar A no los recorta
     ora lift
-    ora lifted            ; ni los impulsos de BREEZE y de LEAP
-    ora leaping
+    ora lifted            ; ni el impulso de BREEZE
     bne gravity
     lda buttons           ; soltar A acorta el salto
     and #BTN_A

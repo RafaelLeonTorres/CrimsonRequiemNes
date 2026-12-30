@@ -8,7 +8,6 @@ suit_tick:
     lda #0
     sta lifted
     sta leapt
-    sta leaping
     sta flying
     lda py                ; de dónde salta
     sta jump_y
@@ -16,7 +15,6 @@ suit_tick:
     lda pvy+1
     bmi @puff
     lda #0
-    sta leaping
 @puff:
     lda puff_t
     beq @bubble
@@ -100,24 +98,14 @@ suit_jump:
 @leap:
     cmp #S_LEAP
     bne @done
-    lda buttons
-    and #BTN_UP
-    beq @done
     lda wet
     bne @done
-    lda energy
-    cmp #LEAP_COST
-    bcc @done             ; sin barra, un salto normal
-    sbc #LEAP_COST
-    sta energy
     lda #<(-LEAP_VEL)
     sta pvy
     lda #>(-LEAP_VEL)
     sta pvy+1
     lda #1
-    sta leaping
     sta leapt
-    jmp voice_dirty
 @done:
     rts
 
@@ -437,6 +425,9 @@ suit_take:
     jmp play_sfx
 
 hint_start:
+    lda suit
+hint_show:                ; A = aviso; conserva X
+    sta hint_n
     lda #HINT_TIME
     sta hint_t
     bne hint_dirty
@@ -464,7 +455,7 @@ hud_hint:
     jsr vram_open
     lda hint_t
     beq @clear
-    ldx suit
+    ldx hint_n
     beq @clear
     lda hint_at-1,x
     tax
@@ -484,12 +475,13 @@ hud_hint:
     ldx #HINT_W
     jmp blanks
 
-hint_at: .byte 0, HINT_W, HINT_W*2, HINT_W*3
+hint_at: .byte 0, HINT_W, HINT_W*2, HINT_W*3, HINT_W*4
 hint_text:
     .text "A IN THE AIR - WIND LIFT  "
-    .text "UP AND A - HIGH JUMP      "
+    .text "HOLD A - HIGH JUMP        "
     .text "SWIM ANY WAY IN WATER     "
     .text "HOLD A IN THE AIR - FLY   "
+    .text "SHOOT THE FAN WITH ICE    "
 
 ; ------------------------------------------------------------------- dibujo
 ; La ráfaga, la burbuja y las alas, detrás de Aria.

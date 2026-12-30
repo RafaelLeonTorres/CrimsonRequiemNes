@@ -14,10 +14,10 @@ Los crea, menos los de pruebas, `python tools/andamio.py N`. Para verlos en el t
 
 ## Dar de alta un nivel o una etapa
 
-Los niveles 8 a 10 y las etapas del mapa (11 a 14) se numeran seguidos y **se crean en orden**: 8, 9, 10, 11... El guion lo exige, porque `LEVELS` se numera por posición.
+Las etapas del mapa del nivel oculto son los niveles 11 a 14 y **se crean en orden**: 11, 12... El guion lo exige, porque `LEVELS` se numera por posición.
 
 ```
-python tools/andamio.py 8
+python tools/andamio.py 11
 python build.py
 ```
 
@@ -27,20 +27,26 @@ python build.py
 | Enemigos y jefe | rutinas quietas; el jefe usa el arte del 1 | escribirlos |
 | Alta | `LEVELS` y `BOSSES` en `tools/assets.py`, sus dos bancos en `src/main.asm` | |
 | Música | pone una que ya existe (`SONGS` en `andamio.py`) | cambiarla en `LEVELS` y `BOSSES`, si hay otra |
-| Rótulo | el de 8, 9 y 10 ya está en `assets/story.txt`; a una etapa le pone uno provisional | escribir el de la etapa (dirá «LEVEL 11»: ese texto sale de `tools/scenes.py`) |
+| Rótulo | lo escribe en `assets/story.txt`; en pantalla, STAGE 01 a 04 | |
 | Cara del tablero y nombre | ya están (`face1` a `face9`, `decimo`) | |
 
-Una etapa sale llana, sin enemigos, con los bloques del nivel 10. `tests/nivel.py` no la admite, porque no tiene tabla en el plan: prueba sus enemigos y su jefe con `tests/world{N}.py` y `tests/boss{N}.py`, y crúzala tú. Desde el mapa se entra cuando `LEVEL_COUNT` llega a su número. Un banco solo tiene un jefe (`level_boss`): los siete de Dies Irae piden antes cambios en el motor.
+Una etapa sale llana, sin enemigos, con los bloques del nivel 10. Su diseño está en PLAN.md, `### Etapa I: Kyrie` y las que siguen, y `tests/nivel.py 11` lo comprueba igual que un nivel. Desde el mapa se entra cuando `LEVEL_COUNT` llega a su número.
 
-Recién creado, `python tests/nivel.py N --mapa` falla en las puertas y en los premios que pidan una voz, y puede pasarse del tope de parpadeo: el mapa es llano y los enemigos van en fila. Y estas pruebas viejas dan por hecho que algo no existe; al darlo de alta, quien integra las cambia:
-
-| Al existir | Falla |
-|---|---|
-| el 9 | `board.enter` (entraba en el 8 para ver que el 9 no abre) |
-| el 10 | `board.tenth` y la prueba `ending` de `tests/playtest.py` |
-| el 11 | `board.map` |
+Recién creado, `python tests/nivel.py N --mapa` falla en las puertas y en los premios que pidan una voz, y puede pasarse del tope de parpadeo: el mapa es llano y los enemigos van en fila.
 
 Se construye con `python build.py`. Se comprueba con `python tests/nivel.py N --mapa`, `--enemigos` o `--jefe`, que construye antes. Las pruebas sueltas, con `python tests/playtest.py fceumm --only world{N}`. No ejecutes dos de estas órdenes a la vez: las dos escriben en `build/`.
+
+### Lo que el motor da a las etapas
+
+| Qué | Cómo |
+|---|---|
+| Una arena prestada (etapa II) | `lda #n` (1 a 7), `jsr arena_borrow`, con Aria quieta en el suelo: empieza el combate de ese jefe en su arena. Al vencerlo vuelve donde estaba, con la barra llena y el bit n−1 de `sealed` puesto. Morir dentro cuesta una vida y devuelve a la última baliza de la etapa. `world` no cambia; el nivel prestado es `loan` (0, ninguno) |
+| Lo sellado | `sealed` se conserva al morir y al ir y volver; se borra al entrar en la etapa desde el tablero o al continuar tras GAME OVER. El mapa se carga de nuevo cada vez: `bank_start` repone puertas y rejas |
+| Aria con todas las voces (etapa IV) | `white` = 1: sale blanca, pega doble y la barra no baja. Se apaga al acabar el combate |
+| El final | al caer el jefe de la etapa IV se abre `SCR_ENDING`, en `src/ending.asm`: hoy pasa de largo a LEVEL CLEAR |
+| Puertas de «A o B» | en la columna de voces del plan, `FIRE o THUNDER`: `--mapa` comprueba que sin ninguna no se pasa y que con una sola, sí |
+
+Sus pruebas son `tests/doors.py`, que solo corren cuando existe el nivel 12. Las del camino de la etapa II (`nivel.py 12 --mapa`) empiezan con las siete puertas selladas.
 
 ## Ensamblador
 
@@ -267,7 +273,7 @@ Lo que Aria puede hacer, medido en el juego. Diseña con ello:
 |---|---|
 | Salto corriendo | cruza 5 bloques (6 apurando los 6 cuadros del borde); se usan fosos de 4 como mucho. Sube 3 |
 | BREEZE (se tiene siempre): segundo A en el aire, subiendo o hasta unos 10 cuadros después de lo más alto | sube siempre a la misma altura, se pulse cuando se pulse: llega de pie a una repisa 5 bloques más alta, no a una de 6. Cruza 6, no 7 |
-| LEAP (ARRIBA + A, 2 de barra) | llega a 9 bloques, no a 10 |
+| LEAP (A, mantenida) | llega a 9 bloques, no a 10; soltándola antes, menos |
 | TIDE (dentro del agua) | nada en ocho direcciones a 1,5 px; las corrientes no la mueven. Con A sale y sube a una orilla 1 bloque sobre el agua |
 | WING (A en el aire, mantenida) | vuela a 1,5 px en ocho direcciones 192 cuadros con la barra llena (288 px); no pasa de y = 4 ni va en el agua |
 | Planeo con WIND | cruza 9; se usan vacíos de 7 y 8 |
@@ -304,7 +310,7 @@ Lo que costó acertar en los niveles 4 a 7:
 - Un andante no se queda en su tramo. En el 7 los del molde pasaban al anterior y se juntaban con las brasas. Un escalón de un bloque lo para.
 - Lo que suelta enemigos sin parar necesita un tope de los que puede haber vivos. Con tres andantes, el 29 % de los cuadros de esa baliza pasaban de 8 sprites en una línea; con dos y el escalón, el nivel entero queda en el 18 %.
 
-Lo decorativo no se puede confundir con el suelo: el suelo lleva un borde claro arriba, el fondo es más oscuro y no lo lleva, y lo que hace daño tiene un color que nada más usa en el nivel. Un color significa lo mismo en los doce tramos, y se dice en la cabecera de `tiles{N}.txt`: en la cripta, el azul vivo resbala o se derrite, el gris es piedra que no resbala, el rojo hace daño y el azul apagado es fondo. Las columnas van del suelo al techo, y las cadenas y las lámparas cuelgan de algo.
+**Lo que parece que se pisa, se pisa.** Quien jugó el nivel 1 se cayó de las copas de los árboles: parecían plataformas y eran aire. Todo borde claro horizontal es `platform` o `solid`; el fondo es más oscuro y no lo lleva, y lo que hace daño tiene un color que nada más usa en el nivel. Ninguna prueba ve esto: hay que mirar las doce fotos. Un color significa lo mismo en los doce tramos, y se dice en la cabecera de `tiles{N}.txt`: en la cripta, el azul vivo resbala o se derrite, el gris es piedra que no resbala, el rojo hace daño y el azul apagado es fondo. Las columnas van del suelo al techo, y las cadenas y las lámparas cuelgan de algo.
 
 `python tests/nivel.py N --mapa` compara cada tramo con la tabla del plan (enemigos, vida `L`, fragmento `J`, `U`, balizas y cápsulas; `$` y `@` no), lo cruza de baliza en baliza con las voces que se tienen al llegar y con BREEZE, lo cruza otra vez sin ningún traje, comprueba que cada puerta pide su voz aun con BREEZE, y que los premios se alcanzan. El explorador (`search`, en `tests/game.py`) lleva BREEZE, que hace de CRIMSON; cada traje que se le da prueba sus jugadas (`SUIT_MOVES`). Mide también los cuadros perdidos, los sprites por línea y que el menú no deje restos. Y deja en `build/nivel{N}/` la foto de los 12 tramos, y todas juntas en `hoja.png`. Hay que mirarlas.
 
@@ -332,6 +338,7 @@ Declara también las rutinas `bank_start` (coloca al jefe, pone `boss_elem` y el
 | `boss_vx`, `boss_vy`, `boss_xsub`, `boss_ysub` | velocidad 8.8 y fracciones |
 | `boss_flash`, `boss_by` | para reaccionar a un golpe: `boss_flash` vale 21 en el cuadro en que lo recibe y `boss_by` dice con qué, voz × 2 y 1 más si es el especial. No uses `shot_k`: es del último disparo que se movió |
 | `level_vars` | 128 bytes a cero al empezar el combate |
+| `boss_more` | ponlo a 1 en `bank_start` si el jefe tiene otra barra: al vaciarse esta no cae, pasa por `B_RAGE` y el banco llena la siguiente (`src/boss10.asm`). `jsr boss_fall` lo hace caer |
 
 Rutinas: `boss_face` (mira a Aria), `boss_gravity` (cae; C=1 si está en el suelo), `boss_sky` (A = color de fondo), `ebullet_spawn` (A = bala, `cx`/`cy`, `tmp` = vx y `tmp+2` = vy con signo; C=1 y X = su hueco), `clear_ebullets`, `player_damage_by`, `coll_at`, `block_set` (A = `world{N}.BLOCK_nombre`), y `shake` = cuadros de temblor. Las ayudas `foe_` no sirven: son para enemigos.
 
@@ -370,11 +377,11 @@ Reglas de un combate justo: cada ataque avisa lo que dice el plan, con una postu
 
 Las pruebas empiezan con `from bosses import *`, que trae también lo de `game.py`: `place(e, aria, boss)` los pone en esas x de la arena, `lasts(g, estado)` cuenta los cuadros que quedan en ese estado, `damage(g, n, press)` dice lo que pierde Aria, `window(g, n)` en cuántos cuadros seguidos se puede saltar y salir ilesa, `boxes(e)` lee las dos cajas y `photo(g, nombre)` saca una foto sin gastar cuadros. El modelo es `tests/boss4.py`.
 
-En las pruebas, `arena(g, states, N, voice, dif)` deja el combate empezado y al jefe en su primer reposo. Para probar un ataque se escribe `e["boss_state"]` y `e["boss_timer"]`. De cada postura se prueba su dibujo, con `drawn(g, "boss{N}.ms_boss_x")`, y sus cajas, un píxel dentro y uno fuera. `tests/nivel.py N --jefe` enfrenta al jefe con robots: quieto y disparando no puede ganar; sin fallos gana 7 de 10 en NORMAL y HARD; con 3 fallos de 10, 6 en EASY; ni un cuadro perdido y 2 cambios fuertes de luz por segundo como mucho. Si el jefe tiene una debilidad, añádela a `weak` en `check_boss` (llega hasta el 7). Prueba también que la segunda fase llega en las tres dificultades, que su ataque nuevo sale y que nunca sale en calma. El modelo es `tests/boss2.py`.
+En las pruebas, `arena(g, states, N, voice, dif)` deja el combate empezado y al jefe en su primer reposo. Para probar un ataque se escribe `e["boss_state"]` y `e["boss_timer"]`. De cada postura se prueba su dibujo, con `drawn(g, "boss{N}.ms_boss_x")`, y sus cajas, un píxel dentro y uno fuera. `tests/nivel.py N --jefe` enfrenta al jefe con robots: quieto y disparando no puede ganar; sin fallos gana 7 de 10 en NORMAL y HARD; con 3 fallos de 10, 6 en EASY; y el torpe, que falla la mitad, gana 5 de 10 en NORMAL como mucho, porque a un jefe al que gana siempre se le gana sin mirarlo; ni un cuadro perdido y 2 cambios fuertes de luz por segundo como mucho. Si el jefe tiene una debilidad, añádela a `weak` en `check_boss` (llega hasta el 7). Prueba también que la segunda fase llega en las tres dificultades, que su ataque nuevo sale y que nunca sale en calma. El modelo es `tests/boss2.py`.
 
 ## Música
 
-Una canción es una entrada de `SONGS` en `tools/audio.py` (`p1`, `p2`, `tri`, `noise`; compases de 16 pasos). Su nombre se pone en `LEVELS` o `BOSSES`, en `tools/assets.py`. `tempo` son cuadros por paso: menos es más rápido, y la de un jefe necesita 2 o más para acelerarse. `loop=True` vuelve al principio; `loop=2` es la **marca de vuelta**: repite desde el compás 3, y los dos primeros suenan una vez (la entrada de `BOSS`). `loop=False` suena una vez. Ya están las de los niveles 8, 9 y 10 (`CLOCK`, `KEEP`, `ENGINE`) y sus jefes (`METRONOME`, `COURT`, `MAESTRO`).
+Una canción es una entrada de `SONGS` en `tools/audio.py` (`p1`, `p2`, `tri`, `noise`; compases de 16 pasos). Su nombre se pone en `LEVELS` o `BOSSES`, en `tools/assets.py`. `tempo` son cuadros por paso: menos es más rápido, y la de un jefe necesita 2 o más para acelerarse. `loop=True` vuelve al principio; `loop=2` es la **marca de vuelta**: repite desde el compás 3, y los dos primeros suenan una vez (la entrada de `BOSS`). `loop=False` suena una vez. Ya están las de las cuatro etapas (`KYRIE`, `DIES`, `LACRIMOSA`, `LUX`) y las de los finales (`ENDING`, `REQUIEM`).
 
 ## El tablero
 
@@ -392,12 +399,13 @@ Bancos de 8 KB. `build.py` dice lo que gasta cada uno.
 
 | Bancos | Qué | Libre hoy |
 |---|---|---|
-| 0 a 13 | nivel N en `BANK_LEVEL+N-1` (las etapas, 10 a 13) | 7 a 13 |
-| 16 a 29 | su jefe, en `BANK_BOSS+N-1` | 23 a 29 |
-| 32 a 34 | música y efectos | unos 4 KB en el 34 |
+| 0 a 13 | nivel N en `BANK_LEVEL+N-1` (las etapas, 10 a 13) | 10 a 13 |
+| 16 a 29 | su jefe, en `BANK_BOSS+N-1` | 26 a 29 |
+| 32 a 34 | música y efectos | 1,5 KB en el 34 |
 | 35 | voces, bloques, ayudas y menú | 1,5 KB |
 | 36 | pantallas, escenas, sus textos y contraseña | 1,1 KB |
 | 37, 38 | tablero y mapa; sala de pruebas | |
+| 39 | el final, por hacer | entero |
 | 40 a 43 | dibujos de las escenas | |
 | 62, 63 | el motor | 5 KB |
 
@@ -411,7 +419,7 @@ Bancos de 8 KB. `build.py` dice lo que gasta cada uno.
 | El tablero | 20 KB (2 comunes y 2 por cara) y 2 del cursor |
 | El mapa; el título | 4 KB cada uno |
 
-Hoy van 134 de 256 KB; con los siete niveles y etapas que faltan, provisionales, 190. Para no malgastar:
+Hoy van 158 de 256 KB, y con las cuatro etapas, 190. Para los finales quedan 30. Para no malgastar:
 
 - No añadas páginas medio vacías: lo que solo necesita 128 dibujos se guarda en 2 KB (`rom.add(datos[:2048], even=True)`, como en `tools/scenes.py`).
 - Si varias pantallas comparten casi todo, una mitad común de 2 KB y otra por pantalla (así va el tablero).

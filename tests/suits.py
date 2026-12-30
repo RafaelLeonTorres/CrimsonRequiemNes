@@ -180,21 +180,17 @@ def test_leap(g, states):
     check(ledge(g, states, LEAP, 9), "no llega a 9 bloques")
     check(not ledge(g, states, LEAP, 10), "llega a 10")
     stage(g, states, 1, voice=LEAP)
-    run(g, [("", 1), ("UP A", 1)])
-    check(e["energy"] == 14 and s16(e, "pvy") < -0x7C0, f"barra {e['energy']}, pvy {s16(e, 'pvy')}")
-    check(e["jumpbuf"] == 0, "deja un salto guardado")
-    high = run(g, [("", 60)])                 # soltar no recorta
-    check(144 <= high < 160, f"sube {high}")
+    for energy in (16, 0):                    # con A basta, y es gratis
+        stage(g, states, 1, voice=LEAP)
+        e["energy"] = energy
+        run(g, [("", 1), ("A", 1)])
+        check(e["energy"] == energy and s16(e, "pvy") < -0x7C0 and e["jumpbuf"] == 0, f"barra {e['energy']}, pvy {s16(e, 'pvy')}, guardado {e['jumpbuf']}")
+        high = run(g, [("A", 60)])
+        check(144 <= high < 160, f"con {energy} de barra sube {high}")
     stage(g, states, 1, voice=LEAP)
-    check(run(g, [("", 1), ("A", 60)]) < 64 and e["energy"] == 16, "sin ARRIBA no salta normal")
-    stage(g, states, 1, voice=LEAP)
-    e["energy"] = 1
-    check(run(g, [("", 1), ("UP A", 60)]) < 64 and e["energy"] == 1, "sin barra no salta normal")
-    stage(g, states, 1, voice=LEAP)
-    e["energy"] = 2
-    check(run(g, [("", 1), ("UP A", 60)]) > 140 and e["energy"] == 0, "con 2 justas no salta")
-    run(g, [("", 60)])
-    check(e["grounded"] and not e["leaping"], "no acaba en el suelo")
+    short = run(g, [("", 1), ("A", 6), ("", 60)])
+    check(24 < short < 96, f"soltando pronto sube {short}")
+    check(e["grounded"], "no acaba en el suelo")
 
 
 def test_leap_then_breeze(g, states):
@@ -545,6 +541,12 @@ def test_heart(g, states):
     e["lives"] = 9
     pick(g, HEALTH)
     check(e["lives"] == 9, "pasa de 9 vidas")
+    stage(g, states, 1)
+    g.die()                                   # vuelve a salir cada vez: si aún diera vidas, no se acabarían nunca
+    g.run(30)
+    lives, e["energy"] = e["lives"], 3
+    pick(g, HEALTH)
+    check(e["lives"] == lives and e["energy"] == 16, f"tras morir da vidas: de {lives} a {e['lives']}")
 
 
 def test_tank_pickup(g, states):
@@ -705,7 +707,7 @@ def test_hints(g, states):
     e = g.e
     room(g, states)
     e["suits"] = 15
-    texts = ("A IN THE AIR - WIND LIFT", "UP AND A - HIGH JUMP", "SWIM ANY WAY IN WATER", "HOLD A IN THE AIR - FLY")
+    texts = ("A IN THE AIR - WIND LIFT", "HOLD A - HIGH JUMP", "SWIM ANY WAY IN WATER", "HOLD A IN THE AIR - FLY")
     for n, text in enumerate(texts):
         room(g, states)
         e["suits"] = 15

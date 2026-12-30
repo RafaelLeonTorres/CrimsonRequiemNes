@@ -6,7 +6,7 @@
 
 Juego original de plataformas y acción para NES, en desarrollo. Aria es la única cantora de su coro que conserva la voz, y sale a recuperar las otras cinco. Cada una que consigue le cambia el color, el disparo y los sitios a los que puede llegar. Además hay cuatro trajes, tres de ellos escondidos.
 
-Ya se juega desde la intro hasta el jefe del nivel 7, con seis voces, cuatro trajes, 40 enemigos distintos, un tablero de jefes, tres dificultades y una contraseña que es una melodía. Lo que falta, hasta el nivel 10 y los dos finales, está en [PLAN.md](PLAN.md).
+Ya se juega desde la intro hasta el jefe del nivel 10, con seis voces, cuatro trajes, 57 enemigos distintos, un tablero de jefes, tres dificultades y una contraseña que es una melodía. Faltan las cuatro etapas del nivel oculto y los dos finales: están en [PLAN.md](PLAN.md).
 
 ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) · 512 KB de PRG + 256 KB de CHR + 8 KB de RAM · NTSC
 
@@ -45,7 +45,7 @@ Abre la ROM en cualquier emulador de NES que admita el mapper 4. Las pruebas la 
 | Izquierda / derecha | Andar. Aria echa a correr en un cuarto de segundo si mantienes la dirección |
 | A | Saltar. Cuanto más lo mantienes, más alto. Un segundo A en el aire da el impulso de BREEZE, y con WING, mantenido, vuela |
 | Abajo | Agacharse. Las balas a la altura del pecho le pasan por encima, y puede disparar agachada |
-| Arriba + A | Con el traje LEAP, salto alto |
+| A, mantenida | Con el traje LEAP, salto alto |
 | Abajo + A | Derrapar. Pasa por huecos de un bloque de alto; pulsar A otra vez lo corta con un salto. Mientras derrapa no dispara, pero no pierde la carga |
 | B | Disparo de energía (3 en pantalla como mucho) |
 | Mantener B y soltar | El especial de la voz (1 segundo). Con CRIMSON, disparo cargado: 4 de daño y atraviesa a los que destruye |
@@ -71,7 +71,7 @@ Se elige al empezar. NORMAL es el juego tal como se diseñó.
 | Daño que recibes | la mitad | el normal | la mitad más |
 | Caer al vacío o a la lava | quita 2 corazones y vuelves al último suelo firme | cuesta una vida | cuesta una vida |
 | Cápsula de corazón | llena la vida | 3 corazones | 2 corazones |
-| Cápsula con la vida ya llena | una vida extra | una vida extra | nada |
+| Cápsula con la vida ya llena, si no has muerto aún en el nivel | una vida extra | una vida extra | nada |
 | Vida del jefe | 36 | 48 | 48 |
 | El jefe pasa a su segunda fase | a media vida | a media vida | con tres cuartos |
 | Enemigos | los del mapa | los del mapa | tres más por nivel |
@@ -140,7 +140,7 @@ Se ponen desde el menú de Start y cada uno le da a Aria su color. Con un traje 
 | Traje | Cómo se consigue | Qué hace | Límite |
 |---|---|---|---|
 | **BREEZE**, rosa | se tiene desde el principio | un segundo A en el aire la impulsa, también recién empezada la caída: llega 5 bloques arriba en vez de 3 | uno por salto y gratis; frena en horizontal, así que no sirve para cruzar vacíos |
-| **LEAP**, oliva | escondido | Arriba + A: salto de 9 bloques | gasta 2 de las 16 unidades de la barra; sin ellas, salta normal |
+| **LEAP**, oliva | escondido | con A mantenida, salto de 9 bloques; soltándola antes, menos | gratis |
 | **TIDE**, turquesa | escondido | nada en cualquier dirección y las corrientes no la mueven | solo dentro del agua |
 | **WING**, plata | escondido | vuela en cualquier dirección mientras mantiene A | poco más de 3 segundos con la barra llena; no va bajo el agua |
 
@@ -169,10 +169,10 @@ Al empezar, y después de cada jefe, se elige nivel en un tablero de nueve caras
   <img src="docs/capturas/tablero-tres.png" width="256" alt="El tablero con tres jefes tachados y The Howling Pass señalado">
   <img src="docs/capturas/tablero-nueve.png" width="256" alt="El tablero con los nueve tachados y el décimo abierto en el centro">
   <br>
-  <sub>Al empezar · Con tres vencidos · Con los nueve se abre el centro: hoy no se llega, porque faltan el 8 y el 9</sub>
+  <sub>Al empezar · Con tres vencidos · Con los nueve se abre el centro</sub>
 </p>
 
-Detrás del décimo jefe habrá un **nivel oculto** de cuatro etapas. Está pendiente: el mapa que las une ya está dibujado, pero las etapas no existen y con los siete niveles de hoy no se llega a verlo.
+Detrás del décimo jefe hay un **nivel oculto** de cuatro etapas. Al vencerlo sale ya el mapa que las une; las etapas están por hacer.
 
 <p align="center">
   <img src="docs/capturas/mapa-llegada.png" width="256" alt="The Unfinished Score: un castillo con cuatro etapas unidas por un pentagrama, Aria en la primera">
@@ -185,13 +185,13 @@ Detrás del décimo jefe habrá un **nivel oculto** de cuatro etapas. Está pend
 
 - **Vida**: 8 corazones (16 puntos), y 10 al vencer al jefe de la fundición. **Vidas**: 3. Al acabarse las vidas, Start continúa desde la última baliza con 3 vidas y 0 cristales; Select va al tablero.
 - **Daño**: el rayo normal quita 1, con Surge 2 y el cargado 4.
-- **Cristales**: 20 dan una vida extra. Hay entre 18 y 27 en cada nivel.
-- **Cápsula de corazón**: recupera vida según la dificultad; con la vida llena, en EASY y NORMAL, da una vida.
+- **Cristales**: 20 dan una vida extra. Hay entre 18 y 31 en cada nivel.
+- **Cápsula de corazón**: recupera vida según la dificultad; con la vida llena, en EASY y NORMAL, da una vida, mientras no hayas muerto en ese nivel.
 - **Botes**: se guardan y llenan la vida cuando tú quieras ([Trajes y botes](#trajes-y-botes)).
 - **Surge** (rayo): unos 8 segundos de disparos con el doble de daño y carga en la mitad de tiempo. Hay uno por nivel.
 - **Balizas**: 3 puntos de control por nivel. Basta con pasar por ellas; al morir reapareces en la última.
 - **Vida extra**: hay una escondida en cada nivel. Del 3 en adelante hace falta una voz para llegar a ella.
-- **Fragmentos**: del nivel 2 en adelante hay uno escondido en cada nivel. Son las notas de la última página del réquiem, y harán falta para el final secreto.
+- **Fragmentos**: del nivel 2 al 9 hay uno escondido en cada nivel, ocho en total. Son las notas de la última página del réquiem, y harán falta para el final secreto.
 - **Peligros**: las púas quitan media vida; los fosos, una vida entera.
 - Los enemigos destruidos vuelven cuando te alejas y regresas. Lo que recoges no vuelve, salvo las cápsulas de corazón, que reaparecen si mueres. Al volver a un nivel desde el tablero está todo otra vez, menos el sabueso de un traje que ya tienes.
 - Lo que sueltan los enemigos cae al suelo, parpadea en el último segundo y desaparece a los 4 segundos.
@@ -199,7 +199,7 @@ Detrás del décimo jefe habrá un **nivel oculto** de cuatro etapas. Está pend
 
 ## Los niveles
 
-Cada jefe libera una voz, y esa voz es la que hace falta en el nivel siguiente. Tras cada jefe sale la melodía y el tablero; las vidas y los cristales se conservan.
+Los jefes del 2 al 6 liberan una voz cada uno, y esa voz es la que hace falta en el nivel siguiente. Del 8 en adelante hacen falta todas. Tras cada jefe sale la melodía y el tablero; las vidas y los cristales se conservan.
 
 Cada nivel tiene un camino que se bifurca: el corto, que no pide ningún traje, y otro, casi siempre alto, que lleva a un bote, un corazón o un traje. Varios piden volver más adelante.
 
@@ -214,8 +214,11 @@ Cada nivel tiene un camino que se bifurca: el corto, que no pide ningún traje, 
 | 5 | [The Storm Spires](#nivel-5-the-storm-spires) | The Amber Sentinel | THUNDER | WIND | THUNDER |
 | 6 | [The Drowned Aqueduct](#nivel-6-the-drowned-aqueduct) | The Azure Sentinel | WATER | THUNDER | WATER |
 | 7 | [The Ember Foundry](#nivel-7-the-ember-foundry) | The Smith | FIRE | WATER | dos corazones más |
+| 8 | [The Clockwork Gallery](#nivel-8-the-clockwork-gallery) | The Metronome | cambia | la que vence al de turno | una carga más rápida |
+| 9 | [The Crimson Keep](#nivel-9-the-crimson-keep) | Echo | cambia para vencerte | la que vence a la suya | la propia voz de Aria |
+| 10 | [The Requiem Engine](#nivel-10-the-requiem-engine) | The Maestro | ninguno, y luego los cinco | según el tubo | abre el nivel oculto |
 
-El 8, el 9 y el 10, el nivel oculto y los dos finales aún no están hechos: [PLAN.md](PLAN.md) tiene su diseño.
+El nivel oculto y los dos finales aún no están hechos: [PLAN.md](PLAN.md) tiene su diseño.
 
 ### Nivel 1: The Automaton Forest
 
@@ -315,7 +318,7 @@ Se lee de izquierda a derecha y de arriba abajo.
 
 **Caminos altos**
 - Con BREEZE, los balcones delante de las vidrieras, antes de la segunda mitad, llevan a un bote y a un corazón.
-- En la bóveda del primer tramo, al fondo de un hueco con espinos, hay un corazón y cristales. Pide WING, así que hay que volver.
+- En la bóveda del primer tramo hay un corazón y cristales. Con BREEZE, desde el escalón se sube a la repisa del estandarte y de ahí al hueco.
 
 </details>
 
@@ -603,6 +606,189 @@ Se lee de izquierda a derecha y de arriba abajo.
 **Caminos altos**
 - ⚠ **Aquí se dice dónde hay un traje.** Encima de la pasarela del último cucharón, tras una reja (BREEZE para subir y THUNDER para abrirla), está el sabueso de **WING**.
 - Al extremo del raíl del primer cucharón, en un tramo firme más bajo, hay un bote. Pide LEAP.
+
+</details>
+
+### Nivel 8: The Clockwork Gallery
+
+> *Every gear keeps time for a song without end.*
+
+La maquinaria que marca el compás del Motor. Se llega en el montacargas de la fundición.
+
+- **Todo va al compás de la música**: engranajes, agujas, cucos y cajas de sorpresas se mueven con el tictac, un compás cada segundo y medio. Escuchar ayuda tanto como mirar.
+- **Dos voces en la misma sala**: es el primer nivel que pide las cinco que has recuperado, y a veces una detrás de otra.
+- **Agujas que son suelo**: en la esfera grande se cruza de aguja en aguja, y avanzan un cuarto de vuelta por compás.
+
+<p align="center">
+  <img src="docs/capturas/nivel8-1.png" width="256" alt="Aria en un engranaje que sube, con una rueda dentada debajo">
+  <img src="docs/capturas/nivel8-2.png" width="256" alt="La esfera del reloj: una aguja hace de puente y una bailarina gira en el centro">
+  <img src="docs/capturas/nivel8-3.png" width="256" alt="El cuarto de los juguetes: una caja de sorpresas abierta sobre la cinta">
+  <br>
+  <sub>Los engranajes llevan a Aria al compás · La esfera del reloj, con las agujas por suelo · El cuarto de los juguetes</sub>
+</p>
+
+Ninguno tiene elemento salvo el soldado, que lleva el suyo en el escudo.
+
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Enemigo | Aguante | Qué hace |
+|---|---|---|---|
+| <img src="docs/capturas/enemigo8N.png" width="96" alt="Rueda dentada"> | **Rueda dentada** | 3 | Rueda, rebota en las paredes y sube escalones de un bloque |
+| <img src="docs/capturas/enemigo8O.png" width="96" alt="Soldado de cuerda"> | **Soldado de cuerda** | 3 | Avanza a tirones. Su escudo lo para todo de frente menos la voz que lo vence, que se lo rompe de un toque: FIRE el de hielo, THUNDER el de agua |
+| <img src="docs/capturas/enemigo8Q.png" width="96" alt="Cuco"> | **Cuco** | 2 | Asoma medio segundo antes de salir de su casilla, cada cuatro compases, y vuelve a entrar |
+| <img src="docs/capturas/enemigo8X.png" width="96" alt="Caja de sorpresas"> | **Caja de sorpresas** | 3 | Parece un bloque con una estrella, y se puede pisar. La tapa tiembla y la cabeza salta, siempre a compás. Cerrada no recibe daño |
+| <img src="docs/capturas/enemigo8Y.png" width="96" alt="Ratón de cuerda"> | **Ratón de cuerda** | 1 | Corre tres segundos y se para uno a darse cuerda. Tan bajo que hay que agacharse para darle |
+| <img src="docs/capturas/enemigo8Z.png" width="96" alt="Bailarina"> | **Bailarina** | 3 | Mientras gira devuelve los disparos. Cada dos compases se para un momento: es cuando se le da |
+
+<table>
+<tr>
+<td width="282"><img src="docs/capturas/jefe8-pendulo.png" width="256" alt="El péndulo barre la arena por encima de Aria, que se agacha, y The Metronome espera a la derecha"><br><img src="docs/capturas/jefe8-agujas.png" width="256" alt="Las agujas de la esfera caen sobre media arena y Aria está en la otra media"></td>
+<td><b>El jefe: The Metronome</b> · 64 de vida, de un elemento que cambia cada cuatro compases<br><br>Su color dice cuál es, y una campana avisa antes del cambio: ponte la voz que lo vence. Un péndulo barre la arena, y su sombra pasa un compás antes: agáchate. Suelta dos ruedas que rebotan y da una campanada con una onda a cada lado: salta.<br><br><b>Segunda fase</b>: el compás se acelera, con la música, y las <b>agujas de la esfera del fondo</b> caen sobre media arena cada vez. Hay que cambiar de lado a cada compás.<br><br>No guarda ninguna voz: al vencerlo, el disparo se carga en dos tercios del tiempo.</td>
+</tr>
+</table>
+
+<details>
+<summary><b>El mapa entero y la ruta, con sus secretos</b> (29 cristales)</summary>
+
+<img src="docs/capturas/nivel8-mapa.png" alt="El nivel 8 entero, en tres filas de cuatro pantallas">
+
+Se lee de izquierda a derecha y de arriba abajo.
+
+- El montacargas y el primer engranaje, sin peligro debajo.
+- Una barricada de madera y, detrás, un vacío de 7 bloques: FIRE y luego WIND. De las tablas sale corriendo un ratón.
+- Tres engranajes a compás y dos ruedas sueltas.
+- Un ventilador y un conductor: ICE para las aspas y THUNDER abre la reja antes de que vuelvan a girar. Primera baliza.
+- Dos soldados de cuerda, uno con escudo de hielo y otro de agua.
+- Dos rutas: por la viga se va a la vida escondida, detrás de una llama que apaga WATER; por la zanja se sigue, con una rueda y el primer cuco.
+- Lava de 9 bloques con el techo bajo y un ventilador que te echa de las rocas: WATER e ICE. Al otro lado, un bloque con una estrella que no es un bloque.
+- La esfera del reloj, con una bailarina en el centro y la segunda baliza. El fragmento está dentro: se abre cuando las dos agujas marcan las doce.
+- El cuarto de los juguetes, sobre una cinta: dos cajas de sorpresas, un ratón y un cuco.
+- Una reja al otro lado de un vacío de 7: THUNDER la abre desde aquí y WIND cruza. Detrás, una bailarina y un soldado guardan el Surge.
+- Antesala con la tercera baliza y una cápsula. El tictac se acelera.
+
+**Caminos altos**
+- Encima del techo de la lava hay un bote. Pide LEAP.
+- Sobre el vacío de la reja, en una viga suelta, hay un corazón y cristales a los que solo se llega volando: pide WING.
+
+</details>
+
+### Nivel 9: The Crimson Keep
+
+> *Five singers sleep inside. Something else is awake.*
+
+El castillo que se ve al fondo desde la pantalla de título y desde el primer nivel. En sus salas duermen las cinco cantoras, cada una en una urna de cristal.
+
+- **La campana**: toca cada cinco segundos, y con cada toque los guardias, las gárgolas y las armaduras cambian de elemento y de color, en el orden de la rueda.
+- **Cinco salas, una por voz**: fuego, hielo, viento, trueno y agua.
+- **Cantores que protegen**: mientras uno canta, nadie más recibe daño.
+
+<p align="center">
+  <img src="docs/capturas/nivel9-1.png" width="256" alt="La sala del fuego: una barricada de madera, un candelabro que cae y una cantora dormida en su urna">
+  <img src="docs/capturas/nivel9-2.png" width="256" alt="El salón de las armaduras: una de ellas no es de adorno">
+  <img src="docs/capturas/nivel9-3.png" width="256" alt="Las cinco urnas juntas y un sexto hueco vacío">
+  <br>
+  <sub>La sala del fuego, con la primera cantora en su urna · Una de las armaduras no es de adorno · Las cinco urnas, y un sexto hueco</sub>
+</p>
+
+Los que cambian con la campana llevan el color de su elemento: mira antes de elegir voz.
+
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Enemigo | Aguante | Qué hace |
+|---|---|---|---|
+| <img src="docs/capturas/enemigo9E.png" width="96" alt="Guardia real"> | **Guardia real** | 3 | Un guardián con escudo, de un elemento distinto a cada campanada |
+| <img src="docs/capturas/enemigo9D.png" width="96" alt="Gárgola"> | **Gárgola** | 2 | Quieta como una estatua hasta que pasas por debajo; entonces se tira |
+| <img src="docs/capturas/enemigo9N.png" width="96" alt="Candelabro"> | **Candelabro** | 1 | Tiembla y cae |
+| <img src="docs/capturas/enemigo9O.png" width="96" alt="Cantor de palacio"> | **Cantor de palacio** | 3 | No ataca. Mientras canta, los demás no reciben daño: véncelo primero |
+| <img src="docs/capturas/enemigo9Q.png" width="96" alt="Armadura"> | **Armadura** | 4 | Parece un adorno. Cuando ya has pasado, cruje medio segundo y te lanza la alabarda por la espalda, a la altura del pecho |
+| <img src="docs/capturas/enemigo9X.png" width="96" alt="Espejo"> | **Espejo** | 1 | No ataca, pero te devuelve los toques. Lo rompe un especial de cualquier voz |
+
+<table>
+<tr>
+<td width="282"><img src="docs/capturas/jefe9-cargado.png" width="256" alt="Echo, frente a Aria en el salón del trono, brilla antes de soltar su disparo cargado"><br><img src="docs/capturas/jefe9-voz.png" width="256" alt="Echo usa el especial de la voz que está cantando"></td>
+<td><b>El jefe: Echo</b> · un elemento que cambia para vencer a tu voz<br><br>Es el Centinela del nivel 1, reconstruido: oyó a Aria en aquel combate y la copia. Cada cinco segundos canta la voz que vence a la tuya, y lo avisa: entonces te toca cambiar a ti. Contra CRIMSON se queda sin elemento. Dispara al pecho (agáchate), derrapa (salta) y suelta un disparo cargado (salta).<br><br><b>Segunda fase</b>: usa también el <b>especial de la voz que esté cantando</b>: embestida, escarcha, torbellino, rayos u ola.<br><br>Al vencerlo, Aria se queda con su propia voz: ya no hace falta que la preste nadie. Sonará en el último combate.</td>
+</tr>
+</table>
+
+<details>
+<summary><b>El mapa entero y la ruta, con sus secretos</b> (21 cristales)</summary>
+
+<img src="docs/capturas/nivel9-mapa.png" alt="El nivel 9 entero, en tres filas de cuatro pantallas">
+
+Se lee de izquierda a derecha y de arriba abajo.
+
+- Puente levadizo y patio, con dos guardias reales que cambian de color cuando toca la campana.
+- Sala del fuego: barricadas y dos candelabros. Al fondo duerme la primera cantora.
+- Sala del hielo: dos ventiladores enfrentados, un guardia y la primera gárgola.
+- Sala del viento: una galería rota con un vacío de 7. La primera baliza está al llegar.
+- Un cantor de palacio con dos guardias.
+- Dos rutas: el salón, con su fila de armaduras, o las vigas, con dos gárgolas. La vida escondida está tras un ventilador, que se para con ICE.
+- Sala del trueno: tres conductores, en el orden que marcan las vidrieras. El último está detrás del primer espejo.
+- Sala del agua: lava de 9 bloques con el techo bajo y dos gárgolas. Segunda baliza.
+- Gran salón: un cantor, un guardia, una armadura y un espejo. El espejo que no refleja a Aria es una puerta, y detrás está el fragmento.
+- Escalera de honor con dos candelabros y un guardia. Surge arriba.
+- Las cinco urnas, juntas, y un sexto hueco vacío. Tercera baliza y cápsula.
+
+**Caminos altos**
+- En la galería rota, sobre una repisa, hay un bote. Pide BREEZE.
+- En el desván, encima del techo de la lava, un corazón y cristales. Pide WING.
+
+</details>
+
+### Nivel 10: The Requiem Engine
+
+> *One song. One last note.*
+
+Detrás del trono está el órgano, y dentro, el Motor. Se abre cuando has vencido a los otros nueve.
+
+- **No enseña nada nuevo**: es todo lo aprendido, junto.
+- **Cada baliza calla un canal de la música**: al llegar al jefe solo queda el bajo.
+- **Teclas y pentagramas**: cada tecla se hunde al pisarla y suelta una nota, y las cinco líneas del pentagrama son plataformas.
+
+<p align="center">
+  <img src="docs/capturas/nivel10-1.png" width="256" alt="Aria sobre una línea del pentagrama mientras tres notas lo recorren">
+  <img src="docs/capturas/nivel10-2.png" width="256" alt="Un tubo del órgano sube a Aria con su soplido">
+  <img src="docs/capturas/nivel10-3.png" width="256" alt="Tres coristas cantan a la vez y su onda cruza la pantalla">
+  <br>
+  <sub>Las cinco líneas del pentagrama son suelo · Los tubos soplan a compás y te suben · Tres coristas cantan juntos</sub>
+</p>
+
+Las notas son de FIRE o de WIND, y cambian todas a la vez cada cuatro compases. Los demás no tienen elemento.
+
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Enemigo | Aguante | Qué hace |
+|---|---|---|---|
+| <img src="docs/capturas/enemigo10E.png" width="96" alt="Guardia real"> | **Guardia real** | 3 | El del castillo. Aquí no hay campana: no cambia |
+| <img src="docs/capturas/enemigo10N.png" width="96" alt="Nota"> | **Nota** | 1 | Recorre una línea del pentagrama. Naranja es FIRE; verde, WIND |
+| <img src="docs/capturas/enemigo10O.png" width="96" alt="Tubo"> | **Tubo** | no se rompe | No es un enemigo: sopla a compás y sube a Aria |
+| <img src="docs/capturas/enemigo10Q.png" width="96" alt="Fuelle"> | **Fuelle** | 4 | El de los molinos, conectado al órgano: sopla a compás |
+| <img src="docs/capturas/enemigo10X.png" width="96" alt="Batuta"> | **Batuta** | 3 | Flota marcando el compás. Al cuarto tiempo te señala medio segundo y lanza una esquirla recta |
+| <img src="docs/capturas/enemigo10Y.png" width="96" alt="Corista"> | **Corista** | 2 | Toman aire medio segundo y cantan juntos. Con tres, la onda cruza la pantalla a la altura del pecho; cuantos menos quedan, menos llega |
+
+<table>
+<tr>
+<td width="282"><img src="docs/capturas/jefe10-maestro.png" width="256" alt="El Maestro dirige desde el balcón y tres líneas del pentagrama brillan antes de las notas"><br><img src="docs/capturas/jefe10-tubos.png" width="256" alt="Uno de los cinco tubos del órgano suena y ataca; los demás callan"></td>
+<td><b>El jefe: The Maestro</b> · dos barras: la suya, de 32, y la del órgano<br><br>Dirige desde el balcón. Hace brillar tres líneas del pentagrama y por ellas entran tres notas: la baja se salta o se pasa agachada, según cuál sea. Te señala con la batuta y lanza una esquirla. Y cada poco baja al teclado: es cuando mejor se le pega.<br><br><b>Segunda fase</b>: se sienta al órgano y toca contra ti los <b>cinco tubos</b>, uno por elemento. Solo recibe daño el que suena, en la boca, y la voz que lo vence le hace el doble. Cada uno ataca a su manera: llamas, carámbanos, viento con plumas, rayos y burbujas. Si caes aquí, vuelves a esta fase.<br><br>Al callar el último, el órgano se abre: detrás está el <a href='#el-tablero'>nivel oculto</a>.</td>
+</tr>
+</table>
+
+<details>
+<summary><b>El mapa entero y la ruta, con sus secretos</b> (25 cristales)</summary>
+
+<img src="docs/capturas/nivel10-mapa.png" alt="El nivel 10 entero, en tres filas de cuatro pantallas">
+
+Se lee de izquierda a derecha y de arriba abajo.
+
+- Dentro del órgano: la música suena con sus cuatro canales y un tubo de aire sube a Aria.
+- Un teclado: cada tecla se hunde y suelta una nota por el pentagrama.
+- Las cinco líneas del pentagrama, como plataformas, con notas de fuego y de viento.
+- Dos tubos que soplan a compás. En la primera baliza calla un canal.
+- Tubos que suben y bajan y, entre ellos, un guardia.
+- Dos rutas entre los fuelles, con una nota suelta. La vida escondida está tras una reja, que abre THUNDER.
+- Un vacío de 8 sobre el fuelle mayor. Al otro lado, la primera batuta.
+- Lava de la caldera, 9 bloques con el techo bajo, y un fuelle que te empuja fuera de las rocas. En la segunda baliza calla otro canal.
+- Dos rejas con sus conductores: tras la primera cantan tres coristas y tras la segunda hay un guardia.
+- El último pentagrama, con una nota, una batuta y dos coristas. Surge.
+- En la tercera baliza queda solo el bajo. Dos cápsulas antes del teclado mayor.
+
+**Caminos altos**
+- En un balcón, cinco bloques por encima del teclado y entre los tubos, hay un bote. Pide BREEZE.
+- En otro balcón más alto, sobre el fuelle mayor, un corazón y cristales. Pide WING.
 
 </details>
 

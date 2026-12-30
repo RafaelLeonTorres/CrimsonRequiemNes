@@ -69,6 +69,7 @@ SCR_STORY    = 3         ; la intro
 SCR_NEXT     = 4         ; lo que sigue a un nivel vencido
 SCR_BOARD    = 5         ; el tablero; con los diez jefes vencidos, el mapa
 SCR_CARD     = 6         ; el rótulo del nivel `world`, y el nivel
+SCR_ENDING   = 7         ; el final: lo abre el jefe de la última etapa
 
 ; del 1 al 11, los enemigos y las plataformas (OBJ_W, OBJ_D... OBJ_M): su código está en el banco del nivel
 OBJ_CRYSTAL = 12      ; de aquí en adelante, objetos que lleva el motor
@@ -141,12 +142,12 @@ BREEZE_LATE  = 4         ; hasta esta velocidad de caída aún impulsa
 BREEZE_MAX   = $0100     ; lo que puede correr desde el impulso hasta tocar suelo
 BREEZE_SLOW  = $0040     ; y si lo ha dado cayendo
 LEAP_VEL     = $0826     ; 9 bloques
-LEAP_COST    = 2
 SWIM_VEL     = $0180     ; TIDE
 SWIM_ACCEL   = $20
 FLY_VEL      = $0180     ; WING
 FLY_TIME     = 12        ; cuadros por unidad de la barra
 HINT_TIME    = 150
+HINT_FAN     = 5
 FILL_TIME    = 3         ; el bote da un punto cada 3 cuadros
 ENERGY_FULL  = 16
 SPECIAL_COST = 4
@@ -280,6 +281,7 @@ charge:       .res 1
 dead_timer:   .res 1
 hp:           .res 1
 lives:        .res 1
+fallen:       .res 1     ; 1 = ya ha muerto en este nivel: las cápsulas dejan de dar vidas
 crystals:     .res 1
 total_crystals: .res 1
 surge_timer:  .res 2
@@ -460,12 +462,12 @@ menu_voice:  .res 1      ; la voz y el traje que llevaba al abrir
 menu_suit:   .res 1
 filling:     .res 1      ; 1 = un bote está llenando la vida
 fill_t:      .res 1
-hint_t:      .res 1      ; cuadros que quedan del aviso de cómo se usa el traje
+hint_t:      .res 1      ; cuadros que quedan del aviso de la segunda línea
+hint_n:      .res 1      ; cuál: 1 a 4, cómo se usa el traje; HINT_FAN, con qué se para un ventilador
 ; lo que hacen los trajes
 lifted:      .res 1      ; BREEZE ya ha impulsado en este salto: 1 subiendo, 2 cayendo
 jump_y:      .res 1      ; la y del último suelo
 leapt:       .res 1      ; 1 = este salto ha sido de LEAP, hasta pisar suelo
-leaping:     .res 1      ; 1 = subiendo de un salto de LEAP: soltar A no lo recorta
 flying:      .res 1      ; 1 = WING en vuelo
 fly_t:       .res 1
 kick:        .res 1      ; 1 = TIDE en un impulso de A: manda la gravedad hasta que deja de subir
@@ -477,6 +479,8 @@ bub_clock:   .res 1
 bub_t:       .res 1      ; la burbuja de TIDE: cuadros y sitio
 bub_x:       .res 2
 bub_y:       .res 1
+boss_more:   .res 1      ; 1 = al vaciarse su barra no cae: cambia de fase y tiene otra (la pone el banco)
+white:       .res 1      ; 1 = Aria canta con todas las voces: blanca, pega doble y su barra no baja (la pone el banco del jefe)
 .assert * <= $0780, "la página $07 invade lo que es de los niveles"
 .ende
 
@@ -495,6 +499,7 @@ spawn_row   = $6F40
 spawn_type  = $6F80
 spawn_param = $6FC0
 mt_kind     = $7000   ; por bloque: su efecto (K_x), 0 si no tiene
+spawn_kept  = $7080   ; lo recogido en la etapa, mientras hay una arena prestada
 
 .enum $0600
 mus_on:       .res 1
@@ -503,6 +508,10 @@ mus_bank:     .res 1
 mus_paused:   .res 1
 mus_tempo:    .res 1
 mus_tick:     .res 1
+; el reloj de la música: sale del mismo contador que lo que suena
+mus_beat:     .res 1     ; paso del compás, 0 a 15
+mus_bar:      .res 1     ; compás, 0 a 255
+mus_frame:    .res 1     ; cuadro del compás: de 0 a 16*mus_tempo-1
 mus_wait:     .res 4
 mus_inst:     .res 4
 mus_vol:      .res 4
@@ -515,10 +524,18 @@ sfx_on:       .res 2     ; 0 pulso 2, 1 ruido
 sfx_prio:     .res 2
 sfx_first:    .res 1
 snd_lock:     .res 1
+mus_mute:     .res 1     ; canales callados de la música: bit 0 pulso 1, bit 1 pulso 2, bit 3 ruido
 ; lo que se conserva entre niveles y en la contraseña (esta página no se borra al empezar un nivel)
 suit:         .res 1     ; traje puesto: 0 ninguno, S_BREEZE... Con un traje, voice es V_CRIMSON
 suits:        .res 1     ; los que tiene: bit 0 BREEZE (siempre), 1 LEAP, 2 TIDE, 3 WING
 tanks:        .res 1     ; botes de vida guardados, de 0 a MAX_TANKS
 unveil:       .res 1     ; 1 = se acaba de vencer por primera vez: el tablero o el mapa lo enseñan
 open_levels:  .res 1     ; LEVEL_COUNT: los que se ven en el tablero (las pruebas lo suben para ver lo que vendrá)
+boss_part:    .res 1     ; 1 = el jefe 10 va por su segunda barra: se vuelve ahí al morir, y se olvida al salir del nivel
+; las puertas de la etapa II, que llevan a la arena de otro nivel (arena_borrow)
+loan:         .res 1     ; el nivel prestado, de 1 a 7; 0 = ninguno. world sigue siendo la etapa
+sealed:       .res 1     ; puertas con el jefe ya vencido: bit 0 = el del nivel 1. Se olvidan al entrar de nuevo
+at_door:      .res 1     ; 1 = al empezar, Aria sale de door_x, door_y y no de la baliza
+door_x:       .res 2
+door_y:       .res 1
 .ende

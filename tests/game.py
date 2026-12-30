@@ -35,7 +35,7 @@ BEATS = {FIRE: ICE, ICE: WIND, WIND: THUNDER, THUNDER: WATER, WATER: FIRE}      
 FLOOR = 148                       # py de Aria de pie en la fila 11, la del suelo llano
 MAX_CAM = 192 * 16 - 256
 STAGE = 40                        # primera columna del escenario de stage()
-GROUP_LIMIT = 150                 # segundos: un grupo que tarda más está colgado
+GROUP_LIMIT = 150 * int(os.environ.get("NES_LENTO", 1))      # segundos: un grupo que tarda más está colgado. NES_LENTO=5, si la máquina va cargada
 
 
 def kind(letter):
@@ -83,8 +83,8 @@ class Game:
         return self.rom_bytes[self.e.offsets[label]:][:count]
 
     def level_data(self, name, count):
-        """Lo que hay en esa dirección en el banco del nivel actual."""
-        return self.rom_bytes[self.e["world"] * 0x2000 + self.e.symbols[name] - 0xA000:][:count]
+        """Lo que hay en esa dirección en el banco del nivel actual, o del que haya prestado."""
+        return self.rom_bytes[(self.e["loan"] or self.e["world"] + 1) * 0x2000 - 0x2000 + self.e.symbols[name] - 0xA000:][:count]
 
     def objects(self, *kinds):
         base = self.e.symbols["o_type"]
@@ -515,7 +515,9 @@ def columns_with(g, area, *names):
 def place_key(g, step, windy):
     """Lo que distingue un sitio de otro para el explorador: dónde está (de step en step píxeles), si viene corriendo, su voz, cómo ha dejado el mapa y dónde van las plataformas."""
     e, at = g.e, g.e.symbols
-    boats = tuple((e[at["o_x"] + i] >> 4, e[at["o_y"] + i] >> 4) for i in g.objects(PLATFORM))
+    # solo las plataformas de cerca: las del nivel 8 no paran nunca, y las lejanas multiplicaban los sitios
+    boats = tuple((e[at["o_x"] + i] >> 4, e[at["o_y"] + i] >> 4) for i in g.objects(PLATFORM)
+                  if abs(e[at["o_x"] + i] + 256 * e[at["o_xh"] + i] + 16 - e["px", 2]) < 112)
     return (e["px", 2] // step, e["py", 2] // 8, e["pvx", 2] >> 9 == 1, wearing(g), e["px", 2] // 16 in windy and e["gust_dir"], boats, hash(bytes(memoryview(e.wram)[:0xC00])))
 
 

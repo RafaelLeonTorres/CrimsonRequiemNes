@@ -102,7 +102,7 @@ def test_cursor(g, states):
 
 
 def test_tenth(g, states):
-    """Del décimo se baja a las nueve casillas y se vuelve."""
+    """Del décimo se baja a las nueve casillas y se vuelve, y con los nueve vencidos se entra."""
     e = g.e
     open_hub(g, states, 9, levels=9)
     moves(g, [("DOWN", 4)])
@@ -117,7 +117,7 @@ def test_tenth(g, states):
     for button in ("A", "START"):
         open_hub(g, states, 9)
         e.press(button, 60)
-        check(e["state"] == BOARD, "deja entrar en el décimo, que no existe")
+        check((e["state"], e["world"]) == (INTRO, TENTH), f"con los nueve vencidos no se entra en el décimo: estado {e['state']}, {e['world']}")
     check(e["lag_count"] == 0, f"{e['lag_count']} cuadros perdidos")
 
 
@@ -127,17 +127,16 @@ def test_enter(g, states):
         open_hub(g, states, 3, checkpoint=2)
         moves(g, [("RIGHT", 1)])
         e[e.symbols["spawn_state"] + 5] = 3
+        e["fallen"] = 1
         e.press(button, 45)
         got = [e[k] for k in ("state", "world", "checkpoint", "reach")]
         check(got == [INTRO, 1, 0, 3], f"{button} deja {got}")
         check("THE IRON CATHEDRAL" in text(g), "no sale su rótulo")
         wait_play(g)
         check(e[e.symbols["spawn_state"] + 5] != 3, "lo recogido otra vez no vuelve")
-    last = e.symbols["LEVEL_COUNT"]        # el que sigue al último que hay: se ve y no existe
-    open_hub(g, states, last, levels=10)
-    check(e["bd_cur"] == (TENTH if last == 9 else CELL_LEVEL.index(last)), f"empieza en {e['bd_cur']}")
-    e.press("A", 60)
-    check(e["state"] == BOARD, "deja entrar en un nivel que no existe")
+        check(not e["fallen"], "en un nivel recién empezado, la cápsula no da su vida")
+    open_hub(g, states, TENTH)             # ya están los diez: con nueve vencidos el cursor va al centro
+    check(e["bd_cur"] == TENTH, f"empieza en {e['bd_cur']}")
     e.press("SELECT", 30)
     check(e["state"] == BOARD, "SELECT lleva a un mapa que aún no toca")
 
@@ -311,9 +310,15 @@ def test_map(g, states):
             e.press(button, 40)
             check(e["mp_goal"] == want_stage * 24 == e["mp_pos"], f"reach {reach}: {button} lleva a {e['mp_pos']}")
             check(STAGE_NAMES[want_stage] in text(g), f"reach {reach}: no dice {STAGE_NAMES[want_stage]}")
+        saved, stage_ = e.save(), e["mp_goal"] // 24
         for button in ("A", "START"):
+            e.load(saved)
             e.press(button, 40)
-            check(e["state"] == MAP, "deja entrar en una etapa que no existe")
+            if e.symbols["LEVEL_COUNT"] <= 10 + stage_:
+                check(e["state"] == MAP, "deja entrar en una etapa que no existe")
+                continue
+            check((e["state"], e["world"]) == (INTRO, 10 + stage_), f"{button} no entra en la etapa {stage_ + 1}: estado {e['state']}")
+            wait_play(g)
     check(e["lag_count"] == 0, f"{e['lag_count']} cuadros perdidos")
 
 

@@ -56,6 +56,9 @@ boot:
 .include "board.asm"
 .include "../build/gen/board.asm"
 
+.bank BANK_ENDING, $A000
+.include "ending.asm"
+
 .include "../build/gen/music.asm"
 .include "../build/gen/scenes.asm"
 
@@ -106,6 +109,27 @@ boot:
 .include "../build/gen/level7.asm"
 .include "bank.asm"
 .include "world7.asm"
+.endscope
+
+.bank BANK_LEVEL+7, $A000
+.scope world8
+.include "../build/gen/level8.asm"
+.include "bank.asm"
+.include "world8.asm"
+.endscope
+
+.bank BANK_LEVEL+8, $A000
+.scope world9
+.include "../build/gen/level9.asm"
+.include "bank.asm"
+.include "world9.asm"
+.endscope
+
+.bank BANK_LEVEL+9, $A000
+.scope world10
+.include "../build/gen/level10.asm"
+.include "bank.asm"
+.include "world10.asm"
 .endscope
 
 .bank BANK_ROOM, $A000
@@ -162,4 +186,25 @@ boot:
 .include "../build/gen/boss7.asm"
 .include "bank.asm"
 .include "boss7.asm"
+.endscope
+
+.bank BANK_BOSS+7, $A000
+.scope boss8
+.include "../build/gen/boss8.asm"
+.include "bank.asm"
+.include "boss8.asm"
+.endscope
+
+.bank BANK_BOSS+8, $A000
+.scope boss9
+.include "../build/gen/boss9.asm"
+.include "bank.asm"
+.include "boss9.asm"
+.endscope
+
+.bank BANK_BOSS+9, $A000
+.scope boss10
+.include "../build/gen/boss10.asm"
+.include "bank.asm"
+.include "boss10.asm"
 .endscope

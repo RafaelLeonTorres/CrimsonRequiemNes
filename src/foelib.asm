@@ -553,3 +553,36 @@ foe_spawn:
     ldx obj_i
     sec
     rts
+
+; Devuelve un toque (bailarina, espejo): X = disparo, Y = enemigo. Lo gasta y sale una bala hacia atrás a 3 px por cuadro. C=1.
+foe_reflect:
+    cpx #BODY             ; la embestida es Aria misma: solo rebota
+    beq @clink
+    jsr shot_spend        ; antes: su chispa usa cx y cy
+    lda s_x,x
+    sta cx
+    lda s_xh,x
+    sta cx+1
+    lda s_y,x
+    sec
+    sbc #2
+    sta cy
+    lda #0
+    sta cy+1
+    sta tmp
+    sta tmp+2
+    sta tmp+3
+    lda #3
+    ldy s_dir,x
+    bne @back
+    lda #<-3
+@back:
+    sta tmp+1
+    lda #EB_ORB
+    jsr ebullet_spawn     ; cambia X
+@clink:
+    jsr clink
+    ldy hit_i
+    ldx shot_i
+    sec
+    rts

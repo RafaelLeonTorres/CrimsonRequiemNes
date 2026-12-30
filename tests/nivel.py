@@ -19,6 +19,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import game
 from game import *  # noqa: F401,F403
 import assets
 from cpu import frozen
@@ -27,6 +28,7 @@ CORES = ("fceumm", "mesen", "nestopia")
 ELEMENTS = {"ninguno": 0, "FIRE": 1, "ICE": 2, "WIND": 3, "THUNDER": 4, "WATER": 5}
 PRIZES = {"vida": "L", "fragmento": "J", "Surge": "U"}
 STEPS = {(4, "J"): "O"}           # premios a los que se llega subiéndose a ese enemigo, congelado con ICE
+STAGES = {11: "I", 12: "II", 13: "III", 14: "IV"}      # las etapas del nivel oculto: `### Etapa I: Kyrie`
 NEW_PRIZES = {"bote": "$", "traje": "@", "corazón": "H"}
 NEW_TITLE = "### Caminos y premios nuevos en los niveles 1 a 7"
 SUITS = {name: suit for suit, name in SUIT_NAMES.items()}
@@ -43,9 +45,9 @@ def table_rows(text):
 
 
 def plan(level):
-    """Enemigos {letra: (elemento, vida)} y, por tramo, letras, letras de HARD, voces de sus puertas y premios {letra: voz}."""
+    """Enemigos {letra: (elemento, vida)} y, por tramo, letras, letras de HARD, puertas (las voces que abren cada una) y premios {letra: voz}."""
     text = (ROOT / "PLAN.md").read_text(encoding="utf-8")
-    title = f"### Nivel {level}:" if level > 2 else "### Niveles 1 y 2:"
+    title = f"### Etapa {STAGES[level]}:" if level in STAGES else f"### Nivel {level}:" if level > 2 else "### Niveles 1 y 2:"
     check(title in text, f"PLAN.md no tiene el nivel {level}")
     rows = table_rows(text.split(title)[1].split("\n### ")[0])
     foes, chunks, inside = {}, [dict(foes="", hard="", gates=[], prizes={}, beacon=0, capsules=0) for _ in range(12)], level > 2
@@ -60,7 +62,7 @@ def plan(level):
         elif row[0].isdigit() and len(row) == 6:
             extra = row[5]
             chunks[int(row[0])] = dict(
-                foes=row[2].replace(" ", ""), hard=row[3].replace(" ", ""), gates=[VOICES.index(v) for v in row[4].split(", ") if v],
+                foes=row[2].replace(" ", ""), hard=row[3].replace(" ", ""), gates=[tuple(VOICES.index(v) for v in gate.split(" o ")) for gate in row[4].split(", ") if gate],
                 prizes={ch: next((i for i, v in enumerate(VOICES) if re.search(rf"{name} \({v}\)", extra)), 0) for name, ch in PRIZES.items() if name in extra},
                 beacon=int((re.findall(r"★(\d)", extra) or [0])[0]), capsules=int((re.findall(r"(\d) cápsulas", extra) or ["cápsula" in extra])[0]))
     if level == 2:                    # el único con fragmento de los dos que ya estaban
@@ -79,9 +81,19 @@ def useful(level, voices):
     return tuple(v for v in voices if v == WIND or kinds & ACTS.get(v, set()))
 
 
-def explorers(level, without=None):
-    """Lo que lleva el explorador: BREEZE, que hace de CRIMSON, y las voces útiles, menos la que se diga."""
-    return (BREEZE, *useful(level, [v for v in voices_at(level) if v != without]))
+def explorers(level, *without):
+    """Lo que lleva el explorador: BREEZE, que hace de CRIMSON, y las voces útiles, menos las que se digan."""
+    return (BREEZE, *useful(level, [v for v in voices_at(level) if v not in without]))
+
+
+def start_level(g, states, level, **how):
+    """El de game.py; la etapa II, con sus siete puertas ya selladas: aquí se mira el camino, no los jefes."""
+    state = game.start_level(g, states, level, **how)
+    if level == 12:
+        g.e["sealed"] = 0x7F
+        g.run(2)
+        state = g.e.save()
+    return state
 
 
 def new_prizes(level):
@@ -151,7 +163,7 @@ def job_cross(level, part):
     if e["hp"] < e["max_hp"]:
         return f"FALLO al reaparecer en la baliza {part} le pegan antes de que pueda moverse", 0, 0
     goal = (lambda: e["boss_state"]) if part == 3 else (lambda: e["checkpoint"] > part)
-    state, way, tried = search(G, start, goal, explorers(level))
+    state, way, tried = route(level, start, goal, explorers(level))
     if not state:
         return f"FALLO de la baliza {part} no se llega a la siguiente: lo más lejos, x={way} (tramo {way // 256}, columna {way % 256 // 16})", 0, 0
     e.load(start)
@@ -159,9 +171,20 @@ def job_cross(level, part):
     for move in way:
         if isinstance(move, int):
             use(G, move)
+            if level in BY_CHUNKS and not isinstance(move, Voice):
+                e.run(1)                    # como en la búsqueda: si no, el reloj se corre
             continue
-        before = e.save()
+        before, clean = e.save(), None
+        if level in BY_CHUNKS:              # disparando se descuadra y se queda contra una puerta: se mira antes dónde debe acabar
+            for pressed in presses(G, move):
+                if e["dead_timer"] or e["boss_state"]:
+                    break
+                e["invuln"], e["hp"], e["energy"] = 60, e["max_hp"], 16
+                e.run(1, *pressed)
+            clean = e["px", 2]
+            e.load(before)
         for tries in range(2):            # si con los disparos se cae, la repite sin disparar
+            counted = [0, 0]
             for n, pressed in enumerate(presses(G, move)):
                 if e["dead_timer"] or e["boss_state"]:
                     break
@@ -173,8 +196,11 @@ def job_cross(level, part):
                     if y < 239:
                         lines.update(range(y, y + 16))
                 top = max(lines.values(), default=0)
-                most, frames, crowded = max(most, top), frames + 1, crowded + (top > 8)
-            if not e["dead_timer"]:
+                most, counted = max(most, top), [counted[0] + 1, counted[1] + (top > 8)]
+            astray = clean is not None and abs(e["px", 2] - clean) > 12
+            if clean is None or tries or not (e["dead_timer"] or astray):
+                frames, crowded = frames + counted[0], crowded + counted[1]
+            if not (e["dead_timer"] or astray and not tries):
                 break
             e.load(before)
     lost = (e["lag_count"] - lag) % 256
@@ -187,10 +213,78 @@ def job_foot(level, part):
     """Ningún traje hace falta para terminar: de una baliza a la siguiente sin BREEZE ni ningún otro."""
     start = start_level(G, STATES, level, checkpoint=part)
     goal = (lambda: G.e["boss_state"]) if part == 3 else (lambda: G.e["checkpoint"] > part)
-    state, way, _ = search(G, start, goal, (CRIMSON, *useful(level, voices_at(level))), limit=30000)
+    state, way, _ = route(level, start, goal, (CRIMSON, *useful(level, voices_at(level))), limit=30000)
     if not state:
         return f"FALLO de la baliza {part} no se llega a la siguiente sin trajes: lo más lejos, x={way} (tramo {way // 256}, columna {way % 256 // 16})"
     return f"baliza {part} sin ningún traje: {len(way)} jugadas"
+
+
+# En el nivel 8 las plataformas no paran nunca y cada sitio se multiplica: se busca tramo a tramo y sin irse lejos hacia atrás
+BY_CHUNKS = (8,)
+LONG = {8: 40000, 9: 12000}               # y con seis voces, las búsquedas que hay que agotar son largas
+
+
+class Voice(int):
+    """La voz con la que empieza la búsqueda de un tramo: se pone sin gastar un cuadro."""
+
+
+def shorten(start, way, done):
+    """El explorador da muchas vueltas: quita de su camino las jugadas sin las que también se llega."""
+    e = G.e
+
+    def replay(moves):
+        e.load(start)
+        for i, move in enumerate(moves):
+            if isinstance(move, Voice):
+                use(G, move)
+            elif not do_move(G, move):
+                break
+            elif done():
+                return e.save(), moves[:i + 1]
+        return None
+    best = replay(way)
+    check(best, "el camino no se repite igual")
+    size = len(best[1]) // 2
+    while size:
+        i = 0
+        while i < len(best[1]):
+            shorter = replay(best[1][:i] + best[1][i + size:])
+            if shorter:
+                best = shorter
+            else:
+                i += size
+        size //= 2
+    return best
+
+
+def route(level, start, done, voices, limit=6000, upto=None):
+    """Como search hasta done() (o hasta la x upto); en los niveles de BY_CHUNKS, de tramo en tramo."""
+    e = G.e
+    if level not in BY_CHUNKS:
+        if level == 9:                      # con voces y trajes de más la búsqueda no sale del tramo 6: bastan las que el nivel pide
+            voices = (CRIMSON, *useful(level, voices_at(level)))
+        return search(G, start, done, voices, limit=limit)
+    state, way, tried = start, [], 0
+    while True:
+        e.load(state)
+        begin, x = state, e["px", 2]
+        target = (x // 256 + 1) * 256 + 4
+        if upto:
+            target = min(target, upto)
+        for step in (12, 4):                           # hay sitios desde los que hay que ponerse muy justo
+            state, moves, n = search(G, begin, lambda: done() or e["px", 2] >= target, voices, (max(x - 96, 0), target + 192), limit, step)
+            tried += n
+            if state:
+                break
+        if not state:
+            return None, moves, tried
+        e.load(state)
+        end = e["px", 2], e["py", 2]                    # que acabe en el mismo sitio: desde otro puede no haber vuelta
+        state, moves = shorten(begin, [Voice(voices[0]), *moves], lambda: done() or e["px", 2] >= target and abs(e["px", 2] - end[0]) <= 12 and e["py", 2] == end[1])
+        way += moves
+        e.load(state)
+        if done():
+            return state, way, tried
 
 
 def reach_chunk(level, chunk, beacons):
@@ -199,7 +293,8 @@ def reach_chunk(level, chunk, beacons):
     start = start_level(G, STATES, level, checkpoint=part)
     if chunk == 0:
         return start
-    state, way, _ = search(G, start, lambda: G.e["px", 2] >= chunk * 256 + 4, explorers(level))
+    x = chunk * 256 + 4
+    state, way, _ = route(level, start, lambda: G.e["px", 2] >= x, explorers(level), upto=x)
     check(state, f"no se llega al tramo {chunk}: lo más lejos, x={way}")
     return state
 
@@ -217,18 +312,24 @@ def named(what):
     return wrap
 
 
-@named("puerta (tramo, voz)")
-def job_gate(level, chunk, voice, beacons):
-    """Sin esa voz no se pasa de ese tramo, aunque se prueben todas las demás."""
+@named("puerta (tramo, voces)")
+def job_gate(level, chunk, gate, beacons):
+    """Sin esa voz, o sin ninguna de las que valen, no se pasa de ese tramo aunque se prueben todas las demás. Si valen varias, con una sola sí."""
+    names = " ni ".join(VOICES[v] for v in gate)
     e = G.e
     start = reach_chunk(level, chunk, beacons)
     if e["px", 2] >= (chunk + 1) * 256:
-        return f"FALLO la puerta de {VOICES[voice]} del tramo {chunk} ya se ha pasado al llegar"
+        return f"FALLO la puerta de {names} del tramo {chunk} ya se ha pasado al llegar"
     goal = lambda: e["boss_state"] or e["px", 2] >= (chunk + 1) * 256 + 8  # noqa: E731
-    state, way, tried = search(G, start, goal, explorers(level, voice), area=(chunk * 256 - 128, 0xFFFF), step=4)
+    area = (chunk * 256 - 32, (chunk + 1) * 256 + 128) if level in BY_CHUNKS else (chunk * 256 - 128, 0xFFFF)
+    state, way, tried = search(G, start, goal, explorers(level, *gate), area=area, step=4, limit=LONG.get(level, 6000))
     if state:
-        return f"FALLO el tramo {chunk} se cruza sin {VOICES[voice]}: {way}"
-    return f"tramo {chunk}: sin {VOICES[voice]} no se pasa (lo más lejos, columna {way % 256 // 16}; {tried} jugadas)"
+        return f"FALLO el tramo {chunk} se cruza sin {names}: {way}"
+    for voice in gate if len(gate) > 1 else ():
+        others = [v for v in gate if v != voice]
+        if not search(G, start, goal, explorers(level, *others), area=area, limit=LONG.get(level, 6000))[0]:
+            return f"FALLO el tramo {chunk} no se cruza con {VOICES[voice]}, sin {' ni '.join(VOICES[v] for v in others)}"
+    return f"tramo {chunk}: sin {names} no se pasa (lo más lejos, columna {way % 256 // 16}; {tried} jugadas)" + ("; con una sola, sí" if len(gate) > 1 else "")
 
 
 @named("premio (tramo, letra)")
@@ -238,12 +339,12 @@ def job_prize(level, chunk, letter, voice, beacons):
     G.step = kind(step) if step else 0
     start = reach_chunk(level, chunk, beacons)
     taken, area = item_taken(letter), (chunk * 256, chunk * 256 + 288)
-    state, way, tried = search(G, start, taken, explorers(level), area)
+    state, way, tried = search(G, start, taken, explorers(level), area, limit=LONG.get(level, 6000))
     G.step = 0
     if not state:
         return f"FALLO no se alcanza {name} en el tramo {chunk} ({tried} jugadas)"
     if voice:
-        if search(G, start, taken, explorers(level, None if step else voice), area, step=4)[0]:      # sin escalón, ni con todas
+        if search(G, start, taken, explorers(level, *(() if step else (voice,))), area, step=4, limit=LONG.get(level, 6000))[0]:      # sin escalón, ni con todas
             return f"FALLO {name} del tramo {chunk} se coge sin {VOICES[voice]}"
     return f"{name} del tramo {chunk}: en {len(way)} jugadas" + (f", y sin {VOICES[voice]} no se llega" if voice else "")
 
@@ -271,7 +372,7 @@ def job_new(level, chunks, letter, needs, beacons, pending):
     wrong = []
     for i in there:
         taken = lambda: e[at + i] == 3  # noqa: E731
-        state, way, tried = search(G, start, taken, carried(), area)
+        state, way, tried = search(G, start, taken, carried(), area, limit=12000)      # con trajes y voces hay mucho que probar: el bote del 5 pide 7000
         if not state:
             wrong.append(f"no se alcanza ({tried} jugadas)")
             continue
@@ -444,9 +545,10 @@ def brightness(e):
 def check_boss(level, pool):
     def fights(count, *args, **more):
         return [pool.submit(job_fight, level, i, *args, **more) for i in range(count)]
-    weak = {2: WATER, 3: FIRE, 4: ICE, 5: WIND, 6: THUNDER, 7: WATER}.get(level)
+    weak = {2: WATER, 3: FIRE, 4: ICE, 5: WIND, 6: THUNDER, 7: WATER, 12: WATER, 13: THUNDER}.get(level)
     groups = {"quieto y disparando": fights(2, NORMAL, 0, still=True), "NORMAL, CRIMSON, sin fallos": fights(10, NORMAL, 0),
-              "EASY, CRIMSON, 3 fallos de 10": fights(10, EASY, .3), "HARD, CRIMSON, sin fallos": fights(10, HARD, 0)}
+              "EASY, CRIMSON, 3 fallos de 10": fights(10, EASY, .3), "HARD, CRIMSON, sin fallos": fights(10, HARD, 0),
+              "NORMAL, CRIMSON, 5 fallos de 10": fights(10, NORMAL, .5)}      # el robot torpe: si gana casi siempre, el jefe es un paseo
     if weak:
         groups[f"NORMAL, {VOICES[weak]}, sin fallos"] = fights(6, NORMAL, 0, voice=weak)
     ok, times = True, {}
@@ -454,7 +556,7 @@ def check_boss(level, pool):
         done = [j.result() for j in jobs]
         wins = sum(d["won"] for d in done)
         times[name] = sum(d["time"] for d in done) / len(done)
-        good = wins == 0 if "quieto" in name else wins >= len(done) * (.6 if "EASY" in name else .7)
+        good = wins == 0 if "quieto" in name else wins <= 5 if "5 fallos" in name else wins >= len(done) * (.6 if "EASY" in name else .7)
         good &= not any(d["lag"] for d in done) and max(d["flashes"] for d in done) <= 2
         ok &= good
         print(f"  {'OK   ' if good else 'FALLO'} {name}: gana {wins} de {len(done)}, {times[name]:.0f} s de media, vida al ganar "

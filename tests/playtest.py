@@ -318,7 +318,7 @@ def test_second_world_retry(g, states):
 
 
 def test_ending(g, states):
-    """El jefe de la catedral cae, entrega FIRE y, tras la melodía, el tablero lleva a la cripta con ella. Del último nivel se vuelve al tablero."""
+    """El jefe de la catedral cae, entrega FIRE y, tras la melodía, el tablero lleva a la cripta con ella. Al vencer al décimo se abre el mapa."""
     reach_arena(g, states, 2)
     check(g.e["boss_rage"] == 0 and g.e["boss_elem"] == FIRE, "el centinela negro no empieza en calma y de fuego")
     fight(g, cheat=True)
@@ -351,7 +351,7 @@ def test_ending(g, states):
     e["state"], e["state_timer"], e["world"], e["reach"] = VICTORY, 0, last - 1, last - 1
     e.press("START", 90)
     e.press("START", 90)
-    check((e["state"], e["reach"]) == (BOARD, last), f"tras el último nivel no sale el tablero: estado {e['state']}, {e['reach']} hechos")
+    check((e["state"], e["reach"]) == (MAP, last), f"tras el décimo no se abre el mapa: estado {e['state']}, {e['reach']} hechos")
 
 
 def test_drone_dive(g, states):
@@ -851,6 +851,8 @@ def main():
     if args.shots:
         args.shots.mkdir(parents=True, exist_ok=True)
     names = sorted(p.stem for p in (ROOT / "tests").glob("*.py") if p.stem not in ("game", "nivel", "escena", "cpu", "test_asm"))
+    if not (ROOT / "assets" / "level12.txt").exists():
+        names.remove("doors")            # las puertas están en la etapa II
     failed = run_modules(args.only or names, args.core, args.build, args.shots)
     print(f"{args.core}: " + ("TODO OK" if not failed else f"{failed} pruebas fallan") + f" en {time.time() - begin:.0f} s")
     sys.exit(1 if failed else 0)

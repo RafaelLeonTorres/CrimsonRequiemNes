@@ -39,6 +39,9 @@ NIVELES = {
     5: (WIND, [(134, play(54, "")), (78, play(34)), (114, play(48, ""))]),
     6: (THUNDER, [(78, play(60)), (101, play(54)), (148, play(60))]),
     7: (WATER, [(22, [(20, "B"), (42, "")]), (56, play(56)), (78, play(112))]),
+    8: (WIND, [(36, play(54)), (66, play(64)), (112, play(44))]),
+    9: (FIRE, [(62, play(76)), (88, play(44)), (128, play(54))]),
+    10: (WATER, [(18, play(54)), (82, play(66, "")), (140, play(90))]),
 }
 # Los trajes en uso: nivel, columna, traje y botones.
 TRAJES = {
@@ -49,16 +52,22 @@ TRAJES = {
 }
 # Un ataque de un jefe: nivel, voz, dónde se queda Aria, si es de la segunda fase, estado del jefe y cuadros dentro.
 ATAQUES = {
-    "jefe2-llamarada": (2, CRIMSON, 48, False, 4, 17),
+    "jefe2-llamarada": (2, CRIMSON, 48, False, 4, 23),
     "jefe2-corona": (2, CRIMSON, 48, True, 11, 40),
     "jefe4-succion": (4, ICE, 40, False, 10, 40),
     "jefe4-tornados": (4, ICE, 118, True, 2, 40),
     "jefe5-rayos": (5, WIND, 56, False, 4, 4),
     "jefe5-centella": (5, WIND, 48, True, 11, 6),
+    "jefe8-pendulo": (8, CRIMSON, 80, False, 4, 40),
+    "jefe8-agujas": (8, CRIMSON, 64, True, 9, 42),
+    "jefe9-cargado": (9, CRIMSON, 56, False, 7, 30),
+    "jefe9-voz": (9, WATER, 56, True, 15, 6),
+    "jefe10-maestro": (10, CRIMSON, 56, False, 3, 24),
+    "jefe10-tubos": (10, CRIMSON, 56, True, 12, 60),
 }
 TABLEROS = {"tablero-inicio": (0,), "tablero-tres": (3,), "tablero-nueve": (9, 9), "mapa-llegada": (10,), "mapa-etapas": (12,)}
 # El combate lo juega el robot de tests/nivel.py: voz y cuadro de la foto.
-JEFES = {1: (CRIMSON, 264), 3: (FIRE, 388), 6: (THUNDER, 312), 7: (WATER, 192)}       # los de 2, 4 y 5, en ATAQUES
+JEFES = {1: (CRIMSON, 264), 3: (FIRE, 388), 6: (THUNDER, 312), 7: (WATER, 192)}       # los demás, en ATAQUES
 # Cada enemigo en su sitio del mapa: letra, columna, fila y cuadro de la foto. Después, si hace falta, a cuántos
 # píxeles está Aria, cuánto sube el encuadre y si se la deja libre: la mano de hielo solo sale si pisa el suelo.
 ENEMIGOS = {
@@ -69,6 +78,9 @@ ENEMIGOS = {
     5: [("N", 56, 3, 24), ("O", 69, 3, 24), ("Q", 117, 8, 24, -72, 13), ("X", 39, 4, 8), ("Y", 29, 2, 200, -24), ("Z", 88, 9, 8)],
     6: [("N", 117, 9, 16), ("O", 38, 7, 16), ("Q", 68, 8, 48), ("X", 84, 11, 32), ("Y", 53, 8, 24), ("Z", 143, 5, 32, -72, 5)],
     7: [("W", 36, 9, 16), ("N", 24, 9, 64), ("O", 51, 8, 8), ("Q", 139, 5, 16), ("X", 150, 9, 24), ("Y", 71, 5, 24)],
+    8: [("N", 43, 10, 8), ("O", 69, 10, 96), ("Q", 141, 9, 150), ("X", 132, 10, 32, -40), ("Y", 22, 10, 64), ("Z", 157, 10, 120, -40)],
+    9: [("E", 9, 10, 16), ("D", 47, 5, 16), ("N", 27, 6, 40), ("O", 72, 10, 8), ("Q", 89, 10, 16, -40), ("X", 106, 10, 48)],
+    10: [("E", 142, 10, 24), ("N", 23, 8, 16), ("O", 53, 10, 16), ("Q", 85, 10, 40), ("X", 110, 10, 180), ("Y", 135, 10, 180)],
 }
 VOCES = {
     CRIMSON: (2, 12, special(6)), FIRE: (3, 15, special(14)), ICE: (4, 116, special(18)),
@@ -176,7 +188,7 @@ def attack(g, states, level, voice, aria, rage, state, after):
         e["px", 2], e["pvx", 2], e["invuln"], e["hp"] = MAX_CAM + x, 0, 59, e["max_hp"]
         g.run(1, *keys)
     if rage:
-        e["boss_hp"] = 25
+        e["boss_hp"] = 1 if e["boss_more"] else 25          # con dos barras, la furia es la segunda
         for n in range(900):
             if e["boss_rage"]:
                 break

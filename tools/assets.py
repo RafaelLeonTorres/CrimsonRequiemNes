@@ -29,12 +29,12 @@ MAX_TILES, MAX_SPAWNS = 128, 64
 HARD = 0x80                     # en el tipo de un objeto: solo sale en HARD
 
 # nivel -> jefe que lo cierra y su música; jefe -> su música
-LEVELS = [(1, "LEVEL"), (2, "CATHEDRAL"), (3, "CRYPT"), (4, "PASS"), (5, "SPIRES"), (6, "AQUEDUCT"), (7, "FOUNDRY")]
-BOSSES = {1: "BOSS", 2: "BOSS", 3: "BOSS", 4: "BOSS", 5: "BOSS", 6: "BOSS", 7: "COURT"}
+LEVELS = [(1, "LEVEL"), (2, "CATHEDRAL"), (3, "CRYPT"), (4, "PASS"), (5, "SPIRES"), (6, "AQUEDUCT"), (7, "FOUNDRY"), (8, "CLOCK"), (9, "KEEP"), (10, "ENGINE")]
+BOSSES = {1: "BOSS", 2: "BOSS", 3: "BOSS", 4: "BOSS", 5: "BOSS", 6: "BOSS", 7: "COURT", 8: "METRONOME", 9: "COURT", 10: "MAESTRO"}
 
 # El cartucho: PRG_BANKS bancos de 8 KB. 0-13 los niveles 1 a 10 y las cuatro etapas, 16-29 sus jefes, los dos últimos el motor.
 PRG_BANKS = 64
-BANK_LEVEL, BANK_BOSS, BANK_MUSIC, BANK_PLAY, BANK_STORY, BANK_BOARD, BANK_ROOM, BANK_SCENE = 0, 16, 32, 35, 36, 37, 38, 40
+BANK_LEVEL, BANK_BOSS, BANK_MUSIC, BANK_PLAY, BANK_STORY, BANK_BOARD, BANK_ROOM, BANK_ENDING, BANK_SCENE = 0, 16, 32, 35, 36, 37, 38, 39, 40
 BANK_ENGINE = PRG_BANKS - 2
 SCENE_BANKS = {"intro": BANK_SCENE, "voice": BANK_SCENE + 1, "song": BANK_SCENE + 1, "end": BANK_SCENE + 2, "page": BANK_SCENE + 3}
 # Los bancos de nivel y de jefe empiezan igual: 6 saltos y estas tablas, seguidas. El motor las lee con el mismo nombre.
@@ -340,7 +340,7 @@ def generate(root, out):
     consts += [f"K_{kind.upper()} = {i}" for i, kind in enumerate(art.KINDS, 1)]
     consts += [f"V_{voice} = {i}" for i, voice in enumerate(VOICES)]
     consts += [f"{name} = ${at:04X}" for name, at in HEAD.items()]
-    consts += [f"{k} = {v}" for k, v in (("BANK_LEVEL", BANK_LEVEL), ("BANK_MUSIC", BANK_MUSIC), ("BANK_BOSS", BANK_BOSS), ("BANK_PLAY", BANK_PLAY), ("BANK_STORY", BANK_STORY), ("BANK_BOARD", BANK_BOARD), ("BANK_ROOM", BANK_ROOM), ("BANK_ENGINE", BANK_ENGINE),
+    consts += [f"{k} = {v}" for k, v in (("BANK_LEVEL", BANK_LEVEL), ("BANK_MUSIC", BANK_MUSIC), ("BANK_BOSS", BANK_BOSS), ("BANK_PLAY", BANK_PLAY), ("BANK_STORY", BANK_STORY), ("BANK_BOARD", BANK_BOARD), ("BANK_ENDING", BANK_ENDING), ("BANK_ROOM", BANK_ROOM), ("BANK_ENGINE", BANK_ENGINE),
                                          ("MAX_TILES", MAX_TILES), ("MAX_SPAWNS", MAX_SPAWNS), ("LEVEL_COUNT", len(LEVELS)))]
     write("constants", "\n".join(consts) + "\n" + music_consts)
     summary.append(f"gráficos: {len(rom.data) // 1024} de {CHR_SIZE // 1024} KB")

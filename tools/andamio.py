@@ -5,7 +5,7 @@ N = 8, 9 o 10, un nivel; 11 a 14, una etapa del mapa del nivel oculto. Van en or
 
 Sale de los bocetos de docs/plan/bocetos/ y de las tablas de PLAN.md. El mapa es llano, con los enemigos y los premios de
 cada tramo en su sitio; ni los enemigos ni el jefe hacen nada. Sobre él trabaja cada agente, en su copia del proyecto.
-Una etapa no tiene tabla ni boceto: sale llana y sin enemigos, con los bloques del nivel 10, y con su rótulo en story.txt.
+Una etapa no tiene boceto: sale llana y sin enemigos, con los bloques del nivel 10, y con su rótulo en story.txt.
 """
 import re
 import shutil
@@ -20,8 +20,9 @@ import nivel  # noqa: E402
 # la música del nivel y la de su jefe
 SONGS = {3: ("CRYPT", "BOSS"), 4: ("PASS", "BOSS"), 5: ("SPIRES", "BOSS"), 6: ("AQUEDUCT", "BOSS"), 7: ("FOUNDRY", "COURT"),
          8: ("CLOCK", "METRONOME"), 9: ("KEEP", "COURT"), 10: ("ENGINE", "MAESTRO"),
-         11: ("CRYPT", "COURT"), 12: ("FOUNDRY", "BOSS"), 13: ("AQUEDUCT", "COURT"), 14: ("ENGINE", "MAESTRO")}
-STAGES = {11: "I  KYRIE", 12: "II  DIES IRAE", 13: "III  LACRIMOSA", 14: "IV  LUX AETERNA"}      # su rótulo
+         11: ("KYRIE", "COURT"), 12: ("DIES", "BOSS"), 13: ("LACRIMOSA", "COURT"), 14: ("LUX", "MAESTRO")}
+STAGES = {11: "KYRIE\nTHE CHOIR IS EMPTY.\nIT SINGS ALL THE SAME.", 12: "DIES IRAE\nSEVEN DOORS BURN.\nYOU KNOW WHO WAITS INSIDE.",      # su rótulo
+          13: "LACRIMOSA\nTHE NAVE HAS WEPT FOR YEARS.\nMIND THE TIDE.", 14: "LUX AETERNA\nCLIMB TO THE LIGHT.\nITS HEART STILL BEATS."}
 FLOORS = ("ice_floor", "grass", "block", "core_floor", "metal", "masonry")      # el suelo, por orden de preferencia
 
 BOSS = """; Jefe del nivel {n}, provisional: entra, se queda quieto y recibe golpes.
@@ -154,7 +155,7 @@ def main():
     text = swap(read("tools/assets.py"), r"^LEVELS = \[(.*)\]$", rf'LEVELS = [\1, ({n}, "{level}")]')
     write("tools/assets.py", swap(text, r"^BOSSES = \{(.*)\}$", rf'BOSSES = {{\1, {n}: "{boss}"}}'))
     if n in STAGES:                     # sin su rótulo, saldría el del nivel 1
-        write("assets/story.txt", read("assets/story.txt").rstrip() + f"\n\nlevel {n} {STAGES[n]}\nPROVISIONAL.\n")
+        write("assets/story.txt", read("assets/story.txt").rstrip() + f"\n\nlevel {n} {STAGES[n]}\n")
     bank = '.bank {b}, $A000\n.scope {name}\n.include "../build/gen/{gen}.asm"\n.include "bank.asm"\n.include "{name}.asm"\n.endscope\n\n'
     before, after = read("src/main.asm").split(".bank BANK_ROOM, $A000")
     write("src/main.asm", (before + bank.format(b=f"BANK_LEVEL+{n - 1}", name=f"world{n}", gen=f"level{n}") + ".bank BANK_ROOM, $A000" + after.rstrip()

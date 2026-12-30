@@ -64,6 +64,12 @@ play_music:
     bpl @rest
     lda #1
     sta mus_tick
+    lda #15               ; el primer cuadro abre el compás 0
+    sta mus_beat
+    lda #$FF
+    sta mus_bar
+    sta mus_frame
+    lda #1
     sta mus_on
     lda #0
     sta mus_paused
@@ -184,16 +190,26 @@ audio_tick:
     beq @effects
     lda mus_paused
     bne @effects
+    inc mus_frame
     dec mus_tick
     bne @play
     lda mus_tempo
     sta mus_tick
+    inc mus_beat
+    lda mus_beat
+    and #15
+    sta mus_beat
+    bne @beat
+    sta mus_frame
+    inc mus_bar
+@beat:
     ldx #3
 @sequence:
     jsr mus_step
     dex
     bpl @sequence
 @play:
+    jsr mus_cut
     jsr mus_apply
 @effects:
     lda #BANK_MUSIC
@@ -204,6 +220,38 @@ audio_tick:
     sta MMC_DATA
 @done:
     rts
+
+; En el Motor cada baliza calla un canal: sin volumen antes de sonar; los efectos van aparte y se oyen.
+mus_cut:
+    ldy #0
+    lda state
+    cmp #ST_PLAY
+    bne @set
+    lda world
+    cmp #ENGINE_WORLD
+    bne @set
+    lda boss_state        ; el combate suena entero
+    bne @set
+    ldx checkpoint
+    ldy engine_mute,x
+@set:
+    sty mus_mute
+    tya
+    ldx #0
+@each:
+    lsr a
+    bcc @next
+    pha
+    lda #0
+    sta mus_vol,x
+    pla
+@next:
+    inx
+    cpx #4
+    bne @each
+    rts
+ENGINE_WORLD = 9
+engine_mute: .byte %0000, %0010, %1010, %1011    ; el arpegio, luego la batería y luego la melodía: queda el bajo
 
 ; X = canal
 mus_step:

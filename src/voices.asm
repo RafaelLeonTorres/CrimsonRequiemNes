@@ -844,6 +844,10 @@ power:
     asl tmp+5
 @plain:
     lda tmp+5
+    ldx white
+    beq @once
+    asl a
+@once:
     rts
 @none:
     lda #0
@@ -1333,6 +1337,10 @@ voice_look:
     beq @color
     lda suit_colors-1,x
 @color:
+    ldx white
+    beq @tint
+    lda #$30
+@tint:
     ldx voice
     sta pal_target+18
     sta pal_buf+18

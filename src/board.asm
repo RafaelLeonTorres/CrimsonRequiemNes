@@ -887,6 +887,9 @@ enter_level:
     sta world
     lda #0
     sta checkpoint
+    sta loan
+    sta sealed
+    sta at_door
     jsr clear_spawns      ; lo recogido la otra vez vuelve a estar
     lda #SFX_START
     jsr play_sfx
@@ -1457,10 +1460,9 @@ map_input:
     bne @stage
 @found:
     txa
-    jsr enter_level
-    lda state             ; si ha entrado, la pantalla ya no es el mapa
-    cmp #ST_MAP
-    bne @entered
+    cpx #LEVEL_COUNT
+    bcs @none
+    jmp enter_level       ; no vuelve: el rótulo está en otro banco
+@none:
+    jsr enter_level       ; no existe: solo suena
     jmp map_aria
-@entered:
-    rts

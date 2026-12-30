@@ -348,7 +348,7 @@ metatile pipe bg1 air I
 ..111111111111..
 end
 
-metatile pipe_top bg1 air i
+metatile pipe_top bg1 platform i
 ................
 .11111111111111.
 .13332222222221.
@@ -405,7 +405,7 @@ metatile pillar bg1 air p
 ..132132132121..
 end
 
-metatile pillar_top bg1 air q
+metatile pillar_top bg1 platform q
 1111111111111111
 1333333333333321
 1322222222222221

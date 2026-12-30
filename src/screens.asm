@@ -12,6 +12,18 @@ cells_text:
     .byte $22, $C6
     .text "TWO MORE LIFE CELLS", $FF
     .byte 0
+charge_text:
+    .byte $22, $C9
+    .text "FASTER CHARGE", $FF
+    .byte 0
+own_text:
+    .byte $22, $C8
+    .text "ARIA'S OWN VOICE", $FF
+    .byte 0
+open_text:
+    .byte $22, $C7
+    .text "THE ORGAN IS OPEN", $FF
+    .byte 0
 clear_text:
     .byte $20, $AA
     .text "LEVEL CLEAR", $FF
@@ -246,6 +258,8 @@ mode_update:
     jmp open_screen
 
 intro_enter:
+    lda #0
+    sta boss_part         ; se entra en un nivel (o se sigue tras GAME OVER): su jefe, desde el principio
     jsr screen_begin
     lda world             ; la sala de pruebas no tiene rótulo: sale el del 1
     cmp #LEVEL_TEXTS
@@ -352,15 +366,28 @@ victory_enter:
     lda #>clear_text
     sta ptr+1
     jsr draw_strings
-    lda world             ; lo que se gana y no es una voz: en el 7, por primera vez, la vida
-    cmp #6
-    bne @count
+    lda world             ; lo que se gana y no es una voz, la primera vez: en el 7 la vida, en el 8 la carga, en el 9 su propia voz y en el 10 el órgano
     cmp reach
     bne @count
-    lda #<cells_text
-    sta ptr
-    lda #>cells_text
-    sta ptr+1
+    ldx #<cells_text
+    ldy #>cells_text
+    cmp #6
+    beq @gift
+    ldx #<charge_text
+    ldy #>charge_text
+    cmp #7
+    beq @gift
+    ldx #<own_text
+    ldy #>own_text
+    cmp #8
+    beq @gift
+    ldx #<open_text
+    ldy #>open_text
+    cmp #9                ; el 10 abre el mapa del nivel oculto
+    bne @count
+@gift:
+    stx ptr
+    sty ptr+1
     jsr draw_strings
 @count:
     lda #$22              ; cristales recogidos en toda la partida

@@ -1,6 +1,6 @@
 # CRIMSON REQUIEM: plan de los ajustes, los niveles 3 a 10 y el nivel oculto
 
-Al día a 30 de diciembre de 2026. **Están hechas las fases 0 a 6**: el cartucho nuevo, las seis voces con su menú, las tres dificultades, la intro, la contraseña, toda la música, los niveles 1 a 7 con sus jefes y los ajustes que pediste: dos fases por jefe, trajes, botes, caminos nuevos, tablero y mapa del nivel oculto. **La 7 (niveles 8 y 9) y la 8 (nivel 10) están programadas en copias aparte y les falta la revisión y juntarlas.** Para seguir basta con pedir «sigue con lo pendiente»; dónde se quedó está en la sección 14.
+Al día a 30 de diciembre de 2026. **Están hechas las fases 0 a 8**: el cartucho nuevo, las seis voces con su menú, las tres dificultades, la intro, la contraseña, toda la música, los diez niveles con sus jefes, los trajes, los botes, los caminos nuevos, el tablero y el mapa del nivel oculto. **La 9, el nivel oculto y los finales, está empezada**: el motor que necesita, sus canciones, el diseño de las cuatro etapas y los encargos ya están en el proyecto; las etapas se están haciendo por piezas. Para seguir basta con pedir «sigue con lo pendiente»; dónde se quedó y cómo retomarlo, también desde otra cuenta, está en la sección 14.
 
 Yo diseño, hago el motor, integro y pruebo; agentes Sonnet dibujan y programan los niveles.
 
@@ -68,7 +68,7 @@ Todos avisan 24 cuadros o más, y todo se esquiva sin voces, como hasta ahora.
 
 | Qué | Regla |
 |---|---|
-| **Corazón con la vida llena** | EASY y NORMAL: una vida extra. HARD: nada |
+| **Corazón con la vida llena** | EASY y NORMAL: una vida extra, si no ha muerto aún en el nivel. HARD: nada |
 | **Bote rosa con corazón** | se guarda al cogerlo, hasta 9 |
 | **Usarlo** | Start, bajar hasta el bote y pulsar A: la vida se llena poco a poco, hasta arriba. Con la vida llena no se gasta |
 | **Se conservan** | al morir, al continuar y en la contraseña |
@@ -84,7 +84,7 @@ Se eligen en el mismo menú de Start y cada uno tiene su color. Con un traje pue
 | Traje | Cómo se consigue | Qué hace | Límite |
 |---|---|---|---|
 | **BREEZE**, rosa | **desde el principio** | un segundo A en el aire, también recién empezada la caída, la impulsa con viento: llega a 5 bloques en vez de 3 | uno por salto; gratis. Casi no avanza, así que no sirve para cruzar vacíos |
-| **LEAP**, oliva | escondido en el nivel 3 | arriba + A: salto de 9 bloques | gasta 2 de las 16 unidades de la barra |
+| **LEAP**, oliva | escondido en el nivel 3 | con A mantenida, salto de 9 bloques; soltándola antes, menos | gratis |
 | **TIDE**, turquesa | escondido en el nivel 5 | nada en cualquier dirección y las corrientes no la mueven | solo dentro del agua |
 | **WING**, plata | escondido en el nivel 7 | vuela en cualquier dirección mientras mantiene A | poco más de 3 segundos con la barra llena; se recarga con cristales y balizas |
 
@@ -101,7 +101,7 @@ Cada nivel gana un camino que se bifurca, y los botes y trajes van en sitios que
 | 1 | 2 y 3 | bote y corazón | BREEZE | por las vigas, encima del foso y de las ruinas |
 | 1 | 9 | bote | LEAP | en lo alto del muro de metal: hay que volver |
 | 2 | 6 | bote y corazón | BREEZE | balcones delante de las vidrieras |
-| 2 | 0 | corazón y cristales | WING | en la bóveda, al fondo de un hueco con espinos |
+| 2 | 0 | corazón y cristales | BREEZE | en la bóveda, subiendo por la repisa del estandarte |
 | 3 | 7 y 8 | **traje LEAP** y corazón | BREEZE y FIRE | por los balcones, detrás de una pared de hielo |
 | 3 | 5 | bote | LEAP | encima del coro |
 | 4 | 2 y 3 | bote y corazón | BREEZE | de cornisa en cornisa, por encima de las islas |
@@ -112,6 +112,20 @@ Cada nivel gana un camino que se bifurca, y los botes y trajes van en sitios que
 | 6 | 5 | corazón | BREEZE | tras la compuerta colgante, sobre la orilla derecha |
 | 7 | 9 | **traje WING** | BREEZE y THUNDER | tras una reja, encima de la pasarela |
 | 7 | 5 | bote | LEAP | al extremo del raíl del cucharón, en un tramo firme más bajo |
+| 8 | 6 | bote | LEAP | encima del techo de la lava |
+| 8 | 9 | corazón y cristales | WING | en una viga suelta sobre el hueco |
+| 9 | 3 | bote | BREEZE | en la repisa de la galería rota |
+| 9 | 7 | corazón y cristales | WING | en el desván, sobre el techo de la lava |
+| 10 | 4 | bote | BREEZE | en un balcón a 5 bloques del teclado, entre los tubos |
+| 10 | 6 | corazón y cristales | WING | en un balcón en lo alto, sobre el fuelle mayor |
+| 11 | 2 | corazón y cristales | BREEZE | en el facistol, por encima de los coristas |
+| 11 | 5 | bote | LEAP | en lo alto del respaldo mayor, sobre los atriles |
+| 12 | 5 | corazón y cristales | BREEZE | en la línea más alta del pentagrama |
+| 12 | 8 | bote | WING | en una página suelta sobre el vacío |
+| 13 | 2 | corazón y cristales | BREEZE | en una cornisa rota, sobre la balsa |
+| 13 | 6 | bote | TIDE | en un hueco de la balsa, contra la corriente |
+| 14 | 2 | corazón y cristales | BREEZE | en un contrafuerte, sobre las primeras páginas |
+| 14 | 7 | bote | WING | en la nube más alta |
 
 ![Nivel 1, tramos 1 a 3](docs/plan/ruta1.png)
 
@@ -185,9 +199,9 @@ Aria no tiene elemento propio, y por eso puede llevar las voces de otros. De esa
 | 5 | The Storm Spires | THUNDER | The Amber Sentinel | WIND | **THUNDER**. Ya se juega |
 | 6 | The Drowned Aqueduct | WATER | The Azure Sentinel | THUNDER | **WATER**. Ya se juega |
 | 7 | The Ember Foundry | FIRE | The Smith | WATER | más vida. Ya se juega |
-| 8 | The Clockwork Gallery | todos | The Metronome | cambia | carga más rápida |
-| 9 | The Crimson Keep | todos | Echo | cambia | la voz de Aria |
-| 10 | The Requiem Engine | todos | The Maestro y su órgano | cambia | abre el nivel oculto |
+| 8 | The Clockwork Gallery | todos | The Metronome | cambia | carga más rápida. Ya se juega |
+| 9 | The Crimson Keep | todos | Echo | cambia | la voz de Aria. Ya se juega |
+| 10 | The Requiem Engine | todos | The Maestro y su órgano | cambia | abre el nivel oculto. Ya se juega |
 | I a IV | The Unfinished Score | todos | cuatro etapas, cada una con su jefe | cambia | el final |
 
 Lo que pediste y dónde está:
@@ -947,7 +961,7 @@ El montacargas de la fundición sube a la maquinaria que marca el compás del Mo
 | 10 | Antesala con cápsula. El tictac se acelera. |  |  |  | ★3, cápsula |
 | 11 | Arena llana; el péndulo la barre por encima del suelo. |  |  |  |  |
 
-**Jefe: The Metronome.** Elemento: cambia cada 4 compases. Débil a: la voz que vence al elemento de turno. Vida: 48. Premio: el disparo se carga en 40 cuadros en vez de 60.
+**Jefe: The Metronome.** Elemento: cambia cada 4 compases. Débil a: la voz que vence al elemento de turno. Vida: 64 (con 48 ganaba quien se quedaba quieto disparando). Premio: el disparo se carga en 40 cuadros en vez de 60.
 
 Arena llana. El color del jefe dice su elemento y una campana avisa 48 cuadros antes del cambio.
 
@@ -965,9 +979,42 @@ Arena llana. El color del jefe dice su elemento y una campana avisa 48 cuadros a
 
 **Dibujos nuevos.** Engranajes de tres tamaños, esfera de reloj, barricadas y péndulo. Es el nivel más justo de espacio: el boceto usa 203 de los 256 dibujos de fondo. Los seis enemigos gastan 44 de los 60 dibujos de sprite.
 
-**Paletas.** Color de fondo `0F`; fondo 0 `07 17 28`; fondo 1 `0F 00 10`; fondo 2 `08 07 18`; sprites 2 `0F 00 27`; sprites 3 `0F 12 31`. El jefe usa `sprites 3`, que toma el color de su elemento.
+**Paletas.** Color de fondo `0F`; fondo 0 `07 17 28`; fondo 1 `08 00 10`; fondo 2 `08 07 18`; sprites 2 `0F 00 27`; sprites 3 `0F 12 31`. El jefe usa `sprites 3`, que toma el color de su elemento.
 
 **Música.** Tempo 6 con tictac continuo. Las plataformas siguen esta música, así que se escribe antes que el nivel.
+
+#### Hecho en la fase 7
+
+- **El reloj** es del motor: `mus_beat`, `mus_bar` y `mus_frame` salen del contador de la música. Se para con el menú y los efectos no lo mueven. Furioso el jefe, el compás pasa a 80 cuadros él solo.
+- **El mapa** tiene pared de planchas, columnas, vigas, cadenas y esferas octogonales de 3 × 3, 5 × 5 y 9 bloques (la del tramo 7). El suelo sube y baja en los tramos 0, 1, 2, 4 y 10. El 5 se bifurca: por la viga se va a la vida y por la zanja se sigue. Hay engranajes que suben en los tramos 2, 4 y 8. Los relojitos colgados del tramo 8 son fondo: se pisa lo gris claro con borde.
+- Gasta 255 de los 256 dibujos de fondo, 55 de las 60 celdas de enemigos y los 64 objetos: **no cabe nada más sin quitar algo**.
+- **Pendiente: el parpadeo.** En el nivel entero hay un 29 % de cuadros con más de 8 sprites en una línea (tope 22 %); por balizas, 38, 33, 27 y 23 %.
+
+**Números que el plan no daba**
+
+| Qué | Cuánto |
+|---|---|
+| Daño de los enemigos al tocarlos | 2 los seis (la caja, solo su cabeza) |
+| Rueda | salta 21 px; baja escalones de un bloque y da la vuelta ante más |
+| Soldado | anda 12 cuadros de cada medio compás; el escudo para de frente todo menos la voz que lo vence (FIRE el de hielo, THUNDER el de agua) |
+| Cuco | se le oye a menos de 160 px; asoma 30 cuadros y sale 48 px a 2 px por cuadro |
+| Caja de sorpresas | tiembla desde el cuadro 162 de cada dos compases; la cabeza sube en 6 cuadros y aguanta hasta el 48; las de columna impar, un compás después |
+| Ratón | arranca a menos de 112 px, tras 30 cuadros; corre 180 y se para 60 |
+| Engranajes | 64 px de lado o 32 hacia arriba, quietos 16 cuadros en cada punta |
+| Agujas del tramo 7 | un cuarto de vuelta en el último tercio de cada compás, a 48 px del eje |
+| Jefe: reposo | 30 cuadros (24 furioso) y luego hasta que empieza el compás |
+| Jefe: elemento | FIRE, ICE, WIND, THUNDER, WATER; la campana, 48 cuadros antes |
+| Jefe: daño | cuerpo 4, péndulo 5, ruedas y ondas 4, agujas 6 |
+| Jefe: péndulo y sombra | 3 px por cuadro |
+| Jefe: agujas | 4 compases seguidos; golpean del cuadro 40 al 52; la primera mitad es la de Aria |
+
+**Lo que comparten el mapa, los enemigos y el jefe**
+
+- El reloj de la música: plataformas, cuco, cajas, bailarina y jefe salen de él, así que van juntos.
+- Las `M` se numeran por columna: `path_kind`, `path_phase` y `path_dx`, en `src/world8.asm`, van en ese orden. Añadir o mover una obliga a tocar las tablas y `tests/world8.py`.
+- El elemento del escudo sale de la columna del soldado: en el tramo 4 tiene que haber uno en columna par y otro en impar.
+- La esfera de la arena (`dial_l`, `num_l`, `dial_r`, `num_r`) la enciende el jefe cambiando las paletas `bg0` y `bg2`.
+- `foe_reflect`, en `src/foelib.asm`, sirve también para el espejo del nivel 9.
 
 ### Nivel 9: The Crimson Keep
 
@@ -991,7 +1038,7 @@ El castillo que se ve al fondo desde la pantalla de título y desde el nivel 1. 
 | `N` | Candelabro | ninguno | 1 | Tiembla y cae, como los carámbanos. |
 | `O` | Cantor de palacio | ninguno | 3 | No ataca. Mientras canta, los demás no reciben daño: hay que vencerlo primero. |
 | `Q` | Armadura | cambia | 4 | Parece un adorno del pasillo. Cuando ya has pasado cruje 30 cuadros y te lanza la alabarda por la espalda, a la altura del pecho. |
-| `X` | Espejo | ninguno | 1 especial | No ataca, pero te devuelve los toques. Lo rompe un especial de cualquier voz. Prepara el combate contra Echo. |
+| `X` | Espejo | ninguno | 1 | No ataca, pero te devuelve los toques. Su único punto de vida solo lo quita un especial de cualquier voz. Prepara el combate contra Echo. |
 
 **Medidas.** La alabarda va a la altura del pecho, a 2,5 px por cuadro.
 
@@ -1012,13 +1059,13 @@ El castillo que se ve al fondo desde la pantalla de título y desde el nivel 1. 
 | 10 | Las cinco urnas, juntas, y un sexto hueco vacío. Cápsula. |  |  |  | ★3, cápsula |
 | 11 | Salón del trono, llano: un duelo entre iguales. |  |  |  |  |
 
-**Jefe: Echo.** Elemento: cambia para vencer a tu voz. Débil a: la voz que vence a la suya. Vida: 48. Premio: su propia voz, que en el último combate hace sonar las cinco a la vez.
+**Jefe: Echo.** Elemento: cambia para vencer a tu voz. Débil a: la voz que vence a la suya. Vida: 128. Premio: su propia voz, que en el último combate hace sonar las cinco a la vez.
 
 Salón del trono, llano. Echo es el Centinela Carmesí del nivel 1, reconstruido. Estaba hecho para guardar la voz de Aria y la oyó durante aquel combate: por eso la copia. Cada 5 segundos canta la voz que vence a la tuya, con 40 cuadros de aviso, y entonces te toca cambiar a ti. Contra CRIMSON se queda sin elemento.
 
 | Ataque | Aviso | Cómo se esquiva sin voces |
 |---|---|---|
-| Dispara al pecho | levanta el brazo 20 cuadros | agacharse |
+| Dispara al pecho | levanta el brazo 24 cuadros | agacharse |
 | Derrapa | se agacha 24 cuadros | saltarla; sobran 13 cuadros |
 | Disparo cargado | brilla 45 cuadros | saltarlo |
 
@@ -1033,6 +1080,40 @@ Salón del trono, llano. Echo es el Centinela Carmesí del nivel 1, reconstruido
 **Paletas.** Color de fondo `0F`; fondo 0 `05 16 26`; fondo 1 `0F 00 10`; fondo 2 `06 15 27`; sprites 2 `0F 00 27`; sprites 3 `0F 16 27`. `sprites 3` cambia con cada campanada.
 
 **Música.** El tema del título, más lento y con sonido de órgano (tempo 9): Aria vuelve a casa.
+
+#### Hecho en la fase 7
+
+- **El mapa** va vestido: sillería, columnas, lámparas, galerías, barandas, escalera de honor y saeteras. Lo gris y la madera se pisan; el adorno va en rojo oscuro, hundido en el muro.
+- En los tramos 4 y 8 el cantor va en la galería alta y un guardia en una baja: con los cuatro en el suelo parpadeaba.
+- Lleva 21 cristales. Gasta 246 de los 256 dibujos de fondo y 55 de los 64 objetos.
+- **Echo** salta tus disparos también en el respiro y al disparar, ataca antes a quien se queda lejos y, furiosa, encadena dos ataques. Con 48 de vida el combate duraba 11 segundos y el robot torpe ganaba siempre; ahora gana 1 de 20.
+- En `tests/nivel.py`, `route` busca en el 9 solo con las voces que el nivel pide: con todas no salía del tramo 6.
+
+**Números que el plan no daba**
+
+| Qué | Cuánto |
+|---|---|
+| Guardia real | anda a 3/8 de px por cuadro con escudo y 3/4 sin él; tarda 30 cuadros en girarse |
+| Gárgola | despierta a menos de 40 px; 24 cuadros de aviso, cae a 3 px por cuadro, espera 30 y vuelve |
+| Candelabro | a menos de 40 px; tiembla 24 cuadros |
+| Cantor | canta 180 cuadros y toma aire 60 |
+| Armadura | despierta con Aria de 24 a 112 px por detrás; sin alabarda 150 cuadros y 60 de descanso |
+| Daño | guardia y gárgola 3; candelabro, cantor y alabarda 2 |
+| Campana | cada 300 cuadros, con 30 de aviso |
+| Conductores | a destiempo, se apagan a los 40 cuadros |
+| Jefe: daño | 4 el cuerpo y todos los ataques |
+| Jefe: reposo | 36 cuadros; furiosa, 24 y luego 2; en HARD, 8 más en los dos primeros (el siguiente ataque va pegado) |
+| Jefe: saltar disparos | los que vienen a menos de 72 px |
+| Jefe: quien se queda lejos | a más de 120 px, la cuenta hasta el ataque va al doble |
+| Jefe: canto | cada 300 cuadros, con 40 de aviso |
+
+**Lo que comparten el mapa, los enemigos y el jefe**
+
+- La campana (`bell_elem`, en `src/world9.asm`) pone el elemento de `E`, `D` y `Q` cada cuadro; al reaparecer vuelve a FIRE.
+- Los conductores y la reja se buscan por columna (`order`, `GRATE_COL`): mover el tramo 6 obliga a tocarlas y `tests/world9.py`.
+- Debajo de un objeto queda el bloque de aire de su izquierda (cielo si es sólido o si es la columna 0): a su izquierda, muro liso.
+- Las paletas de las salas van por columna de la cámara (`room_from`).
+- El espejo usa `foe_reflect`, de `src/foelib.asm`.
 
 ### Nivel 10: The Requiem Engine
 
@@ -1079,23 +1160,298 @@ Detrás del trono está el órgano. Todo lo robado en los niveles anteriores ter
 | 10 | Calla el tercer canal y queda el bajo. Dos cápsulas. |  |  |  | ★3, 2 cápsulas |
 | 11 | El teclado mayor. El Maestro dirige desde el balcón, con cinco tubos detrás. |  |  |  |  |
 
-**Jefe: The Maestro y The Requiem Engine.** Elemento: cambia. Débil a: según la fase. Vida: 32 + 5 × 8. Premio: abre el nivel oculto.
+**Jefe: The Maestro y The Requiem Engine.** Elemento: cambia. Débil a: según la fase. Vida: 48 + 5 × 8. Premio: abre el nivel oculto. Sus balas quitan 4.
 
-El teclado mayor, con cinco tubos detrás. Son dos fases con su propia vida, y la tercera, The Heart, espera en la cuarta etapa. Entre fase y fase cae una cápsula, y si mueres vuelves a la fase en la que estabas.
+**Hecho** (`src/boss10.asm`, `tests/boss10.py`). El teclado mayor, con un balcón en la fila 4 (columnas 6 a 9) y cinco tubos detrás, con la boca en las filas 8 y 9. Son dos fases, cada una con su vida y su barra; The Heart, la tercera, espera en la cuarta etapa.
+
+**The Maestro** (48, en EASY 36; sin elemento). Dirige desde el balcón, al compás. Pentagrama, golpe de batuta y baja; golpe de batuta, pentagrama y baja. Para bajar se funde (16 cuadros), brilla donde va a aparecer (24), a más de 64 px de Aria, y se queda 90 dirigiendo; cuando le quedan 60 señala 24 cuadros y lanza otra esquirla. En el balcón descansa 48 cuadros entre ataques, y tras la tercera nota solo espera 40: encadena sin que las notas hayan salido.
 
 | Ataque | Aviso | Cómo se esquiva sin voces |
 |---|---|---|
-| **The Maestro** (32, sin elemento). Lanza notas por tres de las cinco líneas | las líneas brillan 30 cuadros | agacharse o saltar, según el dibujo. Tras cada frase baja al teclado 90 cuadros: ahí se le pega |
-| **The Requiem Engine** (5 tubos de 8). El tubo que suena se enciende con su elemento 4 segundos, y solo ese recibe daño; el doble si llevas la voz que lo vence | el tubo vibra 36 cuadros | cada uno ataca con lo más sencillo de su nivel: llama, carámbano, ráfaga, rayo o burbujas |
-| **The Heart** (24). Un anillo de notas cada 96 cuadros, con un solo hueco | el hueco brilla 48 cuadros, a 64 px como mucho | meterse en el hueco; sobran 18 cuadros |
+| **Pentagrama.** Tres de las cinco líneas (y = 72, 96, 120, 144, 160), una nota por línea a 2 px por cuadro, cada 24, desde el borde más lejano | las líneas brillan 30 cuadros, con destellos que corren hacia donde irá la nota | cada dibujo lleva una sola línea baja: la de 144 se pasa agachada y la de 160, saltando |
+| **Golpe de batuta.** Una esquirla recta a 3 px por cuadro, hacia donde está Aria al lanzarla | 30 cuadros señalándola, con un destello sobre ella | andar o saltar |
 
-**La última fase.** En la fase del corazón Aria canta con las cinco voces: se vuelve blanca, todo pega doble y la barra no baja.
+Los seis dibujos, en orden de entrada: 144-72-96, 72-96-160, 144-72-120, 160-72-120, 144-96-120 y 160-96-120. Salen por turno.
+
+**The Requiem Engine** (cinco tubos de 8; en EASY, de 6). El Maestro se sienta al órgano, de espaldas, y no recibe daño. De izquierda a derecha: FIRE, ICE, WIND, THUNDER, WATER. Suena uno cada vez, 240 cuadros (HARD, 180), entre los vivos y sin repetir seguido; entre dos hay un silencio de 60 cuadros (48 con dos tubos o menos). Solo el que suena recibe daño, en la boca, y su débil le quita el doble. Vibra 36 cuadros, ataca, y a mitad del turno repite. Si Aria está de pie en una punta de tubo o en el balcón, con FIRE y WIND sale además del tubo una esquirla hacia ella (la llama y las plumas no llegan tan arriba); si lleva dos turnos sin pulsar izquierda, derecha, abajo ni salto, la esquirla sale con cualquier tubo.
+
+| Tubo | Ataque | Cómo se esquiva sin voces |
+|---|---|---|
+| FIRE | dos llamas bajas que recorren 80 px a cada lado | saltar |
+| ICE | tres carámbanos cada 64 px (huecos de 48), uno sobre Aria, con su sombra desde que vibra | apartarse |
+| WIND | 90 cuadros de viento hacia el lado de Aria, con una pluma alta y 40 cuadros después otra baja | agacharse y saltar |
+| THUNDER | un rayo en la columna de Aria, marcada 36 cuadros | apartarse |
+| WATER | tres burbujas a 1 px por cuadro, cada 20, que un disparo revienta | agacharse, saltar o dispararles |
+
+Un tubo sin vida se raja, humea y calla. La barra enseña lo que les queda entre todos (240 puntos llenos en las tres dificultades).
+
+**El cambio y lo que se recuerda.** Al caer el Maestro hay 60 cuadros de cambio y cae una cápsula del lado de Aria, entre dos tubos (x 48 o 192) para que llegue al suelo; la música se acelera. Si Aria muere en la segunda fase, vuelve a ella con los tubos enteros. Al salir del nivel, al continuar tras GAME OVER o en otra partida, empieza por el Maestro. Al caer el último tubo, temblor, el órgano se apaga tubo a tubo y LEVEL CLEAR; la primera vez, `THE ORGAN IS OPEN`.
+
+**La última fase** (The Heart, en la cuarta etapa): **The Heart** (24) lanza un anillo de notas cada 96 cuadros, con un solo hueco que brilla 48 cuadros, a 64 px como mucho; sobran 18 cuadros. Aria canta con las cinco voces: se vuelve blanca, todo pega doble y la barra no baja.
 
 **Dibujos nuevos.** Tubos dorados, teclado, pentagrama y fuelles. Los seis enemigos gastan 42 de los 60 dibujos de sprite.
 
 **Paletas.** Color de fondo `0F`; fondo 0 `07 27 37`; fondo 1 `0F 10 30`; fondo 2 `05 06 16`; sprites 2 `0F 00 27`; sprites 3 `0F 16 27`. `sprites 3` alterna entre naranja y verde (`0F 1A 3A`) con las notas. En el combate, `sprites 2` pasa a `05 15 37`, el Maestro, y `sprites 3` toma el color del tubo que suena.
 
 **Música.** El Dies irae completo. En el combate final se junta con el tema de Aria.
+
+#### Hecho en la fase 8
+
+El mapa y los seis enemigos (`assets/level10.txt`, `src/world10.asm`, `tests/world10.py`). Lo que cambió al hacerlo:
+
+- La baliza 2 está al final del tramo 7, pasada la lava.
+- Los «tubos que suben y bajan» del tramo 4 son tubos y escalones fijos.
+- La corriente del tramo 0 la mueve el nivel, no un bloque de ráfaga, para que ICE no la sujete.
+- En la punta de los tubos dorados, anchos y finos, se está de pie (se atraviesan desde abajo); el cuerpo es aire. Hay cristales sobre varias. En el tramo 4, las columnas 1, 3 y 8 son tubos oscuros (sus puntas abrían atajos) y en el 6 se bajaron los dos dorados.
+- El bote del tramo 4 pide BREEZE con la voz de salida; planeando con WIND desde la pasarela del tramo 3 también se llega.
+- El coro canta si está en pantalla, no a una distancia fija.
+- Gasta 200 de los 256 dibujos de fondo, 33 de las 64 celdas de enemigos y 59 de los 64 objetos.
+
+**Números que el plan no daba**
+
+| Qué | Cuánto |
+|---|---|
+| Daño de las balas y del contacto | 2 (el tubo no hace daño) |
+| Nota | 1,5 px por cuadro; cambia entre FIRE y WIND cada 4 compases |
+| Tubo | sopla en los pasos 0 a 7, alcanza 96 px desde su pie y tiembla en los pasos 14 y 15 |
+| Fuelle | descansa 3 pasos, se hincha 5 y sopla 8; empuja a 1,25 px por cuadro a unos 60 px de la boca; con ICE en el suelo no mueve |
+| Batuta | en el paso 12, si Aria está a menos de 96 px, señala 30 cuadros y lanza |
+| Coro | cada 2 compases |
+| Teclas del tramo 1 | la nota dura 48 cuadros |
+| Canales mudos | baliza 1, el arpegio; 2, además la batería; 3, además la melodía |
+
+**Lo que comparten el mapa, los enemigos y el jefe**
+
+- La arena: suelo de teclas en la fila 11, pared en la columna 15, balcón en la fila 4 (columnas 6 a 9) y cinco tubos en las columnas 1-2, 4-5, 7-8, 10-11 y 13-14, con la punta, que se pisa, en las filas 2, 4, 6, 4 y 2.
+- Los bloques de los tubos son los mismos en el nivel y en la arena: cambiar `tip_l`, `tip_r` o `thin_tip` cambia los dos.
+- El reloj de la música: tubos, fuelles, batuta, coro y notas salen de `mus_beat` y `mus_bar`.
+- Los canales mudos de las balizas se quitan en el combate, que suena entero.
+- El mapa usa `sprites 3` para las notas y el jefe para el tubo que suena; cada uno solo con su banco puesto.
+
+### Etapa I: Kyrie
+
+El coro vacío, bajo el órgano: sillerías de madera oscura en gradas, atriles, cirios y polvo en los rayos de luz.
+
+**Lo nuevo**
+
+- **Elegir voz.** En cuatro sitios el camino se parte en dos puertas, cada una de una voz, y vale cualquiera de las dos. Una da a un tramo corto con un enemigo y la otra, a uno más largo con cristales. Encima de cada puerta, una vidriera del color de su voz.
+- La lava, aquí, es cera fundida.
+
+**Enemigos**
+
+| Letra | Enemigo | Elemento | Vida | Qué hace |
+|---|---|---|---|---|
+| `N` | Capucha | ninguno | 2 | Un hábito vacío sentado en la sillería. Los de adorno no se mueven; este respira. Cuando Aria ya ha pasado se levanta 30 cuadros y flota hacia ella por la espalda. Si se vuelve a mirarlo, cae al suelo como un trapo 60 cuadros. |
+| `O` | Cirio errante | FIRE | 2 | Una llama que anda por los respaldos. Se encoge 24 cuadros y salta 48 px hacia Aria. |
+| `Q` | Murciélago de campana | ninguno | 2 | El del nivel 2: cuelga como una campanilla, se balancea 20 cuadros, cae 24 px y se va en zigzag. |
+| `Y` | Corista | ninguno | 2 | El del nivel 10: toman aire 30 cuadros y cantan juntos. Con tres, la onda cruza la pantalla a la altura del pecho; con dos llega a 96 px y con uno, a 48. |
+
+**Medidas.** La capucha, 16 × 32; flota a 1 px por cuadro, 16 px por encima del suelo, y al levantarse otra vez aguanta 60 cuadros aunque la miren. El cirio errante, 16 × 16, anda a 1 px por cuadro.
+
+**Tramos**
+
+| Tramo | Qué pasa | Enemigos | En HARD | Voz que pide | Además |
+|---|---|---|---|---|---|
+| 0 | Al pie de la sillería: gradas que suben y bajan, con hábitos vacíos. Uno respira, y se levanta cuando ya has pasado. Aquí no hay foso. | N |  |  |  |
+| 1 | Primera elección: arriba, una puerta de madera y, detrás, un cirio errante; abajo, un conductor que abre una reja. | O |  | FIRE o THUNDER |  |
+| 2 | Las dos rutas se juntan en la grada alta, delante de dos coristas. | Y Y | N |  |  |
+| 3 | Dos murciélagos entre las lámparas. | Q Q |  |  | ★1 |
+| 4 | Segunda elección: arriba, un ventilador corta la galería; abajo, un vacío de 7. | N |  | ICE o WIND |  |
+| 5 | Dos rutas: por la sillería o por los atriles, más arriba. La vida está detrás de una llama. | O N |  |  | vida (WATER) |
+| 6 | Tercera elección: abajo, cera fundida de 9 bloques con techo bajo; arriba, un muro de hielo y un murciélago. | Q | Y | FIRE o WATER |  |
+| 7 | La grada mayor: tres coristas arriba y una capucha que se levanta detrás. | Y Y Y N |  |  | ★2 |
+| 8 | Cuarta elección: un conductor con su reja o un ventilador, y un cirio al otro lado. | O Q |  | ICE o THUNDER |  |
+| 9 | El pasillo de las sillas: dos capuchas y un cirio. | N N O | Q |  | Surge |
+| 10 | Antesala con cápsula. Al fondo, cinco sillas vacías. |  |  |  | ★3, cápsula |
+| 11 | El coro: cinco sillas en una grada, y suelo llano delante. |  |  |  |  |
+
+**Jefe: The Empty Choir.** Elemento: el de la que canta. Débil a: la voz que lo vence. Vida: 48, entre todas.
+
+Cinco capuchas sentadas en el coro, una por elemento. Cantan por turnos de 180 cuadros, con 40 de silencio entre dos: la que canta se levanta, se enciende con su color y flota entre 16 y 40 px sobre el suelo, así que abajo se le da de pie y arriba, saltando. Solo ella recibe daño y solo ella lo hace. Las sentadas son bloques del fondo; la que canta, sprites. Nunca sale dos veces seguidas la misma.
+
+| Ataque | Aviso | Cómo se esquiva sin voces |
+|---|---|---|
+| FIRE: una nota rasante a cada lado, a 2,5 px por cuadro | alza la cabeza 30 cuadros | saltar |
+| ICE: tres notas que caen, una sobre Aria, a 64 px unas de otras | su sombra, 36 cuadros | apartarse |
+| WIND: una onda al pecho hacia Aria, a 2 px por cuadro | se encoge 30 cuadros | agacharse |
+| THUNDER: una nota en arco que cae donde estaba Aria | una marca en el suelo, 36 cuadros | apartarse |
+| WATER: una nota que rueda y bota 32 px, a 1,5 px por cuadro | se mece 30 cuadros | derrapar por debajo de un bote, o saltarla |
+
+**A media vida.** Cantan de dos en dos: la segunda ataca cuando la primera va por la mitad de su turno. Cada cinco turnos, **el acorde**: se levantan todas y cae una cortina de notas por toda la arena con un solo hueco de 48 px, que brilla 48 cuadros antes, a 64 px como mucho de Aria.
+
+**Dibujos nuevos.** Sillería, respaldos, atriles, facistol, lámparas, cinco vidrieras, puerta de madera, cera fundida y dura.
+
+**Paletas.** Color de fondo `0F`; madera `07 17 27`, azul noche `0C 1C 2C`, oro y fuego `06 16 28`. Sprites 2 `07 17 27`, como la madera, para que las capuchas de adorno y la de verdad sean iguales; sprites 3 `0F 16 27`; en el combate, sprites 3 toma el color de la que canta.
+
+**Música.** `KYRIE`: canto llano en modo dórico, al órgano (tempo 9). El jefe, `COURT`.
+
+### Etapa II: Dies Irae
+
+Un corredor en llamas dentro de la partitura: pentagramas que arden, notas que caen y atriles volcados.
+
+**Lo nuevo**
+
+- **Siete puertas**, cada una con el emblema de un jefe de los niveles 1 a 7. ARRIBA delante de una lleva a su arena, con su música y sus dos fases. Al vencerlo, Aria vuelve delante de la puerta, que queda sellada, y con la barra llena. Morir dentro cuesta una vida y devuelve a la última baliza; lo sellado sigue sellado.
+- **Tres rejas.** Cada parte se abre cuando sus puertas están selladas. Las de una misma parte, en el orden que quieras.
+
+**Enemigos**
+
+| Letra | Enemigo | Elemento | Vida | Qué hace |
+|---|---|---|---|---|
+| `N` | Nota en llamas | FIRE | 1 | Cuelga de un pentagrama. Se enciende 24 cuadros cuando Aria está cerca, cae y corre por el suelo 64 px. |
+| `O` | Atril | ninguno | 3 | Parece volcado, como los de adorno, pero humea. Se endereza 30 cuadros y lanza tres hojas ardiendo en abanico; luego descansa 60. |
+| `W` | Andante de escoria | FIRE | 3 | El del nivel 7: al morir deja una llama 40 cuadros, salvo que lo venzas con WATER. |
+| `X` | Cirio | FIRE | 2 | El del nivel 2: cada segundo y medio se le aviva la llama, 24 cuadros, y suelta una gota ardiendo que rueda 48 px. |
+
+**Medidas.** La nota se enciende con Aria a 48 px y corre a 2 px por cuadro. El atril se activa a 96 px; la hoja alta pasa por encima de quien se agacha y la baja se salta.
+
+**Tramos**
+
+| Tramo | Qué pasa | Enemigos | En HARD | Voz que pide | Además |
+|---|---|---|---|---|---|
+| 0 | Una página que arde. La primera nota se descuelga sobre suelo llano. | N |  |  |  |
+| 1 | Puertas de The Crimson Sentinel y The Black Sentinel, y su reja. |  |  |  | cápsula |
+| 2 | Suelo al rojo y llamas entre atriles volcados. Uno se endereza. | W O | N |  |  |
+| 3 | Una barricada de madera; detrás, un cirio. | X |  | FIRE | ★1 |
+| 4 | Puertas de The Pale Sentinel y The Jade Sentinel, y su reja. |  |  |  | cápsula |
+| 5 | Dos rutas: por las líneas del pentagrama o por el suelo. La vida, detrás de un ventilador. | N O | W |  | vida (ICE) |
+| 6 | Lava de 9 bloques con techo bajo. | N |  | WATER | ★2 |
+| 7 | Puertas de The Amber Sentinel y The Azure Sentinel, y su reja. |  |  |  | cápsula |
+| 8 | Un vacío de 7 sobre el fuego. Al otro lado, un cirio y una nota. | N X | O | WIND |  |
+| 9 | Una reja con su conductor, entre un atril y un andante. | O W |  | THUNDER | Surge |
+| 10 | Antesala con cápsula y la puerta de The Smith. Con las siete selladas se abre la última reja. |  |  |  | ★3, cápsula |
+| 11 | El último compás: arena llana, con cuatro tiempos marcados en el suelo. |  |  |  |  |
+
+**Jefe: The Last Measure.** Elemento: FIRE. Débil a: WATER. Vida: 32.
+
+La batuta del Maestro, hecha llama. Es corto a propósito: antes ha habido siete. El suelo de la arena tiene cuatro tiempos de 64 px. Entre compás y compás baja a dirigir a la altura del pecho 90 cuadros, junto a un tiempo que no sea el de Aria: ahí es donde se le pega.
+
+| Ataque | Aviso | Cómo se esquiva sin voces |
+|---|---|---|
+| **Compás.** Golpea un tiempo tras otro, cuatro en cada tanda, en uno de tres órdenes | el tiempo brilla 36 cuadros | salir de él |
+| **Anacrusa.** Tres brasas en abanico desde lo alto | se echa atrás 30 cuadros | ponerse entre dos |
+| **Redoble** (solo furiosa): los cuatro tiempos de un lado a otro, uno cada 20 cuadros | se tumba hacia el lado por el que empieza, 36 cuadros | cruzar a uno que ya ha golpeado |
+
+**A media vida.** Golpea dos tiempos a la vez y aparece el Redoble.
+
+**Dibujos nuevos.** Pentagramas que arden, atriles volcados, páginas, siete emblemas, puerta abierta y sellada, reja, y los cuatro tiempos del suelo.
+
+**Paletas.** Color de fondo `0F`; ceniza `0F 00 10`, brasa `06 16 27`, papel quemado `07 17 37`. Sprites 2 `0F 00 27`, sprites 3 `0F 16 27`.
+
+**Música.** `DIES`: el Dies irae a buen paso (tempo 5). El último compás, `BOSS`.
+
+### Etapa III: Lacrimosa
+
+La nave inundada, bajo la lluvia: bóvedas rotas, estatuas que lloran, bancos que flotan y vidrieras apagadas.
+
+**Lo nuevo**
+
+- **El agua sube y baja.** En dos tramos la mueve un conductor, una sola vez, y en otros dos una pila: un toque de WATER la sube y otro la baja, cuantas veces quieras. Cambia columna a columna, como una ola, entre dos alturas a tres bloques una de otra.
+- La lluvia y los relámpagos son de fondo. Un relámpago cada varios segundos, suave.
+
+**Enemigos**
+
+| Letra | Enemigo | Elemento | Vida | Qué hace |
+|---|---|---|---|---|
+| `N` | Estatua que llora | ninguno | 3 | Quieta en su pedestal. Cada dos segundos se le llenan los ojos, 30 cuadros, y suelta tres lágrimas que ruedan hacia Aria. Si está a su espalda, no llora. |
+| `O` | Banco vivo | ninguno | no se rompe | Una banca que flota y se puede pisar. 30 cuadros después de pisarla se da la vuelta, y a los 60 vuelve. |
+| `Q` | Medusa | WATER | 2 | La del nivel 6: sube y baja despacio en el agua. |
+| `X` | Nubarrón | THUNDER | 3 | El del nivel 5: sigue a Aria 48 px por encima, se oscurece 30 cuadros, suelta un rayo y descansa 90. |
+| `Z` | Pila | ninguno | no se rompe | Una cabeza de león que mana. Un toque de WATER cambia el agua de su tramo. |
+
+**Medidas.** Las lágrimas, 8 × 16, a 1,5 px por cuadro, una cada 16 cuadros. El banco, 32 × 16; avisa balanceándose.
+
+**Tramos**
+
+| Tramo | Qué pasa | Enemigos | En HARD | Voz que pide | Además |
+|---|---|---|---|---|---|
+| 0 | El pórtico, bajo la lluvia. La primera estatua llora al otro lado de un escalón. | N |  |  |  |
+| 1 | Un conductor llena la nave: nadando se llega a una cornisa que saltando no. |  |  | THUNDER |  |
+| 2 | Dos bancos que flotan sobre una balsa honda. | O O | Q |  |  |
+| 3 | Un nubarrón sobre la galería. | X |  |  | ★1 |
+| 4 | La primera pila: hay que bajar el agua para pasar por debajo del arco. Una estatua la vigila. | Z N |  | WATER |  |
+| 5 | Dos rutas: por los bancos o bajo el agua, entre medusas. La vida, detrás de un ventilador. | Q Q O |  |  | vida (ICE) |
+| 6 | Agua electrificada bajo un techo bajo: el conductor la vacía. | Q | X | THUNDER |  |
+| 7 | Dos estatuas a los lados de la nave, y un banco en medio. | N N O |  |  | ★2 |
+| 8 | La segunda pila: con el agua alta se llega a la tribuna y con el agua baja, a la salida. | Z Q |  | WATER |  |
+| 9 | La bóveda rota: un vacío de 8 bajo la lluvia. Al otro lado, un nubarrón. | X | N | WIND | Surge |
+| 10 | Antesala con cápsula. Se oye una campana. |  |  |  | ★3, cápsula |
+| 11 | La nave mayor, seca y llana, con una cadena que sube a la bóveda. |  |  |  |  |
+
+**Jefe: The Weeping Bell.** Elemento: WATER. Débil a: THUNDER. Vida: 48.
+
+Una campana enorme con rostro, colgada de una cadena. No se está quieta: entre ataques se balancea de lado a lado de la arena, con el borde a 24 px del suelo. Agachada, le pasa por encima; de pie o saltando se le da.
+
+| Ataque | Aviso | Cómo se esquiva sin voces |
+|---|---|---|
+| **Badajo.** Se para sobre Aria y cae a plomo; suelta una onda baja a cada lado y se queda 48 cuadros en el suelo | vibra 30 cuadros | salir de debajo y saltar la onda. En el suelo es cuando mejor se le pega |
+| **Lágrimas.** Tres gotas que ruedan hacia Aria, una cada 24 cuadros | se le llenan los ojos 30 cuadros | saltarlas |
+| **Tañido.** Un anillo a la altura del pecho, a 2,5 px por cuadro | se echa a un lado 30 cuadros | agacharse |
+| **Marea** (solo furiosa): el agua sube tres bloques 300 cuadros, con un remolino que atrae | el suelo se moja 48 cuadros | dentro se salta más; nadar o andar contra el remolino, que tira menos de lo que Aria anda |
+
+**A media vida.** Llega la marea, una de cada tres veces, y mientras dura la campana sigue atacando.
+
+**Dibujos nuevos.** Bóvedas rotas, columnas, vidrieras apagadas, pila, agua en calma y con lluvia, cadena.
+
+**Paletas.** Color de fondo `0F`; piedra mojada `0F 00 10`, agua `01 11 21`, verde de vidriera `09 1A 2C`. Sprites 2 `0F 00 27`, sprites 3 `0F 11 31`.
+
+**Música.** `LACRIMOSA`: arpegios como gotas y una melodía larga encima (tempo 9). El jefe, `COURT`.
+
+### Etapa IV: Lux Aeterna
+
+La subida hacia la luz, primero por dentro de la torre más alta y luego por fuera, entre nubes. Cada tres tramos la paleta aclara: rojo oscuro, cobre, oro y, en la antesala, blanco y dorado.
+
+**Lo nuevo**
+
+- **Nada que aprender.** Todas las voces, una detrás de otra, y al final de dos en dos.
+- **Páginas de partitura que flotan** y suben y bajan al compás de la música (`mus_beat`): son las `M`.
+
+**Enemigos**
+
+| Letra | Enemigo | Elemento | Vida | Qué hace |
+|---|---|---|---|---|
+| `N` | Ángel de latón | WIND | 3 | Espera en lo alto con las alas plegadas. Las abre 30 cuadros y cruza en arco hasta el otro lado, con el ala por delante; allí vuelve a esperar. |
+| `O` | Página que corta | ninguno | 1 | Una hoja que cruza la pantalla en zigzag. Se rompe de un toque. |
+| `E` | Guardia real | ninguno | 3 | El del nivel 10. |
+| `X` | Batuta | ninguno | 3 | La del nivel 10: en el cuarto tiempo te señala 30 cuadros y lanza una esquirla recta. |
+
+**Medidas.** El ángel, 24 × 32; su arco baja hasta la altura del pecho y dura 64 cuadros. La página que corta, 16 × 16, a 1,5 px por cuadro, con 16 px de zigzag.
+
+**Tramos**
+
+| Tramo | Qué pasa | Enemigos | En HARD | Voz que pide | Además |
+|---|---|---|---|---|---|
+| 0 | Al pie de la torre, en rojo oscuro: una barricada de madera y la escalera. |  |  | FIRE |  |
+| 1 | Una chimenea por la que sopla un ventilador. | O |  | ICE |  |
+| 2 | Las primeras páginas que flotan, sobre suelo firme, y un ángel. | N |  |  |  |
+| 3 | Un vacío de 8 entre dos contrafuertes. | O | N | WIND | ★1 |
+| 4 | Un patio con un conductor y su reja, y un guardia. | E |  | THUNDER |  |
+| 5 | Dos rutas: por las campanas o por las páginas. La vida, detrás de una llama. | O O |  |  | vida (WATER) |
+| 6 | Metal fundido, 9 bloques con techo bajo, y un ángel a la salida. | N |  | WATER |  |
+| 7 | Fuera, entre las nubes: páginas sobre el vacío, y una batuta que marca el tiempo. | X | O |  | ★2 |
+| 8 | De dos en dos: una puerta de madera y, detrás, un vacío de 7. | N |  | FIRE, WIND |  |
+| 9 | Un ventilador y un conductor con su reja; detrás, un guardia y una batuta. | E X | N | ICE, THUNDER | Surge |
+| 10 | La antesala, blanca y dorada, con cápsula. |  |  |  | ★3, cápsula |
+| 11 | El corazón del Motor, entre cuerdas de piano. |  |  |  |  |
+
+**Jefe: The Heart.** Elemento: cambia cada cuatro latidos. Débil a: la voz que vence al de turno. Vida: 48. Al caer se abre el final.
+
+Un corazón de cristal rojo, de 32 × 48, quieto en el centro de la arena, a la altura de un salto. No se mueve nunca: descansar, para él, es latir 60 cuadros, y ahí se le pega.
+
+| Ataque | Aviso | Cómo se esquiva sin voces |
+|---|---|---|
+| **Anillo.** Ocho notas que salen en círculo con un solo hueco | el hueco brilla 48 cuadros, a 64 px como mucho de Aria | ponerse en el hueco |
+| **Cuerdas.** Tres cuerdas verticales se tensan 20 cuadros | vibran 36 cuadros | salir de ellas |
+| **Latido.** Una onda por el suelo a cada lado | se encoge 30 cuadros | saltar |
+| **Cinco voces** (solo furioso): dos anillos seguidos, con el segundo hueco a un lado del primero | los dos huecos brillan, uno detrás de otro | del primero al segundo |
+
+**A media vida.** Aria canta con las cinco voces: se vuelve blanca, todo pega doble y la barra no baja (`white`). Él responde con las Cinco voces, y las cuerdas se mueven 32 px mientras están tensas.
+
+**Dibujos nuevos.** Escaleras, contrafuertes, campanas, nubes, páginas, cuerdas de piano, la luz de la antesala.
+
+**Paletas.** Color de fondo `0F`; las tres de fondo cambian cada tres tramos: del rojo `06 16 26` al blanco y oro `27 37 30`. Sprites 2 `0F 00 27`, sprites 3 `0F 27 30`; en el combate, sprites 3 toma el color de turno.
+
+**Música.** `LUX`: el tema del título en modo mayor (tempo 7). El jefe, `MAESTRO`.
 
 ## 8. El motor
 
@@ -1129,14 +1485,14 @@ Los sprites van en dos mitades de 64 dibujos. Una es común: 32 para Aria, que t
 
 Los bloques con efecto (hielo, ráfagas, ventiladores, agua, lava, cintas, conductores, rejas...) están hechos y se prueban en la sala. La lista, con el nombre que lleva cada uno en el mapa, está en `docs/NIVELES.md`.
 
-### Lo que le falta
+### Lo que hubo que añadirle
 
-| Para el nivel | Ya está | Falta |
+| Para el nivel | Ya estaba | Añadido |
 |---|---|---|
 | 8 | las plataformas `M`, para engranajes y agujas. El elemento de un enemigo o de un jefe se puede cambiar en marcha | un reloj que siga a la música: en qué cuadro del compás va (de 0 a 95) y qué compás es. Empieza con la canción, se para en el menú y el jefe lo baja a 80 |
 | 9 | los conductores en orden, con `grates_own`, `lit_col` y `lit_row` | el espejo, que devuelve un toque como bala enemiga |
 | 10 | la vida del jefe a medida, con `boss_life` | callar canales de la música, dos barras de vida seguidas, el modo blanco (daño doble y especiales gratis) y sitio para los finales: en el banco de la historia quedan 1 444 bytes, así que parte de `story.asm` tiene que irse a otro |
-| I a IV | el mapa y el sitio en el cartucho, que la fase 6 deja hechos | las cuatro etapas con sus jefes, volver a combatir a siete jefes seguidos y los dos finales |
+| I a IV | el mapa y el sitio en el cartucho | entrar en la arena de otro jefe y volver (`arena_borrow`), lo que queda sellado, Aria con todas las voces (`white`) y el sitio del final (`src/ending.asm`). **Faltan** las cuatro etapas y las escenas de los dos finales |
 
 La arena del nivel 10 no es llana, y `tools/andamio.py` la deja llana. Hay que dibujarla antes de repartir las copias, porque la necesitan a la vez quien hace el mapa y quien hace el jefe.
 
@@ -1173,9 +1529,9 @@ Cada nivel empieza con `python tools/andamio.py N`, que monta una versión provi
 | 4. Viento y tormenta | hecha, `30a39dc` | niveles 4 y 5 completos | yo y 1 Sonnet | hasta el 5 |
 | 5. Agua y fuego | hecha, `9700146` | niveles 6 y 7 completos | yo y 1 Sonnet, tres encargos seguidos | hasta el 7 |
 | 6. Ajustes | hecha | segunda fase y ataques por elemento de todos los jefes, música de combate, corazones, botes, cuatro trajes, caminos nuevos en los niveles 1 a 7, tablero, mapa del nivel oculto, contraseña de diez notas y cartucho de 512 KB | yo y 10 encargos Sonnet | hasta el 7, entrando desde el tablero y volviendo a por lo escondido |
-| 7. Reloj y castillo | **en marcha** | el reloj de la música y los niveles 8 y 9, con su camino, su bote, su premio de traje y su cara en el tablero | yo y Sonnet | hasta el 9, con el tablero entero |
-| 8. El Motor | pendiente | nivel 10, con el Maestro y los cinco tubos | yo y Sonnet | hasta el 10 y el mapa |
-| 9. El nivel oculto | pendiente | las cuatro etapas con sus jefes y los dos finales | yo y Sonnet | el juego completo |
+| 7. Reloj y castillo | hecha | el reloj de la música y los niveles 8 y 9, con su camino, su bote, su premio de traje y su cara en el tablero | yo y 4 encargos Sonnet | hasta el 9, con el tablero entero |
+| 8. El Motor | hecha | nivel 10, con el Maestro y los cinco tubos | yo y 4 encargos Sonnet | hasta el 10 y el mapa |
+| 9. El nivel oculto | **en marcha** | las cuatro etapas con sus jefes y los dos finales | yo y Sonnet | el juego completo |
 | 10. Ajuste | pendiente | los números de cada dificultad y una revisión completa | yo, con lo que notes al jugar | la versión final |
 
 Cada fase acaba con todas las pruebas pasando, el README al día con capturas de lo nuevo y un commit. Puedes parar o cambiar de idea en cualquiera de ellas y el juego queda entero.
@@ -1359,6 +1715,18 @@ Antes de empezar, en copias del juego:
 | Dos jugadores | no cabe. Una sola Aria ya ocupa 4 de los 8 sprites que admite una línea. Con dos, el parpadeo pasa del 20 % de los cuadros a entre el 57 y el 78 % en el nivel 1, y se pierden de 131 a 238 cuadros de 1 674 |
 | Dificultad | las tres, en los niveles 1 y 2: 12 partidas y 20 combates con el robot torpe en cada una |
 
+Con las fases 7 y 8 hechas:
+
+| Prueba | Resultado |
+|---|---|
+| Las pruebas del juego, con los diez niveles | 442 en fceumm, todas bien, y las mismas en mesen y nestopia |
+| El camino de cada nivel, con el doble salto nuevo (`nivel.py N --mapa`) | los diez pasan: se cruzan sin ningún traje, cada puerta pide su voz y cada premio se alcanza con lo que dice la tabla y no sin ello |
+| El parpadeo de los tres niveles nuevos | 18 % de los cuadros en el tramo largo del 8, 18 en el 9 y 21 en el 10, disparando sin parar; el tope es 22 |
+| Los tres jefes nuevos, con el robot que no falla | gana 10 de 10 en NORMAL a los tres. En HARD, 10 al Metrónomo, 7 a Echo y 10 al Maestro. Duran 19, 27 y 58 segundos. Quien se queda quieto y dispara pierde siempre |
+| Los mismos, con el robot torpe, que falla la mitad | en NORMAL gana 1 de 20 al Metrónomo, 1 a Echo y 1 al Maestro. A los jefes 1 a 7 les gana entre 0 y 3 de 10 |
+| Cambios a propósito en el código nuevo | 83 en los niveles 8 y 9, con sus jefes: 14 no se notaban; se les pusieron pruebas a las que cambian algo en el juego. Las del nivel 10 (83, preparadas) no se han corrido |
+| El motor de la fase 9, sin etapas y con ellas llanas | las siete arenas prestadas empiezan, se ganan y se pierden bien, y el mapa del nivel oculto deja entrar solo en las etapas que existen |
+
 Con la fase 6 hecha:
 
 | Prueba | Resultado |
@@ -1428,53 +1796,53 @@ Basta con pedir «sigue con lo pendiente». Lo que viene ahora es para quien lo 
 
 ### Dónde se quedó
 
-**En curso desde el 30 de diciembre a las 11:47.** Los niveles 8, 9 y 10 ya están juntos en una sola base, con los arreglos de BREEZE y en verde (418 pruebas en fceumm); cuatro agentes los están rematando. También están escritos el motor, las canciones, el diseño y los encargos de la fase 9. Todo eso está guardado en `build/relevo/`, en esta misma carpeta y fuera de git: su `LEEME.md` dice cómo seguir. Lo que viene debajo es de la parada anterior.
+Las fases 7 y 8 están en `main`. La 9 está empezada: el 30 de diciembre la hacían cuatro agentes por piezas, que se paran al llegar al 90 % del uso de la sesión.
 
-Parada el 30 de diciembre a las 11:15, por el límite de la sesión. Cada nivel lo hace un agente en su copia, fuera del proyecto: en el juego que hay en la carpeta aún no están.
+**Qué hay ya de la fase 9, en el proyecto:**
 
-| | Hecho | Falta |
+- El motor: arenas prestadas para las siete puertas, Aria con todas las voces, el sitio de las escenas del final (`src/ending.asm`) y sus pruebas (`tests/doors.py`). Lo explica `docs/NIVELES.md`, «Lo que el motor da a las etapas».
+- Las canciones de las cuatro etapas y las de los finales.
+- El diseño completo de cada etapa, en la sección 7 de este plan: tramos, enemigos con sus números, jefe, paletas y premios.
+- Los encargos, en [docs/plan/fase9.md](docs/plan/fase9.md).
+
+**Qué hay fuera de git, en `build/relevo/` de esta misma carpeta** (su `LEEME.md` lo explica): las piezas a medias de los agentes y los guiones con los que las junto y las mido.
+
+| Pieza | Carpeta | Cómo está |
 |---|---|---|
-| **Nivel 8** (rama `nivel8`) | el reloj de la música, los 12 tramos ya decorados, los seis enemigos, el jefe y su sección del plan; la batería entera en fceumm, `--enemigos` y `--jefe` pasan en los tres emuladores | solo `nivel.py 8 --mapa` con el mapa final (más de una hora con la máquina cargada) y corregir lo que salga: la puerta de THUNDER del tramo 3 y el parpadeo de la baliza 1 |
-| **Nivel 9** (rama `nivel9`) | los 12 tramos ya decorados, los seis enemigos, la campana, el espejo, el jefe y sus pruebas, con Echo ya arreglada; `world9` y `boss9` pasan en fceumm | `nivel.py 9` entero, `boss9` en mesen y nestopia, la batería entera, romper el código y su sección de este plan. El jefe puede ser fácil: el robot gana 10 de 10 y le sobran 18 de vida |
-| **Nivel 10, mapa** (rama `nivel10`) | mapa, seis enemigos, el órgano que calla por balizas y sus pruebas; `--mapa` y `--enemigos` pasaron antes de los últimos retoques | repetir esas dos y la batería entera; su sección de este plan |
-| **Nivel 10, jefe** (rama `jefe10`) | el Maestro y los cinco tubos; sus 31 pruebas pasan en los tres emuladores; dura 43–47 s | la batería entera, romper el código, mirar el rayo y las burbujas |
-
-Cada rama lleva un `ESTADO.md` con el detalle.
+| Etapa I, el mapa y sus dibujos | `e1m/` | hechos; falta pasar `nivel.py 11 --mapa` |
+| Etapa I, el jefe, The Empty Choir | `e1j/` | combate entero con sus pruebas; falta afinar la dificultad |
+| Etapa I, los enemigos | `e1e/` | empezados |
+| Etapa II, el jefe | `e2j/` | sin empezar; el encargo está escrito |
 
 **Orden para retomar**, con cuatro agentes Sonnet como mucho:
 
-1. Restaurar las copias si ya no están: `git clone build/respaldo.bundle` y una carpeta por rama. Los encargos, en `build/encargos.tgz`, también los de la fase 9, ya escritos.
-2. Llevar a las cuatro copias los arreglos de abajo (BREEZE, copas y dintel) y repetir `nivel.py N --mapa` en cada una: BREEZE alcanza ahora sitios que antes no.
-3. Cerrar 8 y 9, juntarlos y hacer el commit de la fase 7. Los dos escriben `foe_reflect` en `src/foelib.asm`: se queda una.
-4. Juntar mapa y jefe del 10 y hacer el commit de la fase 8.
-5. Fase 9, un agente por etapa del nivel oculto (9i a 9iv) y luego los finales (9z).
+1. Acabar las piezas de la tabla. Cada una tiene su carpeta en `build/relevo/`, con un `ESTADO.md` que dice qué falta, y su encargo en `build/relevo/encargos/`.
+2. Juntar la etapa I: `python tools/andamio.py 11` en el proyecto y encima los archivos de sus tres piezas. Después, `python tests/nivel.py 11` entero.
+3. Las etapas II, III y IV, como dice `docs/plan/fase9.md`.
+4. Los dos finales, al último: necesitan las cuatro etapas.
+5. README con capturas, `PLAN.html` y commit al acabar cada etapa.
 
 **Arreglado el 30 de diciembre, tras probarlo tú:**
 
-- BREEZE: el segundo salto casi no salía. Solo valía subiendo, y soltar A cortaba la subida. Ahora vale también recién empezada la caída y sube siempre lo mismo: de 56 maneras de pulsarlo, antes llegaban 5 a la altura prometida y ahora 52.
-- Nivel 1: las copas de los árboles parecían plataformas y no lo eran. Ya se pisan, y las dos de antes del jefe llevan cristales.
-- Nivel 4: lo mismo con el dintel de la puerta del jefe.
+- BREEZE: el segundo salto casi no salía. Ahora vale también recién empezada la caída y sube siempre lo mismo: de 56 maneras de pulsarlo, antes llegaban 5 a la altura prometida y ahora 52.
+- Nivel 1: las copas de los árboles parecían plataformas y no lo eran. Ya se pisan, y las dos de antes del jefe llevan cristales. También los pilares y los tubos de los niveles 1 y 5.
+- Nivel 2: el corazón de encima de la salida pedía un traje que se consigue en el nivel 7 y tenía debajo unos espinos que parecían un balcón y mataban. Ya no hay espinos: con BREEZE se sube del escalón a una repisa y de ahí al corazón. Los demás espinos del nivel son ahora púas altas, que no se confunden con nada.
+- Nivel 4: el dintel de la puerta del jefe también se pisa.
+- LEAP: el salto alto pedía ARRIBA y A a la vez y gastaba barra; con A sola salía el salto de siempre, y parecía que el traje no hacía nada. Ahora basta con mantener A, y es gratis: 9 bloques en vez de 3.
+- Vidas sin fin: la cápsula de delante de cada jefe da una vida a quien llega con la barra llena, y volvía a salir cada vez que Aria moría. Ahora solo la da si aún no ha muerto en ese nivel.
+- Nivel 4, primer foso: el viento es de un ventilador, que se para disparándole con la voz ICE, y el juego no lo decía. Ahora, si un ventilador te empuja con otra voz puesta, el marcador avisa: `SHOOT THE FAN WITH ICE`.
 
-Comprobado: los trajes en fceumm y el nivel 1 entero. **Sin comprobar todavía**: `nivel.py --mapa` en 3, 4, 5, 6 y 7 (que con BREEZE no se salte ninguna puerta; la del tramo 6 del nivel 5, sí, cerrada otra vez), la batería entera en los tres emuladores y los trajes en mesen.
+**Sin comprobar**: la consola de verdad, el sonido a oído (tampoco las canciones nuevas), PAL, y una persona jugando los niveles 5 a 10 o en EASY y HARD.
 
-También queda de la fase 6: repetir la captura `jefe2-llamarada.png`, donde al jefe le falta medio cuerpo por el parpadeo.
+### Lo que aprendí en las fases 7 y 8
 
-### La fase 7, paso a paso
-
-1. En el proyecto, `python tools/andamio.py 8`, `python tools/andamio.py 9` y `python build.py`. El guion añade los niveles al final, así que van en ese orden. El juego pasa a tener nueve.
-2. Lo que falta del motor (sección 8): el reloj de la música, para el nivel 8, y el espejo que devuelve un toque, para el 9. El reloj, lo primero: de él dependen los enemigos del 8 y su jefe. Si no va fino, el nivel se queda con ritmos fijos (sección 10).
-3. Mirar qué comparten en cada nivel el mapa, los enemigos y el jefe, como la prensa del 7 o los rayos del 5. Eso va primero y se escribe en la sección 7, en «Lo que comparten».
-4. Los mapas y el código de los enemigos, en `assets/level{N}.txt` y `src/world{N}.asm`. Ver a cada enemigo moverse en su mapa antes de darlo por bueno, y medir pronto lo que gasta: `python tests/nivel.py N --enemigos` lo dice.
-5. A un Sonnet con esfuerzo medio, en una copia y de uno en uno: los dos jefes, las pruebas de los enemigos del 8 y las del 9. El encargo de los jefes lleva el diseño cerrado: cada estado con sus cuadros, cada bala con su x, su y y su velocidad, y los dibujos ya hechos y vistos. El de las pruebas lleva lo que hace cada enemigo con sus números, y pide romper el código con `tests/rompe.py` hasta que se note todo lo que un jugador vería.
-6. Al llegar cada pieza, leer su código, ver una foto de cada ataque y romperla con otra tanda de cambios.
-7. Repetir `--mapa` con los enemigos de verdad, y comparar a los jefes nuevos con los de antes frente a un robot que falla la mitad de sus decisiones.
-8. Que «LEVEL CLEAR» diga qué se gana cuando no es una voz: las dos celdas de vida del nivel 7 y la carga rápida del 8. Hoy se notan al jugar el nivel siguiente, pero no se anuncian.
-9. Pasar enteros `python tests/nivel.py 8` y `python tests/nivel.py 9`, y `python tests/playtest.py` con los tres núcleos.
-10. Verlos en el emulador. Las pruebas no saben si un enemigo parece lo que es.
-11. El README, con capturas. Cada nivel nuevo lleva sus líneas en `tools/capturas.py` y su sección: tres escenas, lo que trae, sus enemigos con foto, el jefe, el mapa entero y la ruta, escrita mirando ese mapa. Los pasos están en «El README», en `docs/NIVELES.md`. Si cambian las voces, los controles o las reglas, esa parte y su imagen también.
-12. Poner al día `docs/NIVELES.md` con lo aprendido y la tabla de fases de este documento. Rehacer la página y hacer el commit.
-
-La fase 8 es el nivel 10. La 9, las cuatro etapas del nivel oculto y los dos finales. Las escenas se escriben como dice `docs/HISTORIA.md`. En el README, el final secreto se nombra pero no se enseña.
+- **Lo que parece que se pisa, se pisa.** Lo encontraste tú jugando, dos veces: las copas de los árboles del nivel 1, que eran aire, y los espinos del principio del nivel 2, que llevaban el naranja de los balcones y mataban. Ninguna prueba lo ve. En los niveles 8, 9 y 10 había cinco sitios así y se arreglaron mirando las fotos.
+- Un premio que aún no se puede coger no lleva una trampa delante. Si está a la vista y pide un traje de más adelante, quien lo intenta falla y ya está.
+- **Una puerta que pide una voz tiene que decir cuál.** El primer ventilador del nivel 4 parecía un fallo del juego: el robot sabía la respuesta y por eso ninguna prueba se quejó. El aviso está hecho para los ventiladores (`hint_show`, en `src/suits.asm`); las demás puertas dependen todavía del texto que sale al vencer al jefe anterior.
+- El robot que falla la mitad de las veces es quien dice si un jefe vale. A Echo le ganaba siempre, en 15 segundos, y al Maestro también. Ahora le gana 1 de 20 a cada uno, y el que no falla sigue ganando casi siempre.
+- El parpadeo se arregla mirando qué enemigos comparten la línea del suelo, tramo a tramo (`build/relevo/bichos.py`). En el nivel 9 bastó con subir al cantor y a un guardia a las galerías: del 45 % de los cuadros al 18.
+- Al endurecer a un jefe hay que mirar otra vez a quien no se mueve. Subida a una punta del órgano, Aria ganaba sin hacer nada.
+- Con seis voces y cuatro trajes, el explorador que busca caminos se pierde en su propia cuenta. Se le da solo lo que el nivel pide.
 
 ### Lo que aprendí en las fases 1 a 5
 

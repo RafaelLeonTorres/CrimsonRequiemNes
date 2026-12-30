@@ -427,6 +427,46 @@ SONGS["BOSS"] = dict(
                              + [drums(GALLOP_DRUMS, 7), ROLL] * 3)),
 )
 
+SONGS["KYRIE"] = dict(                                       # canto llano en modo dórico, sobre el pedal del órgano
+    tempo=9, loop=True,
+    p1=("organ", """D4:8 F4:4 E4:4 | D4:4 C4:4 D4:8 | F4:4 G4:4 A4:8 | G4:4 F4:4 E4:8 |
+                    A4:8 C5:4 B4:4 | A4:4 G4:4 A4:8 | F4:4 E4:4 F4:4 G4:4 | D4:12 R:4 |
+                    D5:8 C5:4 B4:4 | A4:4 B4:4 C5:8 | B4:4 A4:4 G4:4 F4:4 | E4:8 A4:8 |
+                    D5:6 E5:2 D5:4 C5:4 | A4:8 F4:8 | G4:4 F4:4 E4:4 C#4:4 | D4:12 R:4"""),
+    p2=("pipes", comp([DM, DM, F3, C, Am3, Am3, F3, DM], "0:8 2:8") + " | " + comp([G3, Am3, G3, Am3, Bb3, F3, A3, DM], "0:4 1:4 2:4 1:4")),
+    tri=("bass", riff("D2 D2 F2 C2 A2 A2 F2 D2 G2 A2 G2 A2 A#2 F2 A2 D2", "0:12 7:4")),
+    noise=("hat", drums("k:16", 8) + " | " + drums("k:8 o:8", 8)),
+)
+SONGS["DIES"] = dict(                                        # el primer verso del Dies irae, corriendo
+    tempo=5, loop=True,
+    p1=("lead", """F5:4 E5:4 F5:4 D5:4 | E5:4 C5:4 D5:8 | F5:4 E5:4 F5:4 D5:4 | E5:4 C5:4 D5:4 A5:4 |
+                   A#5:6 A5:2 G5:4 F5:4 | E5:4 G5:4 A5:8 | A#5:4 A5:4 G5:4 F5:4 | E5:8 C#5:8 |
+                   D5:2 D5:2 F5:4 A5:4 F5:4 | G5:2 G5:2 E5:4 C5:4 E5:4 | F5:2 F5:2 A5:4 C6:4 A5:4 | A#5:4 G5:4 A5:8 |
+                   D6:6 C6:2 A#5:4 A5:4 | G5:4 A5:4 A#5:4 G5:4 | A5:4 F5:4 E5:4 C#5:4 | D5:12 R:4"""),
+    p2=("stab", comp([Dm4, Dm4, Dm4, Dm4, Gm3, A3, Gm3, A3, Dm4, C4, F3, Gm3, Bb3, Gm3, A3, Dm4], "R:2 0:2 R:2 1:2 R:2 2:2 1:2 0:2")),
+    tri=("bass", riff("D2 D2 D2 D2 G2 A2 G2 A2 D2 C2 F2 G2 A#2 G2 A2 D2", "0:4 12:2 0:4 7:2 12:4")),
+    noise=("hat", drums("k:4 s:2 h:2 k:2 k:2 s:4", 16)),
+)
+SONGS["LACRIMOSA"] = dict(                                   # arpegios como gotas y una voz larga encima
+    tempo=9, loop=True,
+    p1=("drop", comp(["E4 G4 B4 E5", "E4 G4 B4 E5", AMH, "B3 D#4 F#4 B4", "E4 G4 B4 E5", GH, AMH, "E4 G4 B4 E5",
+                      CH, AMH, D, GH, AMH, "E4 G4 B4 E5", "B3 D#4 F#4 B4", "E4 G4 B4 E5"], "0:2 1:2 2:2 3:4 2:2 1:4")),
+    p2=("whistle", """B4:12 C5:4 | B4:8 G4:8 | A4:12 B4:4 | F#4:16 | G4:8 B4:4 E5:4 | D5:12 C5:4 | B4:6 A4:2 G4:4 F#4:4 | E4:12 R:4 |
+                      E5:12 D5:4 | C5:8 A4:8 | D5:12 C5:4 | B4:8 G4:8 | C5:6 B4:2 A4:4 C5:4 | B4:8 E5:8 | F#4:6 G4:2 A4:4 D#4:4 | E4:12 R:4"""),
+    tri=("bass", riff("E2 E2 A2 B2 E2 G2 A2 E2 C3 A2 D3 G2 A2 E2 B2 E2", "0:12 R:4")),
+    noise=("hat", " | ".join(["r:16" if n % 8 == 0 else "h:4 R:4 h:4 R:4" for n in range(16)])),
+)
+SONGS["LUX"] = dict(                                         # el tema del título, en modo mayor
+    tempo=7, loop=True,
+    p1=("lead", """A4:6 E5:2 D5:4 C#5:4 | C#5:6 A4:2 F#4:8 | E5:6 G#5:2 E5:4 D5:4 | D5:8 B4:8 |
+                   A4:6 C#5:2 E5:4 A5:4 | A5:6 G#5:2 F#5:8 | F#5:4 E5:4 D5:4 F#5:4 | E5:12 R:4 |
+                   F#5:6 E5:2 D5:8 | E5:6 C#5:2 A4:8 | D5:4 E5:4 F#5:4 A5:4 | G#5:8 E5:8 |
+                   A5:6 B5:2 C#6:8 | B5:6 A5:2 F#5:8 | E5:4 F#5:4 G#5:4 B5:4 | A5:12 R:4"""),
+    p2=("crystal", comp([AH, "F#3 A3 C#4 F#4", E, "B3 D4 F#4 B4", AH, D, "B3 D4 F#4 B4", E, D, AH, D, E, "F#3 A3 C#4 F#4", D, E, AH],
+                        "0:2 2:2 1:2 3:2 2:4 1:4")),
+    tri=("bass", riff("A2 F#2 E2 B2 A2 D3 B2 E2 D3 A2 D3 E2 F#2 D3 E2 A2", "0:6 7:2 12:4 7:4")),
+    noise=("hat", drums("h:4 h:4 h:4 h:4", 8) + " | " + drums("k:4 h:4 k:4 h:4", 8)),
+)
 SONGS["SELECT"] = dict(
     tempo=7, loop=True,
     p1=("lead", """D5:4 F5:2 A5:2 D6:6 A5:2 | C6:4 A#5:2 A5:2 G5:4 E5:4 | F5:4 A5:2 D6:2 F6:6 D6:2 | E6:8 C#6:4 A5:4 |

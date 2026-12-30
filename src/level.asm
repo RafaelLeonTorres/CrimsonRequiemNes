@@ -4,6 +4,11 @@
 ; Pone el banco del nivel actual y copia a la RAM su mapa, sus bloques y sus objetos.
 level_load:
     lda world             ; el nivel n está en el banco n
+    ldx loan
+    beq @own
+    dex                   ; o el que haya prestado
+    txa
+@own:
     jsr bank_b
     ldx #0
 @tables:                  ; 1 KB seguido, de mt_tl a spawn_param

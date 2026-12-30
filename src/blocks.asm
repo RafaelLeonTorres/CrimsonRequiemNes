@@ -147,6 +147,13 @@ wind:
 @fan:
     lda fan_timer
     bne wind_done
+    lda voice             ; un ventilador empuja a quien no sabe con qué se para: se dice
+    cmp #V_ICE
+    beq add_push
+    lda hint_t
+    bne add_push
+    lda #HINT_FAN
+    jsr hint_show
 ; X = efecto: suma su empujón
 add_push:
     cpx #0

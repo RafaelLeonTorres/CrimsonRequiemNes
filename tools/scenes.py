@@ -141,7 +141,7 @@ def generate(root, rom, glyphs, sprite_palettes, banks):
             timing.append(int(args[1]) * 15)              # de 4 en 4 cuadros
             label = f"text_{args[0]}"
         elif word == "level":
-            places = [(None, 8, f"LEVEL {int(args[0]):02}"), (None, 10, " ".join(args[1:])), *((None, 20 + 2 * i, line) for i, line in enumerate(lines))]
+            places = [(None, 8, f"LEVEL {int(args[0]):02}" if int(args[0]) <= 10 else f"STAGE {int(args[0]) - 10:02}"), (None, 10, " ".join(args[1:])), *((None, 20 + 2 * i, line) for i, line in enumerate(lines))]
             label = f"text_level{args[0]}"
         else:
             places = [(None, 3, f"THE VOICE OF {args[0]} IS FREE"), *((None, 19 + 2 * i, line) for i, line in enumerate(lines))]

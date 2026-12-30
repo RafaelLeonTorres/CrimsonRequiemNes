@@ -364,6 +364,8 @@ collect:
     bcc @heal
     cpy #2                ; con la vida llena, en EASY y NORMAL, una vida
     beq @heal
+    ldy fallen            ; si no ha muerto ya en el nivel: la cápsula vuelve a salir cada vez
+    bne @set
     jsr energy_fill
     jmp gain_life
 @heal:

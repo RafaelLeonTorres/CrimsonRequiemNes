@@ -207,11 +207,23 @@ b_dying:
 b_dead:
     dec boss_timer
     bne @done
+    lda loan              ; el de una arena prestada no acaba el nivel
+    bne @back
     jsr fade_out
-    lda #SCR_VICTORY
+    ldx #SCR_VICTORY
+    lda world
+    cmp #LAST_STAGE       ; el de la última etapa acaba el juego
+    bne @open
+    ldx #SCR_ENDING
+@open:
+    txa
     jmp open_screen
+@back:
+    lda #3
+    sta respawn_flag
 @done:
     rts
+LAST_STAGE = 13
 
 ; Aplica gravedad; C=1 si está apoyado en el suelo.
 boss_gravity:
@@ -371,6 +383,23 @@ boss_damage:
     lda #SFX_HIT
     jmp play_sfx
 @die:
+    lda boss_more
+    beq boss_fall
+    dec boss_more         ; tiene otra barra: cambio de fase, como la furia
+    inc boss_rage
+    lda #0
+    sta boss_hp
+    jsr clear_ebullets
+    lda #B_RAGE
+    sta boss_state
+    lda #60
+    sta boss_timer
+    lda #SFX_BLAST
+    jmp play_sfx
+@done:
+    rts
+
+boss_fall:
     lda #0
     sta boss_hp
     jsr clear_ebullets    ; sin balas al caer
@@ -381,8 +410,6 @@ boss_damage:
     jsr stop_music
     lda #SFX_EXPLODE
     jmp play_sfx
-@done:
-    rts
 
 clear_ebullets:
     lda #0

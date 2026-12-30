@@ -76,9 +76,9 @@ open_screen:
     pha
     rts
 screen_table:
-    .word title_enter-1, gameover_enter-1, victory_enter-1, intro_story-1, next_world-1, board_enter-1, intro_enter-1
+    .word title_enter-1, gameover_enter-1, victory_enter-1, intro_story-1, next_world-1, board_enter-1, intro_enter-1, ending_enter-1
 screen_banks:
-    .byte BANK_STORY, BANK_STORY, BANK_STORY, BANK_STORY, BANK_STORY, BANK_BOARD, BANK_STORY
+    .byte BANK_STORY, BANK_STORY, BANK_STORY, BANK_STORY, BANK_STORY, BANK_BOARD, BANK_STORY, BANK_ENDING
 
 ; A = banco de 8 KB que se ve en $8000. Conserva X e Y. La NMI puede entrar entre dos escrituras:
 ; por eso el valor se apunta antes, y ella deja el registro elegido como lo encontró.

@@ -6,11 +6,11 @@ chunk
 ggggggggABABABAB
 gwwwCCwwqwwwqwww
 gHwwwwwwcwstcwww
-ggg^^^^wcwuvcwww
+ggggwwwwcwuvcwww
 qwwwqwwwcwuvcwww
-cwstcwfwcwyzcwww
+cwstc==wcwyzcwww
+cwuvcwfwcwwwcwww
 cwuvcwhwcwwwcwww
-cwuvcwwwcwwwcwww
 cwyzcwwwjwwwjwww
 cwwwcwww[GGGGGGG
 jwPwjwCCgggggggg
