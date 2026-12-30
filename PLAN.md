@@ -1230,7 +1230,7 @@ El mapa y los seis enemigos (`assets/level10.txt`, `src/world10.asm`, `tests/wor
 
 ### Etapa I: Kyrie
 
-Hecha el 30 de diciembre. Números que el plan no daba o que cambiaron: el jefe tiene 96 de vida (72 en EASY), porque con 48 caía en 14 segundos y el robot torpe le ganaba 15 de 20; cada cantora ataca tres veces por turno. La capucha despierta cuando Aria va entre 32 y 112 px a su derecha y quita 2; el cirio salta a 64 px y descansa 48 cuadros. Encima de cada puerta hay una señal con el dibujo de su voz. Las sillas del jefe van en el suelo, sin grada, para no dibujar bordes que parezcan pisables.
+Hecha el 30 de diciembre. Números que el plan no daba o que cambiaron: el jefe tiene 96 de vida (72 en EASY), porque con 48 caía en 14 segundos y el robot torpe le ganaba 15 de 20; cada cantora ataca tres veces por turno. La capucha despierta cuando Aria va entre 32 y 112 px a su derecha y quita 2; el cirio salta a 64 px y descansa 48 cuadros. Encima de cada puerta hay una señal con el dibujo de su voz. Las sillas del jefe van en el suelo, sin grada, para no dibujar bordes que parezcan pisables. Al bote del tramo 5 se llega con LEAP y también helando a la capucha, que hace de escalón: se queda así. La vida de ese tramo se coge con WATER, comprobado jugándola desde tres sitios; el buscador de caminos de `nivel.py` no siempre da con ella.
 
 El coro vacío, bajo el órgano: sillerías de madera oscura en gradas, atriles, cirios y polvo en los rayos de luz.
 

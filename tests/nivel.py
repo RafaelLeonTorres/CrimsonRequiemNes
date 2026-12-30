@@ -261,7 +261,7 @@ def route(level, start, done, voices, limit=6000, upto=None):
     """Como search hasta done() (o hasta la x upto); en los niveles de BY_CHUNKS, de tramo en tramo."""
     e = G.e
     if level not in BY_CHUNKS:
-        if level == 9:                      # con voces y trajes de más la búsqueda no sale del tramo 6: bastan las que el nivel pide
+        if level in (9, 11):                # con voces y trajes de más la búsqueda no sale del tramo 6: bastan las que el nivel pide
             voices = (CRIMSON, *useful(level, voices_at(level)))
         return search(G, start, done, voices, limit=limit)
     state, way, tried = start, [], 0
@@ -424,6 +424,7 @@ def job_photos(level, first, menu):
             continue
         if e["hint_t"]:                                          # al pasar cogió un sabueso: su aviso, que se vaya ya
             e["hint_t"] = 1
+        e["fan_timer"] = 255                                     # ni ventiladores: el aviso de quien es empujada cambia el marcador
         hold(G, 3)
         e.ram[types:types + MAX_OBJ] = bytes(MAX_OBJ)            # sin golpes, premios ni nadie que aparezca: el marcador no cambia
         e["pal_dirty"], e["invuln"], e["spawn_end"] = 1, 90, 1
