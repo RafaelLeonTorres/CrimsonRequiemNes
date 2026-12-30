@@ -68,7 +68,7 @@ def gap(g, states, voice, width):
     rows = ["." * 32] * 11 + ["#" * 20 + "." * width + "#" * (12 - width)] * 2
     stage(g, states, 1, rows, voice=voice)
     start, e = g.e.save(), g.e
-    seconds = range(16, 30, 2) if voice == BREEZE else (0,)
+    seconds = range(6, 40, 3) if voice == BREEZE else (0,)
     for first in range(24, 48):
         for second in seconds:
             e.load(start)
@@ -91,6 +91,17 @@ def test_breeze_height(g, states):
     high = run(g, jump())
     check(80 <= high < 96, f"sube {high}")
     return f"normal {plain} px, BREEZE {high} px"
+
+
+def test_breeze_hands(g, states):
+    """Como lo pulsa una persona: con un toque corto o largo y soltando más o menos, sube siempre lo mismo."""
+    good = []
+    for first in (4, 8, 12, 18, 22):
+        for pause in (2, 6, 10, 13):
+            stage(g, states, 1, voice=BREEZE)
+            good.append(80 <= run(g, [("", 1), ("A", first), ("", pause), ("A", 30), ("", 30)]) < 96)
+    check(sum(good) >= 19, f"solo sale {sum(good)} de {len(good)} veces")
+    return f"{sum(good)} de {len(good)}"
 
 
 def test_breeze_gap(g, states):
@@ -126,12 +137,19 @@ def test_breeze_rules(g, states):
     run(g, [("A", 20), ("", 1), ("A", 1)])
     check(s16(e, "pvy") <= -0x3F0, "no impulsa en el salto siguiente")
 
-    stage(g, states, 1, voice=BREEZE)         # cayendo ya no vale, y la A queda para el suelo como siempre
-    run(g, [("", 1), ("A", 22), ("", 1)])
-    while s16(e, "pvy") < 0x100:
-        g.run(1)
-    g.run(1, "A")
-    check(s16(e, "pvy") > 0 and e["jumpbuf"], "impulsa cayendo")
+    for fall, works in ((0x200, True), (0x410, False)):      # recién empezada la caída vale; después, la A queda para el suelo como siempre
+        stage(g, states, 1, voice=BREEZE)
+        run(g, [("", 1), ("A", 22), ("", 1)])
+        while s16(e, "pvy") < fall:
+            g.run(1)
+        g.run(1, "A")
+        check((s16(e, "pvy") < 0) == works and bool(e["jumpbuf"]) != works, f"cayendo a {fall:#x}: {s16(e, 'pvy')}")
+        if works:
+            top = 0
+            for _ in range(20):
+                g.run(1, "RIGHT", "A")
+                top = max(top, s16(e, "pvx"))
+            check(top == 0x40, f"tras un impulso tardío corre a {top}")
 
     stage(g, states, 1, rows_with({(c, 11): "." for c in range(16, 32)}), voice=BREEZE)
     for _ in range(40):                       # al salir del borde, la A de los 6 cuadros es un salto normal
@@ -792,7 +810,7 @@ def test_hit_in_a_tunnel(g, states):
         check(s16(e, "py") == FLOOR, f"cuadro {i}: y={s16(e, 'py')}")
 
 
-GROUPS = [(test_breeze_height, test_breeze_gap, test_looks), (test_explorer,), (test_breeze_rules, test_leap, test_leap_then_breeze, test_leap_ceilings),
+GROUPS = [(test_breeze_hands, test_breeze_height, test_breeze_gap, test_looks), (test_explorer,), (test_breeze_rules, test_leap, test_leap_then_breeze, test_leap_ceilings),
           (test_tide_swim, test_tide_streams, test_tide_exit, test_tide_live, test_wing),
           (test_colors, test_hud_names, test_heart, test_tank_pickup, test_suit_pickup, test_death_keeps),
           (test_menu_order, test_menu_tank, test_hints, test_menu_clean),

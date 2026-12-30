@@ -455,7 +455,8 @@ SUIT_MOVES = {
              twice(20, (("A", 12), ("RIGHT A", 50))), twice(20, (("A", 12), ("LEFT A", 50))),
              twice(20, (("RIGHT A", 60),)), twice(20, (("LEFT A", 60),)),
              twice(6, (("RIGHT A", 60),)), twice(6, (("LEFT A", 60),)),       # un salto corto e impulso: bajo techos
-             (("", 1), ("RIGHT A", 22), ("RIGHT", 1), ("RIGHT A", 60)), (("", 1), ("LEFT A", 22), ("LEFT", 1), ("LEFT A", 60))],
+             (("", 1), ("RIGHT A", 22), ("RIGHT", 1), ("RIGHT A", 60)), (("", 1), ("LEFT A", 22), ("LEFT", 1), ("LEFT A", 60)),
+             (("", 1), ("RIGHT A", 22), ("RIGHT", 11), ("RIGHT A", 60)), (("", 1), ("LEFT A", 22), ("LEFT", 11), ("LEFT A", 60))],      # apurando la caída
     LEAP: [(("", 1), ("UP A", 40)),
            (("", 1), ("UP A", 30), ("RIGHT", 45)), (("", 1), ("UP A", 30), ("LEFT", 45)),
            (("", 1), ("UP A", 16), ("RIGHT", 60)), (("", 1), ("UP A", 16), ("LEFT", 60)),

@@ -266,7 +266,7 @@ Lo que Aria puede hacer, medido en el juego. Diseña con ello:
 | Situación | Alcance |
 |---|---|
 | Salto corriendo | cruza 5 bloques (6 apurando los 6 cuadros del borde); se usan fosos de 4 como mucho. Sube 3 |
-| BREEZE (se tiene siempre): segundo A subiendo | llega de pie a una repisa 5 bloques más alta, no a una de 6. Cruza 6, no 7 |
+| BREEZE (se tiene siempre): segundo A en el aire, subiendo o hasta unos 10 cuadros después de lo más alto | sube siempre a la misma altura, se pulse cuando se pulse: llega de pie a una repisa 5 bloques más alta, no a una de 6. Cruza 6, no 7 |
 | LEAP (ARRIBA + A, 2 de barra) | llega a 9 bloques, no a 10 |
 | TIDE (dentro del agua) | nada en ocho direcciones a 1,5 px; las corrientes no la mueven. Con A sale y sube a una orilla 1 bloque sobre el agua |
 | WING (A en el aire, mantenida) | vuela a 1,5 px en ocho direcciones 192 cuadros con la barra llena (288 px); no pasa de y = 4 ni va en el agua |

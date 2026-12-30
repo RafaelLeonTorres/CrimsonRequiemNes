@@ -10,6 +10,8 @@ suit_tick:
     sta leapt
     sta leaping
     sta flying
+    lda py                ; de dónde salta
+    sta jump_y
 @air:
     lda pvy+1
     bmi @puff
@@ -140,39 +142,7 @@ suit_press:
 @no:
     rts
 @breeze:
-    lda wet
-    ora lifted
-    ora leapt             ; cambiando de traje en el aire, no se suma al salto de LEAP
-    bne @no
-    lda pvy+1             ; subiendo o en lo más alto
-    bmi @lift
-    bne @no
-    lda pvy
-    bmi @no
-@lift:
-    lda #<(-BREEZE_VEL)
-    sta pvy
-    lda #>(-BREEZE_VEL)
-    sta pvy+1
-    lda #0
-    sta pvx
-    sta pvx+1
-    sta run_timer
-    sta jumpbuf
-    lda #1
-    sta lifted
-    lda #12
-    sta puff_t
-    lda px
-    sta puff_x
-    lda px+1
-    sta puff_x+1
-    lda py
-    clc
-    adc #PH-6
-    sta puff_y
-    lda #SFX_BLADE
-    jmp play_sfx
+    jmp breeze_lift
 @tide:
     lda grace
     beq @no
@@ -601,3 +571,62 @@ draw_suit:
     jmp @draw
 @done:
     rts
+
+; El impulso de BREEZE, una vez por salto.
+breeze_lift:
+    lda wet
+    ora lifted
+    ora leapt             ; cambiando de traje en el aire, no se suma al salto de LEAP
+    bne @no
+    ldy #1
+    lda pvy+1             ; subiendo, en lo más alto o recién empezada la caída
+    bmi @lift
+    cmp #BREEZE_LATE
+    bcs @no
+    iny                   ; cayendo avanza aún menos: si no, cruzaría un foso de más
+@lift:
+    sty lifted
+    ldx #0                ; llega siempre a la misma altura: cuanto más abajo esté, más fuerte es
+    lda py+1
+    bne @top
+    lda jump_y
+    sec
+    sbc py
+    bcc @from
+    lsr a
+    lsr a
+    lsr a
+    tax
+    cpx #BREEZE_STEPS
+    bcc @from
+@top:
+    ldx #BREEZE_STEPS-1
+@from:
+    lda breeze_lo,x
+    sta pvy
+    lda breeze_hi,x
+    sta pvy+1
+    lda #0
+    sta pvx
+    sta pvx+1
+    sta run_timer
+    sta jumpbuf
+    lda #12
+    sta puff_t
+    lda px
+    sta puff_x
+    lda px+1
+    sta puff_x+1
+    lda py
+    clc
+    adc #PH-6
+    sta puff_y
+    lda #SFX_BLADE
+    jmp play_sfx
+@no:
+    rts
+
+; el impulso de BREEZE según lo que haya subido ya, de 8 en 8 px: le faltan 88, 80... hasta 40
+breeze_lo: .byte <(-$0634), <(-$05EB), <(-$059D), <(-$054B), <(-$04F3), <(-$0495), <(-$042F)
+breeze_hi: .byte >(-$0634), >(-$05EB), >(-$059D), >(-$054B), >(-$04F3), >(-$0495), >(-$042F)
+BREEZE_STEPS = 7

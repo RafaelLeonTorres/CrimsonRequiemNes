@@ -120,7 +120,7 @@ metatile far_fill bg2 air a
 2222222222222222
 end
 
-metatile leaves bg0 air f
+metatile leaves bg0 platform f
 1132222212222111
 1322222111111221
 1122221113322222

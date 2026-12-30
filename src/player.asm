@@ -304,10 +304,15 @@ on_ice:
 max_speed:
     lda lifted            ; tras el impulso de BREEZE casi no avanza
     beq @free
-    lda #<BREEZE_MAX
-    sta tmp
-    lda #>BREEZE_MAX
-    sta tmp+1
+    ldx #<BREEZE_MAX
+    ldy #>BREEZE_MAX
+    lsr a                 ; C=0: el impulso ha sido ya cayendo
+    bcs @lifted
+    ldx #<BREEZE_SLOW
+    ldy #>BREEZE_SLOW
+@lifted:
+    stx tmp
+    sty tmp+1
     rts
 @free:
     lda wet

@@ -139,7 +139,7 @@ Se ponen desde el menú de Start y cada uno le da a Aria su color. Con un traje 
 
 | Traje | Cómo se consigue | Qué hace | Límite |
 |---|---|---|---|
-| **BREEZE**, rosa | se tiene desde el principio | un segundo A mientras sube la impulsa: llega 5 bloques arriba en vez de 3 | uno por salto y gratis; frena en horizontal, así que no sirve para cruzar vacíos |
+| **BREEZE**, rosa | se tiene desde el principio | un segundo A en el aire la impulsa, también recién empezada la caída: llega 5 bloques arriba en vez de 3 | uno por salto y gratis; frena en horizontal, así que no sirve para cruzar vacíos |
 | **LEAP**, oliva | escondido | Arriba + A: salto de 9 bloques | gasta 2 de las 16 unidades de la barra; sin ellas, salta normal |
 | **TIDE**, turquesa | escondido | nada en cualquier dirección y las corrientes no la mueven | solo dentro del agua |
 | **WING**, plata | escondido | vuela en cualquier dirección mientras mantiene A | poco más de 3 segundos con la barra llena; no va bajo el agua |

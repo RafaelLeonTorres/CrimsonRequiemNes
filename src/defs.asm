@@ -137,8 +137,9 @@ S_TIDE      = 3
 S_WING      = 4
 CHARGE_SOUND = 18
 SURGE_TIME   = $0200
-BREEZE_VEL   = $042E     ; el impulso de BREEZE
-BREEZE_MAX   = $0100     ; y lo que puede correr hasta tocar suelo
+BREEZE_LATE  = 4         ; hasta esta velocidad de caída aún impulsa
+BREEZE_MAX   = $0100     ; lo que puede correr desde el impulso hasta tocar suelo
+BREEZE_SLOW  = $0040     ; y si lo ha dado cayendo
 LEAP_VEL     = $0826     ; 9 bloques
 LEAP_COST    = 2
 SWIM_VEL     = $0180     ; TIDE
@@ -461,7 +462,8 @@ filling:     .res 1      ; 1 = un bote está llenando la vida
 fill_t:      .res 1
 hint_t:      .res 1      ; cuadros que quedan del aviso de cómo se usa el traje
 ; lo que hacen los trajes
-lifted:      .res 1      ; 1 = BREEZE ya ha impulsado en este salto
+lifted:      .res 1      ; BREEZE ya ha impulsado en este salto: 1 subiendo, 2 cayendo
+jump_y:      .res 1      ; la y del último suelo
 leapt:       .res 1      ; 1 = este salto ha sido de LEAP, hasta pisar suelo
 leaping:     .res 1      ; 1 = subiendo de un salto de LEAP: soltar A no lo recorta
 flying:      .res 1      ; 1 = WING en vuelo

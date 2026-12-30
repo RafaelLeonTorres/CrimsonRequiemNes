@@ -1,6 +1,6 @@
 # CRIMSON REQUIEM: plan de los ajustes, los niveles 3 a 10 y el nivel oculto
 
-Al día a 30 de diciembre de 2026. **Están hechas las fases 0 a 6**: el cartucho nuevo, las seis voces con su menú, las tres dificultades, la intro, la contraseña, toda la música, los niveles 1 a 7 con sus jefes y los ajustes que pediste: dos fases por jefe, trajes, botes, caminos nuevos, tablero y mapa del nivel oculto. **La siguiente es la 7, los niveles 8 y 9, y va muy avanzada.** Para seguir basta con pedir «sigue con la fase 7»; dónde se quedó está en la sección 14.
+Al día a 30 de diciembre de 2026. **Están hechas las fases 0 a 6**: el cartucho nuevo, las seis voces con su menú, las tres dificultades, la intro, la contraseña, toda la música, los niveles 1 a 7 con sus jefes y los ajustes que pediste: dos fases por jefe, trajes, botes, caminos nuevos, tablero y mapa del nivel oculto. **La 7 (niveles 8 y 9) y la 8 (nivel 10) están programadas en copias aparte y les falta la revisión y juntarlas.** Para seguir basta con pedir «sigue con lo pendiente»; dónde se quedó está en la sección 14.
 
 Yo diseño, hago el motor, integro y pruebo; agentes Sonnet dibujan y programan los niveles.
 
@@ -83,7 +83,7 @@ Se eligen en el mismo menú de Start y cada uno tiene su color. Con un traje pue
 
 | Traje | Cómo se consigue | Qué hace | Límite |
 |---|---|---|---|
-| **BREEZE**, rosa | **desde el principio** | un segundo A mientras sube la impulsa con viento: llega a 5 bloques en vez de 3 | uno por salto; gratis. Casi no avanza, así que no sirve para cruzar vacíos |
+| **BREEZE**, rosa | **desde el principio** | un segundo A en el aire, también recién empezada la caída, la impulsa con viento: llega a 5 bloques en vez de 3 | uno por salto; gratis. Casi no avanza, así que no sirve para cruzar vacíos |
 | **LEAP**, oliva | escondido en el nivel 3 | arriba + A: salto de 9 bloques | gasta 2 de las 16 unidades de la barra |
 | **TIDE**, turquesa | escondido en el nivel 5 | nada en cualquier dirección y las corrientes no la mueven | solo dentro del agua |
 | **WING**, plata | escondido en el nivel 7 | vuela en cualquier dirección mientras mantiene A | poco más de 3 segundos con la barra llena; se recarga con cristales y balizas |
@@ -1407,7 +1407,7 @@ Sin comprobar: consola real, el sonido de oído, cuánto dura una partida comple
 
 ## 14. Cómo seguir
 
-Basta con pedir «sigue con la fase 7», o la que toque. Lo que viene ahora es para quien lo haga.
+Basta con pedir «sigue con lo pendiente». Lo que viene ahora es para quien lo haga.
 
 ### Qué hay en el proyecto para ayudar
 
@@ -1426,21 +1426,36 @@ Basta con pedir «sigue con la fase 7», o la que toque. Lo que viene ahora es p
 
 `tests/nivel.py` lee de la sección 7 la vida y el elemento de cada enemigo y lo que lleva cada tramo. Si algo de eso cambia aquí, el juego tiene que cambiar también, o la prueba falla.
 
-### Dónde se quedó la fase 7
+### Dónde se quedó
 
-Parada el 29 de diciembre por la noche. Cada nivel lo hace un agente en su copia, fuera del proyecto: en el juego que hay en la carpeta aún no están.
+Parada el 30 de diciembre a las 11:15, por el límite de la sesión. Cada nivel lo hace un agente en su copia, fuera del proyecto: en el juego que hay en la carpeta aún no están.
 
-| | Nivel 8, The Clockwork Gallery | Nivel 9, The Crimson Keep |
+| | Hecho | Falta |
 |---|---|---|
-| Hecho | el reloj de la música, los 12 tramos, los seis enemigos, el jefe y sus pruebas, que pasan todas en fceumm | los 12 tramos, los seis enemigos, la campana, el espejo, el jefe y sus pruebas |
-| Falla | nada conocido | una prueba del jefe: Echo se queda parada con Aria a 120 px |
-| Falta | `nivel.py 8` entero, romper el código a propósito, los otros dos emuladores, su sección del plan y mirar las fotos | arreglar eso y lo mismo que el 8 |
+| **Nivel 8** (rama `nivel8`) | el reloj de la música, los 12 tramos ya decorados, los seis enemigos, el jefe y sus pruebas | `nivel.py 8` entero, romper el código a propósito, los otros dos emuladores, mirar las fotos |
+| **Nivel 9** (rama `nivel9`) | los 12 tramos ya decorados, los seis enemigos, la campana, el espejo, el jefe y sus pruebas | confirmar el arreglo de Echo (se quedaba parada con Aria a 120 px) y lo mismo que el 8 |
+| **Nivel 10, mapa** (rama `nivel10`) | mapa, seis enemigos, el órgano que calla por balizas y sus pruebas; `--mapa` y `--enemigos` pasaron antes de los últimos retoques | repetir esas dos y la batería entera; su sección de este plan |
+| **Nivel 10, jefe** (rama `jefe10`) | el Maestro y los cinco tubos; sus 31 pruebas pasan en los tres emuladores; dura 43–47 s | la batería entera, romper el código, mirar el rayo y las burbujas |
 
-Después: juntar los dos (los dos escriben `foe_reflect` en `src/foelib.asm`: se queda una), revisar su código, sus caras en el tablero, el README con sus capturas y el commit.
+Cada rama lleva un `ESTADO.md` con el detalle, si el agente llegó a escribirlo.
 
-Copias de seguridad en `build/`, que no va a git: `fase6.bundle` lleva las ramas `principal` (la fase 6), `nivel8` y `nivel9`; `encargos.tgz`, lo que se le pidió a cada agente.
+**Orden para retomar**, con cuatro agentes Sonnet como mucho:
 
-Pendiente de la fase 6: repetir la captura `jefe2-llamarada.png`, donde al jefe le falta medio cuerpo por el parpadeo, y jugarla: la dificultad de los jefes nuevos y la música solo las ha juzgado un robot.
+1. Restaurar las copias si ya no están: `git clone build/respaldo.bundle` y una carpeta por rama. Los encargos, en `build/encargos.tgz`, también los de la fase 9, ya escritos.
+2. Llevar a las cuatro copias los arreglos de abajo (BREEZE, copas y dintel) y repetir `nivel.py N --mapa` en cada una: BREEZE alcanza ahora sitios que antes no.
+3. Cerrar 8 y 9, juntarlos y hacer el commit de la fase 7. Los dos escriben `foe_reflect` en `src/foelib.asm`: se queda una.
+4. Juntar mapa y jefe del 10 y hacer el commit de la fase 8.
+5. Fase 9, un agente por etapa del nivel oculto (9i a 9iv) y luego los finales (9z).
+
+**Arreglado el 30 de diciembre, tras probarlo tú:**
+
+- BREEZE: el segundo salto casi no salía. Solo valía subiendo, y soltar A cortaba la subida. Ahora vale también recién empezada la caída y sube siempre lo mismo: de 56 maneras de pulsarlo, antes llegaban 5 a la altura prometida y ahora 52.
+- Nivel 1: las copas de los árboles parecían plataformas y no lo eran. Ya se pisan, y las dos de antes del jefe llevan cristales.
+- Nivel 4: lo mismo con el dintel de la puerta del jefe.
+
+Comprobado: los trajes en fceumm y el nivel 1 entero. **Sin comprobar todavía**: `nivel.py --mapa` en 3, 4, 5, 6 y 7 (que con BREEZE no se salte ninguna puerta; la del tramo 6 del nivel 5, sí, cerrada otra vez), la batería entera en los tres emuladores y los trajes en mesen.
+
+También queda de la fase 6: repetir la captura `jefe2-llamarada.png`, donde al jefe le falta medio cuerpo por el parpadeo.
 
 ### La fase 7, paso a paso
 

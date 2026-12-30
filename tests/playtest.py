@@ -460,7 +460,7 @@ def test_guard_shield(g, states):
 def test_loot_falls(g, states):
     e = g.e
     stand_at(g, states, 170)
-    read = put_enemy(g, CRYSTAL, 230, 60, hp=0, o_timer=240)
+    read = put_enemy(g, CRYSTAL, 246, 60, hp=0, o_timer=240)
     for _ in range(90):
         e["invuln"] = 60
         g.run(1)
