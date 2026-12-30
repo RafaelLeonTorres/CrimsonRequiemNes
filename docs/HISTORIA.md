@@ -79,7 +79,16 @@ Dentro de una escena no cambies el fondo, ni escribas en la consola (`PPU...`), 
 | Sprites en total | 63 |
 | Tiempo | ningún cuadro perdido |
 | Luz | un destello fuerte por segundo |
-| Código de todas las escenas, sus textos, las pantallas y la contraseña | 8.192 bytes en `BANK_STORY` (36); quedan 1,1 KB |
+| Código de todas las escenas, sus textos, las pantallas y la contraseña | 8.192 bytes en `BANK_STORY` (36); quedan unos 90 bytes: los textos nuevos van en el banco de quien los usa |
+
+Lo aprendido con los finales:
+
+- Los bancos 36 (escenas) y 39 (finales) van los dos en `$A000`. El motor cruza por `tick_end1`... de `system.asm`; desde el 39 no se puede llamar a `figure` ni a `scene_color`, y `ending.asm` tiene las suyas.
+- Varias escenas pueden compartir página de fondo (213 dibujos además de la letra) y de figuras: `SHARED` en `tools/scenes.py`. Sin eso, cada escena cuesta 4 KB.
+- Para cambiar un trozo de fondo (los huecos de la página, las cantoras en pie) se dibuja una plantilla en la propia escena y, en el primer cuadro, con la pantalla apagada, se lee a la RAM y se borra.
+- Cada figura grande quieta que comparte líneas con Aria va de fondo, no de sprites (el Maestro de la página y del teclado).
+- El texto se escribe sobre el color del fondo: en las filas donde hay letras no puede haber dibujo. En una escena clara, `palette bg3` pone letras oscuras.
+- Para que una escena use los botones sin que `story_update` se los lleve, su rutina deja `sc_t` en 2; para pasar a la siguiente, `sc_left` = 1 y dejar correr el reloj.
 
 Una escena nueva es: sus líneas `scene` en `assets/story.txt`, `assets/art/scene_x.txt`, su banco en `SCENE_BANKS` (`tools/assets.py`, por el nombre sin número) y, si se mueve, `tick_x`. Cada línea de texto, 30 letras como mucho.
 

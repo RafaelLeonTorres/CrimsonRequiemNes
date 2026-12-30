@@ -856,10 +856,20 @@ power:
 strike_boss:
     ldy #BOSS_HIT
     jsr mark_hit
+    lda boss_weak
+    beq @power
+    ldx voice
+    lda beats,x
+    cmp boss_elem
+    beq @power
+    inc boss_weak         ; el banco lo ve y avisa
+    bne @bounce
+@power:
     lda boss_elem
     jsr power
     cmp #0
     bne @hurt
+@bounce:
     jsr clink
     jmp @after
 @hurt:

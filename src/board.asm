@@ -889,6 +889,7 @@ enter_level:
     sta checkpoint
     sta loan
     sta sealed
+    sta sealed+1
     sta at_door
     jsr clear_spawns      ; lo recogido la otra vez vuelve a estar
     lda #SFX_START

@@ -63,6 +63,8 @@ boss_start:
     sta boss_vx
     sta boss_vx+1
     sta boss_rage
+    sta boss_more         ; los pone el banco que los use
+    sta boss_weak
     ldx #MAX_OBJ-1        ; fuera los enemigos: su código y sus dibujos dejan sitio a los del jefe
 @clear:
     lda o_type,x

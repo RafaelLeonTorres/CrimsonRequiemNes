@@ -59,6 +59,8 @@ def test_art(g, states):
             g.run(1)                      # la pantalla enseña lo que se calculó en el cuadro anterior
             for kind, x, high, y, flip, state in found:
                 x += 256 * high - cam
+                if sum(abs(x + cam - o[1] - 256 * o[2]) < 16 and abs(y - o[3]) < 32 for o in found) > 1:
+                    continue              # otro objeto lo tapa en parte
                 blocks = [files[n] for n in names[kind]]
                 if not 8 <= x <= 248 - blocks[0].width or y < 48 or state:
                     continue

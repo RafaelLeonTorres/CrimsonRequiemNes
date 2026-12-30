@@ -172,9 +172,16 @@ respawn:
     dex
     beq @borrow
     ldx loan
+    cpx #9                ; el noveno va en el segundo byte
+    bne @low
+    lda #1
+    sta sealed+1
+    bne @sealed
+@low:
     lda page_bit-1,x
     ora sealed
     sta sealed
+@sealed:
     inc at_door
     jsr loan_end
     jmp @enter
@@ -214,7 +221,7 @@ loan_end:
 @done:
     rts
 
-; A = nivel, de 1 a 7. Aria entra en la arena de su jefe; al vencerlo vuelve a donde está ahora y su bit de sealed queda
+; A = nivel, de 1 a 9. Aria entra en la arena de su jefe; al vencerlo vuelve a donde está ahora y su bit de sealed queda
 ; puesto. Si muere dentro, a la última baliza de la etapa. La vida se llena al entrar y al volver.
 arena_borrow:
     sta loan

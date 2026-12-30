@@ -80,6 +80,34 @@ screen_table:
 screen_banks:
     .byte BANK_STORY, BANK_STORY, BANK_STORY, BANK_STORY, BANK_STORY, BANK_BOARD, BANK_STORY, BANK_ENDING
 
+; Los finales (ending.asm) y el motor de escenas van en dos bancos de $A000: desde aquí se cruza de uno a otro.
+ending_story:             ; A, X, Y como story_play
+    pha
+    lda #BANK_STORY
+    jsr bank_b
+    pla
+    jmp (ending_far)
+tick_end1:
+tick_end2:
+tick_end3:
+tick_end4:
+tick_end5:
+tick_page1:
+tick_page2:
+tick_page3:
+tick_page4:
+tick_page5:
+tick_page6:
+tick_page7:
+    lda #BANK_ENDING
+    jsr bank_b
+    jsr @tick
+    lda #BANK_STORY
+    jmp bank_b
+@tick:
+    jmp (ending_far+2)
+ending_far: .word story_play, ending_tick   ; por tabla: son etiquetas de bancos que aquí se ponen a mano
+
 ; A = banco de 8 KB que se ve en $8000. Conserva X e Y. La NMI puede entrar entre dos escrituras:
 ; por eso el valor se apunta antes, y ella deja el registro elegido como lo encontró.
 bank_a:

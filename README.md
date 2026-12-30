@@ -6,7 +6,7 @@
 
 Juego original de plataformas y acción para NES, en desarrollo. Aria es la única cantora de su coro que conserva la voz, y sale a recuperar las otras cinco. Cada una que consigue le cambia el color, el disparo y los sitios a los que puede llegar. Además hay cuatro trajes, tres de ellos escondidos.
 
-Ya se juega desde la intro hasta el jefe del nivel 10, con seis voces, cuatro trajes, 59 enemigos distintos, un tablero de jefes, tres dificultades y una contraseña que es una melodía. Del nivel oculto se juega ya la primera de sus cuatro etapas; faltan las otras tres y los dos finales: están en [PLAN.md](PLAN.md).
+Se juega entero, de la intro a los dos finales: diez niveles y un castillo oculto de cuatro etapas, seis voces, cuatro trajes, 66 enemigos distintos, catorce jefes, un tablero para elegir a cuál ir, tres dificultades y una contraseña que es una melodía. Cómo se pensó cada cosa está en [PLAN.md](PLAN.md).
 
 ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) · 512 KB de PRG + 256 KB de CHR + 8 KB de RAM · NTSC
 
@@ -172,13 +172,13 @@ Al empezar, y después de cada jefe, se elige nivel en un tablero de nueve caras
   <sub>Al empezar · Con tres vencidos · Con los nueve se abre el centro</sub>
 </p>
 
-Detrás del décimo jefe hay un **nivel oculto** de cuatro etapas. Al vencerlo sale el mapa que las une. Se juega ya la primera, [Kyrie](#etapa-i-kyrie); las otras tres están por hacer.
+Detrás del décimo jefe hay un **nivel oculto** de cuatro etapas. Al vencerlo sale el mapa que las une. Son [Kyrie](#etapa-i-kyrie), [Dies Irae](#etapa-ii-dies-irae), [Lacrimosa](#etapa-iii-lacrimosa) y [Lux Aeterna](#etapa-iv-lux-aeterna), que acaba en una sala con [nueve portales](#los-nueve-portales) y el jefe final.
 
 <p align="center">
   <img src="docs/capturas/mapa-llegada.png" width="256" alt="The Unfinished Score: un castillo con cuatro etapas unidas por un pentagrama, Aria en la primera">
-  <img src="docs/capturas/mapa-etapas.png" width="256" alt="El mismo mapa con dos etapas terminadas y el pentagrama encendido hasta la tercera">
+  <img src="docs/capturas/mapa-etapas.png" width="256" alt="El mismo mapa con tres etapas terminadas y el pentagrama encendido hasta la cuarta">
   <br>
-  <sub>El mapa al llegar · Y con dos etapas terminadas</sub>
+  <sub>El mapa al llegar · Y con tres etapas terminadas</sub>
 </p>
 
 ## Reglas
@@ -218,7 +218,14 @@ Cada nivel tiene un camino que se bifurca: el corto, que no pide ningún traje, 
 | 9 | [The Crimson Keep](#nivel-9-the-crimson-keep) | Echo | cambia para vencerte | la que vence a la suya | la propia voz de Aria |
 | 10 | [The Requiem Engine](#nivel-10-the-requiem-engine) | The Maestro | ninguno, y luego los cinco | según el tubo | abre el nivel oculto |
 
-Del nivel oculto está hecha la primera etapa, [Kyrie](#etapa-i-kyrie). Las otras tres y los dos finales tienen su diseño en [PLAN.md](PLAN.md).
+El nivel oculto tiene cuatro etapas, cada una con su jefe. Se hacen en orden, y para entonces ya llevas todas las voces:
+
+| | Etapa | Jefe | Elemento | Débil a |
+|---|---|---|---|---|
+| I | [Kyrie](#etapa-i-kyrie) | The Empty Choir | el de la que canta | la que vence a la suya |
+| II | [Dies Irae](#etapa-ii-dies-irae) | The Last Measure | FIRE | WATER |
+| III | [Lacrimosa](#etapa-iii-lacrimosa) | The Weeping Bell | WATER | THUNDER |
+| IV | [Lux Aeterna](#etapa-iv-lux-aeterna) | los nueve portales y The Heart | cambia | la que vence al de turno |
 
 ### Nivel 1: The Automaton Forest
 
@@ -831,6 +838,157 @@ La primera etapa del nivel oculto. El coro vacío, bajo el órgano: sillerías d
 
 </details>
 
+### Etapa II: Dies Irae
+
+La biblioteca del coro, en llamas: estanterías carbonizadas, atriles volcados y pentagramas que arden.
+
+- **No todo lo caído está muerto**: hay atriles de adorno y atriles que humean. Esos se enderezan.
+- **El fuego cae de la música**: las notas en llamas cuelgan de las líneas y se sueltan cuando te acercas.
+- Cada puerta lleva al lado la señal de la voz que pide.
+
+<p align="center">
+  <img src="docs/capturas/nivel12-1.png" width="256" alt="Aria salta ante un arco en llamas, con una nota ardiendo encima">
+  <img src="docs/capturas/nivel12-2.png" width="256" alt="Un atril lanza hojas ardiendo en abanico">
+  <img src="docs/capturas/nivel12-3.png" width="256" alt="Aria cruza un foso de llamas hacia los tubos del órgano">
+  <br>
+  <sub>Una nota a punto de caer · El atril se ha enderezado y lanza sus hojas · Al otro lado del foso, los tubos</sub>
+</p>
+
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Enemigo | Aguante | Qué hace |
+|---|---|---|---|
+| <img src="docs/capturas/enemigo12N.png" width="96" alt="Nota en llamas"> | **Nota en llamas** | 1 | FIRE. Cuelga de un pentagrama. Se enciende cuando estás cerca, cae y corre por el suelo |
+| <img src="docs/capturas/enemigo12O.png" width="96" alt="Atril"> | **Atril** | 3 | Parece volcado, pero humea. Se endereza medio segundo y lanza tres hojas ardiendo en abanico |
+| <img src="docs/capturas/enemigo12W.png" width="96" alt="Andante de escoria"> | **Andante de escoria** | 3 | FIRE. El de la fundición: al morir deja una llama, salvo que lo venzas con WATER |
+| <img src="docs/capturas/enemigo12X.png" width="96" alt="Cirio"> | **Cirio** | 2 | FIRE. El de la catedral: se le aviva la llama y suelta una gota que rueda |
+
+<table>
+<tr>
+<td width="282"><img src="docs/capturas/jefe12-compas.png" width="256" alt="La batuta en llamas enciende uno de los cuatro tiempos del suelo"><br><img src="docs/capturas/jefe12-redoble.png" width="256" alt="En la segunda fase el redoble recorre los cuatro tiempos"></td>
+<td><b>El jefe: The Last Measure</b> · 32 de vida · FIRE, débil a WATER<br><br>La batuta del Maestro, hecha llama. El suelo tiene cuatro tiempos: el que brilla es el que va a arder. Entre compás y compás baja a dirigir a la altura del pecho, y ahí es donde se le pega. También suelta tres brasas en abanico.<br><br><b>Segunda fase</b>: enciende dos tiempos a la vez y aparece <b>el redoble</b>, los cuatro de un lado a otro. Se cruza hacia uno que ya haya ardido.</td>
+</tr>
+</table>
+
+<details>
+<summary><b>El mapa entero</b> (27 cristales)</summary>
+
+<img src="docs/capturas/nivel12-mapa.png" alt="La etapa Dies Irae entera, en tres filas de cuatro pantallas">
+
+</details>
+
+### Etapa III: Lacrimosa
+
+La nave inundada, bajo la lluvia: bóvedas rotas, vidrieras apagadas y estatuas que lloran.
+
+- **El agua sube y baja**: en dos sitios la mueve un conductor, una sola vez. En otros dos, una pila con cabeza de león: un toque de WATER la cambia, y otro la devuelve.
+- **El agua no solo moja**: pone a flote los bancos que hacen de puente y arrastra los restos que atascan el paso.
+- **Los bancos se dan la vuelta** poco después de pisarlos. Antes se balancean.
+
+<p align="center">
+  <img src="docs/capturas/nivel13-1.png" width="256" alt="Aria sobre un banco que flota en una balsa honda">
+  <img src="docs/capturas/nivel13-2.png" width="256" alt="La primera pila, con una estatua que la vigila bajo el agua">
+  <img src="docs/capturas/nivel13-3.png" width="256" alt="Dos estatuas a los lados de la nave">
+  <br>
+  <sub>Los bancos aguantan medio segundo · La pila cambia la altura del agua · Las estatuas lloran si te tienen delante</sub>
+</p>
+
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Enemigo | Aguante | Qué hace |
+|---|---|---|---|
+| <img src="docs/capturas/enemigo13N.png" width="96" alt="Estatua que llora"> | **Estatua que llora** | 3 | Cada dos segundos se le llenan los ojos y suelta tres lágrimas que ruedan hacia ti. Si estás a su espalda, no llora |
+| <img src="docs/capturas/enemigo13O.png" width="96" alt="Banco vivo"> | **Banco vivo** | no se rompe | Se puede pisar. Al medio segundo se da la vuelta, y luego vuelve |
+| <img src="docs/capturas/enemigo13Q.png" width="96" alt="Medusa"> | **Medusa** | 2 | WATER. La del acueducto: sube y baja despacio |
+| <img src="docs/capturas/enemigo13X.png" width="96" alt="Nubarrón"> | **Nubarrón** | 3 | THUNDER. El de las agujas: te sigue por encima, se oscurece y suelta un rayo |
+| <img src="docs/capturas/enemigo13Z.png" width="96" alt="Pila"> | **Pila** | no se rompe | No es un enemigo: un toque de WATER cambia el agua de su tramo |
+
+<table>
+<tr>
+<td width="282"><img src="docs/capturas/jefe13-badajo.png" width="256" alt="La campana se para sobre Aria antes de caer"><br><img src="docs/capturas/jefe13-marea.png" width="256" alt="La marea sube y la campana ataca desde el agua"></td>
+<td><b>El jefe: The Weeping Bell</b> · 48 de vida · WATER, débil a THUNDER<br><br>Una campana con rostro que se balancea de su cadena. Agachada, te pasa por encima. Se para sobre ti y cae a plomo, con una onda a cada lado; suelta lágrimas que ruedan, y tañe un anillo a la altura del pecho. Cuando mejor se le pega es en el suelo, después de caer.<br><br><b>Segunda fase</b>: <b>la marea</b>. El suelo se moja, el agua sube tres bloques y un remolino tira de ti mientras la campana sigue atacando.</td>
+</tr>
+</table>
+
+<details>
+<summary><b>El mapa entero</b> (24 cristales)</summary>
+
+<img src="docs/capturas/nivel13-mapa.png" alt="La etapa Lacrimosa entera, en tres filas de cuatro pantallas">
+
+</details>
+
+### Etapa IV: Lux Aeterna
+
+La subida hacia la luz, primero por dentro de la torre y luego por fuera, entre nubes. Los colores aclaran tramo a tramo: rojo, cobre, oro y blanco.
+
+- **Todas las voces**, una detrás de otra, y al final de dos en dos.
+- **Páginas de partitura que flotan**: suben y bajan al compás de la música.
+
+<p align="center">
+  <img src="docs/capturas/nivel14-1.png" width="256" alt="Aria sobre una página que flota y un ángel de latón que cruza en arco">
+  <img src="docs/capturas/nivel14-2.png" width="256" alt="Campanas con cristales y páginas que cortan">
+  <img src="docs/capturas/nivel14-3.png" width="256" alt="Aria entre las nubes, sobre el vacío">
+  <br>
+  <sub>Un ángel cruza de lado a lado · Por las campanas o por las páginas · Fuera, entre las nubes</sub>
+</p>
+
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Enemigo | Aguante | Qué hace |
+|---|---|---|---|
+| <img src="docs/capturas/enemigo14N.png" width="96" alt="Ángel de latón"> | **Ángel de latón** | 3 | WIND. Espera en lo alto con las alas plegadas. Las abre medio segundo y cruza en arco hasta el otro lado |
+| <img src="docs/capturas/enemigo14O.png" width="96" alt="Página que corta"> | **Página que corta** | 1 | Cruza la pantalla en zigzag. Se rompe de un toque |
+| <img src="docs/capturas/enemigo14E.png" width="96" alt="Guardia real"> | **Guardia real** | 3 | El del Motor |
+| <img src="docs/capturas/enemigo14X.png" width="96" alt="Batuta"> | **Batuta** | 3 | La del Motor: en el cuarto tiempo te señala y lanza una esquirla recta |
+
+#### Los nueve portales
+
+Al final de la etapa hay una sala con **nueve portales**, uno por cada jefe de los niveles 1 a 9, con su emblema. ARRIBA delante de uno te lleva a su arena, con su música y sus dos fases.
+
+- Se hacen **en el orden que quieras**. Al vencer vuelves delante del portal, que queda sellado, con la barra llena.
+- Caer dentro cuesta una vida y te devuelve a la baliza de la sala. **Lo sellado sigue sellado**, también si continúas tras quedarte sin vidas. Solo se borra al salir de la etapa.
+- Con los nueve sellados se enciende **el portal del corazón**, que lleva al jefe final.
+
+<p align="center">
+  <img src="docs/capturas/portales.png" width="256" alt="La sala con los nueve portales encendidos y el portal del corazón apagado">
+  <img src="docs/capturas/portales-abierto.png" width="256" alt="Los nueve portales sellados y el portal del corazón encendido">
+  <br>
+  <sub>Al llegar · Con los nueve sellados se abre el último</sub>
+</p>
+
+<table>
+<tr>
+<td width="282"><img src="docs/capturas/jefe14-anillo.png" width="256" alt="The Heart lanza un anillo de notas"><br><img src="docs/capturas/jefe14-invisible.png" width="256" alt="El corazón no está y las cuerdas de piano se tensan"><br><img src="docs/capturas/jefe14-aviso.png" width="256" alt="Un destello verde avisa de dónde va a salir"><br><img src="docs/capturas/jefe14-vuelve.png" width="256" alt="El corazón ha vuelto, con el centro del color de su elemento"></td>
+<td><b>El jefe final: The Heart</b> · tres fases y dos barras de 48<br><br>El corazón del Motor, entre cuerdas de piano.<br><br><b>Primera fase</b>: quieto, a la altura de un salto. Lanza un anillo de notas con un solo hueco, que brilla antes; tensa tres cuerdas, que vibran antes de hacer daño, y late con una onda a cada lado.<br><br><b>Segunda fase</b>: Aria canta con las cinco voces. Se vuelve blanca, pega doble y su barra no baja. Él responde con dos anillos seguidos.<br><br><b>Tercera fase</b>: se raja, la barra se llena otra vez y <b>se hace invisible</b>. Mientras no está, ataca y no se le puede tocar. Un destello avisa de dónde va a salir y de qué color. Vuelve unos dos segundos y medio, y <b>solo le hiere la voz que vence a ese color</b>: las demás rebotan. Hay tiempo de abrir el menú y cambiar. Si caes aquí, vuelves a esta fase.</td>
+</tr>
+</table>
+
+<details>
+<summary><b>El mapa entero</b> (26 cristales)</summary>
+
+<img src="docs/capturas/nivel14-mapa.png" alt="La etapa Lux Aeterna entera, en tres filas de cuatro pantallas">
+
+</details>
+
+### Los finales
+
+Al caer The Heart se abre el final: cinco escenas y THE END. Después sale la melodía de tu partida, por si quieres seguir otro día.
+
+<p align="center">
+  <img src="docs/capturas/final-cantoras.png" width="256" alt="Las cinco cantoras despiertan una a una">
+  <img src="docs/capturas/final-voz.png" width="256" alt="Aria canta con su propia voz y las notas salen de todos los colores">
+  <img src="docs/capturas/final-muertos.png" width="256" alt="Los muertos de hierro se tumban a escuchar bajo la luna">
+</p>
+
+En cada nivel del 2 al 9 hay escondido un fragmento de la última página del Réquiem. Si te falta alguno, tras THE END lo verás.
+
+<details>
+<summary><b>Qué pasa con los ocho fragmentos</b> (cuenta el final secreto)</summary>
+
+<p align="center">
+  <img src="docs/capturas/final-pagina.png" width="256" alt="La página con siete notas y un hueco, y el Maestro de pie">
+  <img src="docs/capturas/final-maestro.png" width="256" alt="El Maestro arranca la última página del libro">
+  <img src="docs/capturas/final-teclado.png" width="256" alt="Aria sobre un teclado de ocho teclas con una encendida">
+</p>
+
+Con la página entera sale otro final, y **se juega**: Aria pisa en orden las teclas que se encienden y toca la última página. No hay tiempo ni daño y no se puede perder. Lo que viene después, mejor verlo.
+
+</details>
+
 ## Construir desde el código
 
 Solo hace falta Python 3 (sin paquetes). El ensamblador 6502 y los conversores de gráficos y música están en el proyecto.
@@ -852,6 +1010,7 @@ src/
   screens.asm       título, dificultad, presentación, fin de juego y victoria
   scene.asm         reproductor de escenas: texto letra a letra, figuras y tintes
   story.asm         lo que se mueve en cada escena de la intro
+  ending.asm        los dos finales y el teclado de la última página
   song.asm          la contraseña: la melodía que se enseña y la que se canta
   play.asm          bucle del nivel y cámara
   level.asm         carga del nivel en la RAM del cartucho, colisión y columnas al desplazar

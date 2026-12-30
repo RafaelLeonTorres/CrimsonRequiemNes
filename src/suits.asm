@@ -475,13 +475,14 @@ hud_hint:
     ldx #HINT_W
     jmp blanks
 
-hint_at: .byte 0, HINT_W, HINT_W*2, HINT_W*3, HINT_W*4
+hint_at: .byte 0, HINT_W, HINT_W*2, HINT_W*3, HINT_W*4, HINT_W*5
 hint_text:
     .text "A IN THE AIR - WIND LIFT  "
     .text "HOLD A - HIGH JUMP        "
     .text "SWIM ANY WAY IN WATER     "
     .text "HOLD A IN THE AIR - FLY   "
     .text "SHOOT THE FAN WITH ICE    "
+    .text "ONLY THE VOICE THAT WINS  "
 
 ; ------------------------------------------------------------------- dibujo
 ; La ráfaga, la burbuja y las alas, detrás de Aria.

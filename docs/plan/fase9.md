@@ -1,5 +1,7 @@
 # Encargos de la fase 9: las cuatro etapas y los finales
 
+La fase está hecha. Estos encargos se quedan como estaban al darlos; después las siete puertas de la etapa II pasaron a ser nueve portales al final de la IV, y The Heart ganó una tercera fase: manda [PLAN.md](../../PLAN.md).
+
 El diseño de cada etapa está en [PLAN.md](../../PLAN.md), `### Etapa I: Kyrie` y las tres que siguen. Esto es lo que se le da a cada agente, además del plan.
 
 ## Cómo se reparte

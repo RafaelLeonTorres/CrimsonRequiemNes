@@ -175,6 +175,12 @@ song_update:
     beq song_done
     jsr fade_out
     lda #SCR_BOARD
+    ldx finale
+    beq @go
+    lda #0
+    sta finale
+    lda #SCR_TITLE
+@go:
     jmp open_screen
 song_again:
     lda #$FF

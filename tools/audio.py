@@ -602,6 +602,10 @@ SFX = {
 for number, name in enumerate("C5 D5 E5 F5 G5 A5 B5 C6".split(), 1):
     SFX[f"NOTE{number}"] = (0, 8, pulse(2, [(freq(note_index(name)), v) for v in [12] * 10 + [10] * 6 + [8, 7, 6, 5, 4, 3, 2, 1]]))
 
+# las mismas, bajito: la tecla que no toca en el final secreto
+for number, name in enumerate("C5 D5 E5 F5 G5 A5 B5 C6".split(), 1):
+    SFX[f"SOFT{number}"] = (0, 8, pulse(2, [(freq(note_index(name)), v) for v in (3, 3, 3, 3, 3, 3, 2, 2, 1, 1)]))
+
 SFX.update({
     "WRONG": (0, 8, pulse(2, [(hz, v) for hz, v, n in ((196, 11, 9), (185, 0, 3), (139, 11, 18)) for _ in range(n)])),
     # campanada: el golpe mezcla la fundamental con un parcial desafinado y luego queda sola

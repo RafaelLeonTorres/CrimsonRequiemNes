@@ -78,6 +78,7 @@ def voices_at(level):
 def useful(level, voices):
     """De esas voces, las que en ese nivel cambian algo. Cada una de más multiplica la búsqueda."""
     kinds = {b.args[1] for b in art.parse(ROOT / "assets" / "art" / f"tiles{level}.txt")[2] if b.kind == "metatile"}
+    kinds |= {"lava"} if level == 13 else set()      # su agua la mueve WATER a través de las pilas
     return tuple(v for v in voices if v == WIND or kinds & ACTS.get(v, set()))
 
 
@@ -87,10 +88,10 @@ def explorers(level, *without):
 
 
 def start_level(g, states, level, **how):
-    """El de game.py; la etapa II, con sus siete puertas ya selladas: aquí se mira el camino, no los jefes."""
+    """El de game.py; la etapa IV, con sus nueve portales ya sellados: aquí se mira el camino, no los jefes."""
     state = game.start_level(g, states, level, **how)
-    if level == 12:
-        g.e["sealed"] = 0x7F
+    if level == 14:
+        g.e["sealed"], g.e[g.e.symbols["sealed"] + 1] = 0xFF, 1
         g.run(2)
         state = g.e.save()
     return state
@@ -220,8 +221,8 @@ def job_foot(level, part):
 
 
 # En el nivel 8 las plataformas no paran nunca y cada sitio se multiplica: se busca tramo a tramo y sin irse lejos hacia atrás
-BY_CHUNKS = (8,)
-LONG = {8: 40000, 9: 12000}               # y con seis voces, las búsquedas que hay que agotar son largas
+BY_CHUNKS = (8, 14)
+LONG = {8: 40000, 9: 12000, 12: 40000, 14: 40000}              # y con seis voces, las búsquedas que hay que agotar son largas
 
 
 class Voice(int):
@@ -321,7 +322,7 @@ def job_gate(level, chunk, gate, beacons):
     if e["px", 2] >= (chunk + 1) * 256:
         return f"FALLO la puerta de {names} del tramo {chunk} ya se ha pasado al llegar"
     goal = lambda: e["boss_state"] or e["px", 2] >= (chunk + 1) * 256 + 8  # noqa: E731
-    area = (chunk * 256 - 32, (chunk + 1) * 256 + 128) if level in BY_CHUNKS else (chunk * 256 - 128, 0xFFFF)
+    area = (chunk * 256 - 32, (chunk + 1) * 256 + 128) if level in (*BY_CHUNKS, 12) else (chunk * 256 - 128, 0xFFFF)
     state, way, tried = search(G, start, goal, explorers(level, *gate), area=area, step=4, limit=LONG.get(level, 6000))
     if state:
         return f"FALLO el tramo {chunk} se cruza sin {names}: {way}"
@@ -330,6 +331,10 @@ def job_gate(level, chunk, gate, beacons):
         if not search(G, start, goal, explorers(level, *others), area=area, limit=LONG.get(level, 6000))[0]:
             return f"FALLO el tramo {chunk} no se cruza con {VOICES[voice]}, sin {' ni '.join(VOICES[v] for v in others)}"
     return f"tramo {chunk}: sin {names} no se pasa (lo más lejos, columna {way % 256 // 16}; {tried} jugadas)" + ("; con una sola, sí" if len(gate) > 1 else "")
+
+
+# premios en un hueco cerrado por tres lados: sin su voz se busca desde el suelo de delante, sin las páginas de atrás (no se acaban de explorar)
+MOUTH = {(14, "L"): (10, 9)}        # (nivel, letra): (columna del tramo, fila del suelo)
 
 
 @named("premio (tramo, letra)")
@@ -344,6 +349,12 @@ def job_prize(level, chunk, letter, voice, beacons):
     if not state:
         return f"FALLO no se alcanza {name} en el tramo {chunk} ({tried} jugadas)"
     if voice:
+        if (level, letter) in MOUTH:
+            col, row = MOUTH[level, letter]
+            G.e.load(start)
+            G.e["px", 2], G.e["py", 2], G.e["pvx", 2], G.e["pvy", 2] = chunk * 256 + col * 16, row * 16 - 28, 0, 0
+            G.run(20)
+            start, area = G.e.save(), (chunk * 256 + (col - 2) * 16, area[1])
         if search(G, start, taken, explorers(level, *(() if step else (voice,))), area, step=4, limit=LONG.get(level, 6000))[0]:      # sin escalón, ni con todas
             return f"FALLO {name} del tramo {chunk} se coge sin {VOICES[voice]}"
     return f"{name} del tramo {chunk}: en {len(way)} jugadas" + (f", y sin {VOICES[voice]} no se llega" if voice else "")
@@ -494,6 +505,8 @@ ACTIONS = [lambda k: [], lambda k: ["LEFT"], lambda k: ["RIGHT"], lambda k: ["A"
 
 def trigger(e, n):
     """Carga y suelta; con otra voz, especiales mientras quede barra y luego toques."""
+    if e["voice"] and e["world"] == 11 and e["boss_y"] < 64:     # The Last Measure en lo alto: guarda el especial cargado
+        return ["B"]
     if e["voice"] and e["energy"] < 4:
         return ["B"] if n % 10 < 3 else []
     return ["B"] if e["charge"] < e["charge_full"] else []
@@ -509,10 +522,13 @@ def job_fight(level, seed, dif, slips, voice=CRIMSON, still=False):
     lag = e["lag_count"]
 
     def worth():
-        d = e["boss_x", 2] + 11 - e["px", 2]
-        return (e["hp"] * 100 * (not e["dead_timer"]) - e["boss_hp"] * 12 - abs(abs(d) - 90) * .15
+        d = (e["boss_x", 2] + 11 - e["px", 2] + 256) % 512 - 256      # el 14, invisible, está 512 px más allá
+        life = e["boss_hp"] - 48 * (level == 14 and e["boss_part"] > 0)   # que la barra del 14 se llene otra vez es un avance
+        return (e["hp"] * 100 * (not e["dead_timer"]) - life * 12 - abs(abs(d) - 90) * .15
                 - (20 if (d > 0) == (e["facing"] == 1) else 0) + random.random() * 30)
     while frames < 6000 and not over():
+        if level == 14 and e["boss_part"]:      # tercera fase: la voz que vence al color de ahora
+            e["voice"] = (e["boss_elem"] - 2) % 5 + 1
         now, action = e.save(), ACTIONS[0]
         if not still:
             values = []

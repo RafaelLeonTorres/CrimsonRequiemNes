@@ -529,12 +529,14 @@ mus_mute:     .res 1     ; canales callados de la música: bit 0 pulso 1, bit 1 
 suit:         .res 1     ; traje puesto: 0 ninguno, S_BREEZE... Con un traje, voice es V_CRIMSON
 suits:        .res 1     ; los que tiene: bit 0 BREEZE (siempre), 1 LEAP, 2 TIDE, 3 WING
 tanks:        .res 1     ; botes de vida guardados, de 0 a MAX_TANKS
+finale:       .res 1     ; 1 = la melodía que viene es la de un final: Start vuelve al título
 unveil:       .res 1     ; 1 = se acaba de vencer por primera vez: el tablero o el mapa lo enseñan
 open_levels:  .res 1     ; LEVEL_COUNT: los que se ven en el tablero (las pruebas lo suben para ver lo que vendrá)
-boss_part:    .res 1     ; 1 = el jefe 10 va por su segunda barra: se vuelve ahí al morir, y se olvida al salir del nivel
-; las puertas de la etapa II, que llevan a la arena de otro nivel (arena_borrow)
-loan:         .res 1     ; el nivel prestado, de 1 a 7; 0 = ninguno. world sigue siendo la etapa
-sealed:       .res 1     ; puertas con el jefe ya vencido: bit 0 = el del nivel 1. Se olvidan al entrar de nuevo
+boss_weak:    .res 1     ; 1 = al jefe solo le hiere la voz que vence a boss_elem; el motor suma 1 si se le da con otra
+boss_part:    .res 1     ; 1 = el jefe 10 va por su segunda barra (o el 14 por su tercera fase): se vuelve ahí al morir, y se olvida al salir del nivel
+; los portales de la etapa IV, que llevan a la arena de otro nivel (arena_borrow)
+loan:         .res 1     ; el nivel prestado, de 1 a 9; 0 = ninguno. world sigue siendo la etapa
+sealed:       .res 2     ; puertas con el jefe ya vencido: bit 0 = el del nivel 1, byte 1 bit 0 = el del 9. Se olvidan al entrar de nuevo
 at_door:      .res 1     ; 1 = al empezar, Aria sale de door_x, door_y y no de la baliza
 door_x:       .res 2
 door_y:       .res 1

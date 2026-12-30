@@ -13,7 +13,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools")]
+import ending as final  # noqa: E402
 import nivel  # noqa: E402
+import world14 as sala  # noqa: E402
 from foes import *  # noqa: E402,F401,F403
 
 OUT = ROOT / "docs" / "capturas"
@@ -43,6 +45,9 @@ NIVELES = {
     9: (FIRE, [(62, play(76)), (88, play(44)), (128, play(54))]),
     10: (WATER, [(18, play(54)), (82, play(66, "")), (140, play(90))]),
     11: (FIRE, [(22, play(54, "LEFT")), (82, play(54)), (118, [(10, ""), (18, "RIGHT A")])]),
+    12: (WATER, [(26, [(10, ""), (30, "RIGHT A")]), (118, play(44)), (138, play(24))]),
+    13: (THUNDER, [(38, play(34, "LEFT")), (68, play(34)), (120, play(48, ""))]),
+    14: (FIRE, [(38, play(48, "")), (84, play(34)), (118, play(34, "LEFT"))]),
 }
 # Los trajes en uso: nivel, columna, traje y botones.
 TRAJES = {
@@ -67,8 +72,19 @@ ATAQUES = {
     "jefe10-tubos": (10, CRIMSON, 56, True, 12, 60),
     "jefe11-coro": (11, CRIMSON, 60, False, 3, 60),
     "jefe11-acorde": (11, CRIMSON, 60, True, 4, 66),
+    "jefe12-compas": (12, CRIMSON, 60, False, 3, 44),
+    "jefe12-redoble": (12, CRIMSON, 60, True, 5, 70),
+    "jefe13-badajo": (13, CRIMSON, 60, False, 3, 80),
+    "jefe13-marea": (13, CRIMSON, 60, True, 6, 60),
+    "jefe14-anillo": (14, CRIMSON, 60, False, 3, 30),
 }
-TABLEROS = {"tablero-inicio": (0,), "tablero-tres": (3,), "tablero-nueve": (9, 9), "mapa-llegada": (10,), "mapa-etapas": (12,)}
+TABLEROS = {"tablero-inicio": (0,), "tablero-tres": (3,), "tablero-nueve": (9, 9), "mapa-llegada": (10,), "mapa-etapas": (13, 14)}
+# La tercera fase de The Heart: estado (no está, avisa, ha vuelto) y cuadros dentro.
+CORAZON = {"jefe14-invisible": (8, 40), "jefe14-aviso": (9, 12), "jefe14-vuelve": (10, 90)}
+PORTALES = {"portales": 0, "portales-abierto": 0x1FF}      # los que ya están sellados
+# Los finales: los fragmentos reunidos, la escena y los cuadros dentro de ella.
+FINALES = {"final-cantoras": (5, "end2", 300), "final-voz": (5, "end3", 240), "final-muertos": (5, "end4", 300),
+           "final-pagina": (0x7F, "page1", 200), "final-maestro": (0xFF, "page3", 200), "final-teclado": (0xFF, "page4", 150)}
 # El combate lo juega el robot de tests/nivel.py: voz y cuadro de la foto.
 JEFES = {1: (CRIMSON, 264), 3: (FIRE, 388), 6: (THUNDER, 312), 7: (WATER, 192)}       # los demás, en ATAQUES
 # Cada enemigo en su sitio del mapa: letra, columna, fila y cuadro de la foto. Después, si hace falta, a cuántos
@@ -85,6 +101,9 @@ ENEMIGOS = {
     9: [("E", 9, 10, 16), ("D", 47, 5, 16), ("N", 27, 6, 40), ("O", 72, 10, 8), ("Q", 89, 10, 16, -40), ("X", 106, 10, 48)],
     10: [("E", 142, 10, 24), ("N", 23, 8, 16), ("O", 53, 10, 16), ("Q", 85, 10, 40), ("X", 110, 10, 180), ("Y", 135, 10, 180)],
     11: [("N", 92, 7, 16), ("O", 27, 5, 8, -72), ("Q", 55, 3, 16), ("Y", 41, 7, 24, -72)],
+    12: [("N", 9, 7, 16), ("O", 41, 10, 60), ("W", 35, 10, 16), ("X", 68, 10, 16)],
+    13: [("N", 13, 10, 40), ("O", 36, 9, 8), ("Q", 101, 8, 32), ("X", 57, 3, 40), ("Z", 67, 10, 8)],
+    14: [("N", 39, 2, 24), ("O", 58, 7, 24), ("E", 69, 8, 24), ("X", 126, 6, 40)],
 }
 VOCES = {
     CRIMSON: (2, 12, special(6)), FIRE: (3, 15, special(14)), ICE: (4, 116, special(18)),
@@ -192,7 +211,7 @@ def attack(g, states, level, voice, aria, rage, state, after):
         e["px", 2], e["pvx", 2], e["invuln"], e["hp"] = MAX_CAM + x, 0, 59, e["max_hp"]
         g.run(1, *keys)
     if rage:
-        e["boss_hp"] = 1 if e["boss_more"] else 25          # con dos barras, la furia es la segunda
+        e["boss_hp"] = 1 if e["boss_more"] else min(25, e["boss_hp"] // 2 + 1)          # con dos barras, la furia es la segunda
         for n in range(900):
             if e["boss_rage"]:
                 break
@@ -209,6 +228,43 @@ def attack(g, states, level, voice, aria, rage, state, after):
         step()
     check(e["boss_hp"] > 0, f"el jefe {level} ya ha caído")
     return e.image()
+
+
+def heart(g, states, state, after):
+    """The Heart en su tercera fase."""
+    e = g.e
+    arena(g, states, 14)
+    e["boss_part"] = 1
+    for _ in range(900):
+        if e["boss_state"] == state:
+            break
+        e["invuln"] = 59
+        g.run(1)
+    for _ in range(after):
+        e["invuln"] = 59
+        g.run(1)
+    check(e["boss_state"] == state, f"The Heart está en el estado {e['boss_state']}")
+    e["invuln"] = 0
+    g.run(1)
+    return e.image()
+
+
+def portals(g, states, sealed):
+    """La sala de los portales, con esos jefes ya vencidos."""
+    sala.room(g, states, sealed)
+    travel(g, 169 * 16)
+    hold(g, 60)
+    return g.e.image()
+
+
+def ending(g, states, pages, name, after):
+    """Una escena de los finales, desde que cae The Heart y pasándolas con A."""
+    final.finale(g, states, pages)
+    order = final.SECRET_END if pages == 0xFF else (*final.NORMAL_END, "page1")
+    for scene_ in order[1:order.index(name) + 1]:
+        final.next_scene(g, scene_)
+    g.run(after)
+    return g.e.image()
 
 
 def card(g, states, level, letter, column, row, frame, dx=-72, up=0, free=False):
@@ -328,6 +384,12 @@ def jobs():
         out[f"traje-{suit}"] = 2, suit_shot, args
     for name, args in ATAQUES.items():
         out[name] = 2, attack, args
+    for name, args in CORAZON.items():
+        out[name] = 2, heart, args
+    for name, sealed in PORTALES.items():
+        out[name] = 2, portals, (sealed,)
+    for name, args in FINALES.items():
+        out[name] = 2, ending, args
     for name, args in TABLEROS.items():
         out[name] = 2, hub, args
     for level, (voice, scenes) in NIVELES.items():

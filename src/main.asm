@@ -139,6 +139,27 @@ boot:
 .include "world11.asm"
 .endscope
 
+.bank BANK_LEVEL+11, $A000
+.scope world12
+.include "../build/gen/level12.asm"
+.include "bank.asm"
+.include "world12.asm"
+.endscope
+
+.bank BANK_LEVEL+12, $A000
+.scope world13
+.include "../build/gen/level13.asm"
+.include "bank.asm"
+.include "world13.asm"
+.endscope
+
+.bank BANK_LEVEL+13, $A000
+.scope world14
+.include "../build/gen/level14.asm"
+.include "bank.asm"
+.include "world14.asm"
+.endscope
+
 .bank BANK_ROOM, $A000
 .scope room
 .include "../build/gen/level_room.asm"
@@ -221,4 +242,25 @@ boot:
 .include "../build/gen/boss11.asm"
 .include "bank.asm"
 .include "boss11.asm"
+.endscope
+
+.bank BANK_BOSS+11, $A000
+.scope boss12
+.include "../build/gen/boss12.asm"
+.include "bank.asm"
+.include "boss12.asm"
+.endscope
+
+.bank BANK_BOSS+12, $A000
+.scope boss13
+.include "../build/gen/boss13.asm"
+.include "bank.asm"
+.include "boss13.asm"
+.endscope
+
+.bank BANK_BOSS+13, $A000
+.scope boss14
+.include "../build/gen/boss14.asm"
+.include "bank.asm"
+.include "boss14.asm"
 .endscope

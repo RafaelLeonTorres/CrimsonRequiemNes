@@ -40,13 +40,13 @@ Se construye con `python build.py`. Se comprueba con `python tests/nivel.py N --
 
 | Qué | Cómo |
 |---|---|
-| Una arena prestada (etapa II) | `lda #n` (1 a 7), `jsr arena_borrow`, con Aria quieta en el suelo: empieza el combate de ese jefe en su arena. Al vencerlo vuelve donde estaba, con la barra llena y el bit n−1 de `sealed` puesto. Morir dentro cuesta una vida y devuelve a la última baliza de la etapa. `world` no cambia; el nivel prestado es `loan` (0, ninguno) |
-| Lo sellado | `sealed` se conserva al morir y al ir y volver; se borra al entrar en la etapa desde el tablero o al continuar tras GAME OVER. El mapa se carga de nuevo cada vez: `bank_start` repone puertas y rejas |
+| Una arena prestada (etapa IV) | `lda #n` (1 a 9), `jsr arena_borrow`, con Aria quieta en el suelo: empieza el combate de ese jefe en su arena. Al vencerlo vuelve donde estaba, con la barra llena y el bit n−1 de `sealed` puesto (dos bytes: el del 9 es el bit 0 de `sealed+1`). Morir dentro cuesta una vida y devuelve a la última baliza de la etapa. `world` no cambia; el nivel prestado es `loan` (0, ninguno) |
+| Lo sellado | `sealed` se conserva al morir y al ir y volver; se conserva también al continuar tras GAME OVER y se borra al entrar en la etapa desde el tablero. El mapa se carga de nuevo cada vez: `bank_start` repone los portales sellados y el final abierto (`src/world14.asm`) |
 | Aria con todas las voces (etapa IV) | `white` = 1: sale blanca, pega doble y la barra no baja. Se apaga al acabar el combate |
 | El final | al caer el jefe de la etapa IV se abre `SCR_ENDING`, en `src/ending.asm`: hoy pasa de largo a LEVEL CLEAR |
 | Puertas de «A o B» | en la columna de voces del plan, `FIRE o THUNDER`: `--mapa` comprueba que sin ninguna no se pasa y que con una sola, sí |
 
-Sus pruebas son `tests/doors.py`, que solo corren cuando existe el nivel 12. Las del camino de la etapa II (`nivel.py 12 --mapa`) empiezan con las siete puertas selladas.
+Sus pruebas son `tests/doors.py` y las de la sala, en `tests/world14.py`. `nivel.py 14 --mapa` empieza con los nueve portales sellados.
 
 ## Ensamblador
 

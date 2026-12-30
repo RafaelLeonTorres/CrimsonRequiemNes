@@ -9,6 +9,10 @@ import art
 from tiles import BgTable, SpriteTable, add_font, byte_lines, crop, fail, palette
 
 TEXT_ROWS = (23, 25, 27)                    # donde va el texto de una escena si no dice otra cosa
+# escenas que comparten página de gráficos (fondo, figuras): los finales, para no gastar 4 KB en cada una
+SHARED = ({n: ("organ", "maestro") for n in ("page2", "page3", "page5", "page6")} | {n: ("choir", "choir") for n in ("end2", "end3")}
+          | {"end1": ("organ", "dead"), "end4": ("night", "dead"), "page1": ("night", "maestro"), "page4": ("choir", "maestro"),
+             "end5": ("end5", "title"), "page7": ("page7", "title")})
 
 
 def paint(path, images, places):
@@ -107,6 +111,7 @@ def generate(root, rom, glyphs, sprite_palettes, banks):
     if set(order) != drawn or len(set(order)) != len(order):
         fail(f"las escenas de story.txt y los archivos scene_*.txt no son los mismos: {sorted(drawn ^ set(order))}")
     data, summary, bank, bg_page, figure_page = "", [], {}, {}, {}
+    tables, keys = {}, {}
     for name in sorted(order, key=lambda n: banks.get(n.rstrip("0123456789"), 0)):
         bank[name] = banks.get(name.rstrip("0123456789"))
         if bank[name] is None:
@@ -114,21 +119,31 @@ def generate(root, rom, glyphs, sprite_palettes, banks):
         pals, backdrop, found = art.parse(art_dir / f"scene_{name}.txt")
         images, places = {b.name: b for b in found if b.kind == "image"}, [b for b in found if b.kind == "place"]
         figures = {b.name: b for b in found if b.kind in ("sprite", "compose")}
-        sprites, table = SpriteTable(64, 64), BgTable()
+        back, front = keys[name] = SHARED.get(name, (name, name))
+        if ("bg", back) not in tables:
+            tables["bg", back] = BgTable()
+            add_font(tables["bg", back], glyphs)
+        table, sprites = tables["bg", back], tables.setdefault(("figures", front), SpriteTable(64, 64))
         cut = {n: sprites.cut(figures, n) for n in figures}
-        figure_page[name] = rom.add(sprites.chr(f"scene_{name}.txt, figuras"))
-        add_font(table, glyphs)
         canvas, block_pals = paint(name, images, places)
         packed = [b for top in range(0, len(canvas), 240)
                   for b in pack(nametable(table, canvas[top:top + 240], block_pals[top // 16:top // 16 + 15]))]
-        chr_data = table.chr(f"scene_{name}.txt")      # con 128 dibujos o menos, la segunda mitad no se usa y no se guarda
-        bg_page[name] = rom.add(chr_data[:2048] if len(table.tiles) <= 128 else chr_data, even=True)
         header = [len(canvas) // 480] + palette(backdrop, {"bg3": [0x0F, 0x16, 0x30]} | pals, sprite_palettes | pals)
         if f".bank {bank[name]}," not in data:
             data += f".bank {bank[name]}, $8000\n"
         data += f".scope {name}\n" + "".join(f"MS_{n} = {i}\n" for i, n in enumerate(cut)) + byte_lines("picture", header + packed)
         data += "figures:\n" + "".join(f"    .word ms_{n}\n" for n in cut) + "".join(byte_lines(f"ms_{n}", d) for n, d in cut.items()) + ".endscope\n"
         summary.append(f"escena {name}: fondo {len(table.tiles)}/256, figuras {len(sprites.cells)}/64 celdas")
+
+    pages = {}
+    for (kind, key), table in tables.items():
+        if kind == "bg":
+            chr_data = table.chr(f"las escenas de {key}")   # con 128 dibujos o menos, la segunda mitad no se usa y no se guarda
+            pages[kind, key] = rom.add(chr_data[:2048] if len(table.tiles) <= 128 else chr_data, even=True)
+        else:
+            pages[kind, key] = rom.add(table.chr(f"las figuras de {key}"))
+    bg_page = {n: pages["bg", back] for n, (back, _) in keys.items()}
+    figure_page = {n: pages["figures", front] for n, (_, front) in keys.items()}
 
     text, consts = "", [f"SC_{name} = {i}" for i, name in enumerate(order)]
     rows = {"scene_bank": [bank[n] for n in order], "scene_bg": [bg_page[n] for n in order],

@@ -1,9 +1,9 @@
-"""Las arenas prestadas de la etapa II (entrar en la de otro nivel, volver ante la puerta, morir dentro) y el modo blanco."""
+"""Las arenas prestadas de la etapa IV (entrar en la de otro nivel, volver ante el portal, morir dentro) y el modo blanco."""
 from game import *  # noqa: F401,F403
 from cpu import frozen
 
-STAGE = 12
-DOOR = 600                        # x de Aria ante la puerta
+STAGE = 14
+DOOR = 100                        # x de Aria al pie de la torre, donde se la presta: el préstamo no mira dónde está
 MARK = 60                         # un objeto que el nivel no tiene: se da por recogido para ver que se conserva
 BANK_BOSS = 16
 
@@ -80,21 +80,23 @@ def test_doors(g, states, levels=(1, 2, 3, 4)):
         check(not e["lag_count"], f"arena {level}: {e['lag_count']} cuadros perdidos")
         fell(g)
         sealed |= 1 << level - 1
-        at_door(g, sealed, lives, song)
-    hold(g, 60, "RIGHT")
-    check(e["px", 2] > DOOR + 40 and not e["lag_count"], "tras volver no se puede seguir")
+        check(e[e.symbols["sealed"] + 1] == sealed >> 8, f"arena {level}: el segundo byte")
+        at_door(g, sealed & 255, lives, song)
+    e["invuln"] = 90
+    hold(g, 60, "LEFT")
+    check(e["px", 2] < DOOR - 40 and not e["lag_count"], "tras volver no se puede seguir")
 
 
 def test_doors_rest(g, states):
-    """Las otras tres arenas."""
-    test_doors(g, states, (5, 6, 7))
+    """Las otras cinco arenas."""
+    test_doors(g, states, (5, 6, 7, 8, 9))
 
 
 def test_door_death(g, states):
     """Morir dentro devuelve a la baliza de la etapa con las puertas selladas; continuar tras GAME OVER, también."""
     e = g.e
     before_door(g, states)
-    e["checkpoint"], e["sealed"] = 1, 0b101
+    e["checkpoint"], e["sealed"], e[e.symbols["sealed"] + 1] = 1, 0b101, 1
     start = e.symbols["start_x"]
     beacon = g.level_data("start_x", 8)[1] + 256 * g.level_data("start_x", 8)[5]
     borrow(g, 2)
@@ -111,15 +113,15 @@ def test_door_death(g, states):
     saved = e.save()
     e.press("START", 45)
     wait_play(g)
-    got = [e[k] for k in ("loan", "sealed", "world", "checkpoint")]
-    check(got == [0, 0b101, STAGE - 1, 1], f"al continuar: {got}")
+    got = [e[k] for k in ("loan", "sealed", "world", "checkpoint")] + [e[e.symbols["sealed"] + 1]]
+    check(got == [0, 0b101, STAGE - 1, 1, 1], f"al continuar: {got}")
     e.load(saved)
     e.press("SELECT", 90)
     check(e["state"] == MAP, "SELECT no lleva al mapa")
     e.press("A", 45)
     wait_play(g)
     got = [e[k] for k in ("loan", "sealed", "world", "checkpoint")]
-    check(got == [0, 0, STAGE - 1, 0], f"al entrar de nuevo desde el mapa: {got}")
+    check(got == [0, 0, STAGE - 1, 0] and not e[e.symbols["sealed"] + 1], f"al entrar de nuevo desde el mapa: {got}")
 
 
 def test_door_menu(g, states):
@@ -160,7 +162,7 @@ def test_white(g, states):
     e = g.e
 
     def hurt(voice, white, charged):
-        arena(g, states, 11, voice)
+        arena(g, states, 1, voice)
         e["white"], e["boss_hp"], e["boss_flash"], e["boss_elem"] = white, 60, 0, 0
         g.run(2)
         put_shot(e, 3 if charged else 0, e.symbols["SHOT_CHARGE"] if charged else 1, e["boss_x", 2] - 10, e["boss_y"] + 20)
@@ -173,7 +175,7 @@ def test_white(g, states):
     for voice in range(6):
         plain, double = hurt(voice, 0, False), hurt(voice, 1, False)
         check(plain and double == plain * 2, f"{VOICES[voice]}: quita {plain} y, en blanco, {double}")
-    arena(g, states, 11, ICE)
+    arena(g, states, 1, ICE)
     e["white"] = 1
     e.press("START", 16)
     e.press("DOWN", 6)

@@ -94,7 +94,10 @@ class Game:
 
     def clear_enemies(self):
         at = self.e.symbols
+        pile = kind("Z") if self.e["world"] == 12 else 0      # las pilas del nivel 13 mueven el agua: se quedan
         for i in self.objects(*range(1, PLATFORM)):
+            if self.e[at["o_type"] + i] == pile:
+                continue
             if self.e[at["o_type"] + i] == self.step:
                 self.e[at["o_ice"] + i], self.e[at["o_solid"] + i] = 200, 2
             else:
@@ -531,7 +534,7 @@ def search(g, start, goal, voices=(CRIMSON,), area=(0, 0xFFFF), limit=6000, step
     if BREEZE in voices:
         limit *= 4                    # sus jugadas casi doblan lo que hay que probar en cada sitio, y llega a más
     e.load(start)
-    if not columns_with(g, area, "lava", "flame"):      # WATER no serviría más que para hacer rocas fuera de la zona, y cada una multiplica los sitios
+    if not columns_with(g, area, "lava", "flame") and g.e["world"] != 12:      # WATER no serviría más que para hacer rocas fuera de la zona, y cada una multiplica los sitios
         voices = [v for v in voices if v != WATER] or [CRIMSON]
     moves = MOVES + (TAPS if len(voices) > 1 or voices[0] else []) + (GLIDES if WIND in voices else [])
     moves += [m for v in voices for m in SUIT_MOVES.get(v, [])] + (list(voices) if len(voices) > 1 else [])
