@@ -36,7 +36,7 @@ No la tenían todos. **Al del nivel 2, The Black Sentinel, le faltaba en las tre
 | 6 | The Azure Sentinel | sí: una corriente que empuja | un ataque nuevo, solo de la segunda |
 | 7 | The Smith | sí: suelo al rojo | un ataque nuevo, solo de la segunda |
 
-Desde ahora es una regla para todos, también para los que faltan: dos fases en las tres dificultades, y la segunda trae al menos un ataque que la primera no tiene. En HARD sigue llegando antes, con tres cuartos de la vida.
+Desde ahora es una regla para todos: dos fases en las tres dificultades, y la segunda trae al menos un ataque que la primera no tiene. En HARD sigue llegando antes, con tres cuartos de la vida.
 
 ### Jefes: cada uno con su elemento y su manera de moverse
 
@@ -212,7 +212,7 @@ Lo que pediste y dónde está:
 | Modos de Aria como en The Krion Conquest | 3. En el juego: la partida entrega ya las cinco que se ganan |
 | Start para elegir elemento | 3. En el juego |
 | Enemigos con daño por elementos | 4. En el juego |
-| Niveles 3 a 10 con sentido | 5 y 7. Del 3 al 7 ya se juegan; faltan el 8, el 9 y el 10 |
+| Niveles 3 a 10 con sentido | 5 y 7. Hechos |
 | Más tipos de enemigos en cada nivel | 7: seis por nivel y 56 en todo el juego: los cuatro clásicos, cinco versiones suyas y 47 nuevos. Los de los niveles 1 a 7 ya están |
 | Niveles de dificultad | 6: EASY, NORMAL y HARD. En el juego |
 | Contraseñas | 6: son melodías de diez notas. En el juego |
@@ -997,7 +997,7 @@ Arena llana. El color del jefe dice su elemento y una campana avisa 48 cuadros a
 - **El reloj** es del motor: `mus_beat`, `mus_bar` y `mus_frame` salen del contador de la música. Se para con el menú y los efectos no lo mueven. Furioso el jefe, el compás pasa a 80 cuadros él solo.
 - **El mapa** tiene pared de planchas, columnas, vigas, cadenas y esferas octogonales de 3 × 3, 5 × 5 y 9 bloques (la del tramo 7). El suelo sube y baja en los tramos 0, 1, 2, 4 y 10. El 5 se bifurca: por la viga se va a la vida y por la zanja se sigue. Hay engranajes que suben en los tramos 2, 4 y 8. Los relojitos colgados del tramo 8 son fondo: se pisa lo gris claro con borde.
 - Gasta 255 de los 256 dibujos de fondo, 55 de las 60 celdas de enemigos y los 64 objetos: **no cabe nada más sin quitar algo**.
-- **Pendiente: el parpadeo.** En el nivel entero hay un 29 % de cuadros con más de 8 sprites en una línea (tope 22 %); por balizas, 38, 33, 27 y 23 %.
+- **El parpadeo** quedó en un 20 % de cuadros con más de 8 sprites en una línea (tope 22 %); al montar el nivel era el 29 %.
 
 **Números que el plan no daba**
 
@@ -1522,7 +1522,7 @@ Los bloques con efecto (hielo, ráfagas, ventiladores, agua, lava, cintas, condu
 | 8 | las plataformas `M`, para engranajes y agujas. El elemento de un enemigo o de un jefe se puede cambiar en marcha | un reloj que siga a la música: en qué cuadro del compás va (de 0 a 95) y qué compás es. Empieza con la canción, se para en el menú y el jefe lo baja a 80 |
 | 9 | los conductores en orden, con `grates_own`, `lit_col` y `lit_row` | el espejo, que devuelve un toque como bala enemiga |
 | 10 | la vida del jefe a medida, con `boss_life` | callar canales de la música, dos barras de vida seguidas, el modo blanco (daño doble y especiales gratis) y sitio para los finales: en el banco de la historia quedan 1 444 bytes, así que parte de `story.asm` tiene que irse a otro |
-| I a IV | el mapa y el sitio en el cartucho | entrar en la arena de otro jefe y volver (`arena_borrow`), lo que queda sellado, Aria con todas las voces (`white`) y el sitio del final (`src/ending.asm`). La etapa I está hecha. **Faltan** las otras tres y las escenas de los dos finales |
+| I a IV | el mapa y el sitio en el cartucho | entrar en la arena de otro jefe y volver (`arena_borrow`), lo que queda sellado, Aria con todas las voces (`white`) y el sitio del final (`src/ending.asm`). Hecho |
 
 La arena del nivel 10 no es llana, y `tools/andamio.py` la deja llana. Hay que dibujarla antes de repartir las copias, porque la necesitan a la vez quien hace el mapa y quien hace el jefe.
 
@@ -1757,6 +1757,7 @@ Con las fases 7 y 8 hechas:
 | Cambios a propósito en el código nuevo | 83 en los niveles 8 y 9, con sus jefes: 14 no se notaban; se les pusieron pruebas a las que cambian algo en el juego. Las del nivel 10 (83, preparadas) no se han corrido |
 | La etapa I, Kyrie | se cruza sin ningún traje desde las cuatro balizas; en las cuatro elecciones no se pasa sin una de las dos voces y vale cualquiera de ellas. Sus pruebas pasan en fceumm, mesen y nestopia |
 | The Empty Choir | el robot que no falla gana 10 de 10 en NORMAL y en HARD, en 28 segundos; el torpe, 1 de 20. Quien se queda quieto pierde. 43 cambios a propósito en los enemigos y el jefe: 7 no se notaban y ya tienen prueba |
+| El camino de las etapas II, III y IV (`nivel.py N --mapa`) | pasa entero en las tres: se cruzan sin trajes, cada puerta pide su voz y cada premio se alcanza con lo que dice la tabla. Parpadean el 12, el 12 y el 16 % de los cuadros |
 | La etapa II, Dies Irae | se cruza sin trajes; el robot torpe le gana al jefe 3 o 4 de 20 y el que no falla, siempre. Parpadean del 11 al 21 % de los cuadros, según el tramo |
 | La etapa III, Lacrimosa | cinco puertas piden su voz, el agua no deja a Aria encerrada y no se pierde un cuadro. El torpe le gana a The Weeping Bell 3 de 10 |
 | Los nueve portales | dos combates completos con cada jefe entrando desde la etapa IV: los nueve enseñan sus dos fases, se vencen, sellan su portal y devuelven a Aria con la barra llena. Con uno solo sin sellar, el último no se abre |
@@ -1803,7 +1804,7 @@ Con las fases 0 a 5 hechas:
 | Tu emulador | la intro, el título y los niveles 3 a 7 enteros con su jefe, repitiendo la partida del robot |
 | Los ocho niveles que faltaban, provisionales y a la vez | construyen, caben, y los diez arrancan |
 
-Sin comprobar: consola real, el sonido de oído, cuánto dura una partida completa, la dificultad de los niveles 8 a 10 y el aspecto final de sus gráficos, que son bocetos. Lo de la fase 6 aún no lo ha jugado nadie.
+Sin comprobar: consola real, el sonido de oído, cuánto dura una partida completa y la dificultad de los niveles 8 a 10 y del nivel oculto, que solo la han medido robots. Los combates del nivel oculto y los finales no se han visto en tu emulador.
 
 ### Fuentes
 
@@ -1835,7 +1836,22 @@ Basta con pedir «sigue con lo pendiente». Lo que viene ahora es para quien lo 
 
 ### Dónde se quedó
 
-La fase 9 está terminada: el juego se juega entero. Dos cambios pediste el 30 de diciembre, y mandan sobre lo que diga el resto del plan:
+**Estado al cerrar el 30 de diciembre de 2026.** Las fases 0 a 9 están hechas y subidas (`f4a36c0`). No queda nada a medias. Falta la fase 10, y empieza por jugarlo.
+
+**Para empezar mañana:**
+
+1. Juega el castillo. En CONTINUE, las melodías de abajo abren todos los niveles y dan los cuatro trajes y los ocho fragmentos; el cursor sale en la etapa IV.
+2. Apunta dónde te matan, qué se ve mal y qué no se entiende. Eso va primero.
+3. Si The Heart sale demasiado duro (es lo más probable), sus números están en `src/boss14.asm`: `HURT` y `TOUCH_DMG` son el daño, 4; `REST_CALM` y `REST_FURY`, lo que descansa; `WARN`, el aviso antes de reaparecer; `CAP`, lo que aguanta cada aparición. Lo que dura visible son los tres números 200, 120 y 150 (EASY, HARD y NORMAL) que hay más abajo en ese archivo.
+4. Tras cada cambio: `python build.py`, `python tests/nivel.py 14 --jefe` y `python tests/playtest.py fceumm --only boss14 doors ending`. Antes del commit, la batería entera en los tres emuladores.
+
+| Dificultad | Melodía |
+|---|---|
+| NORMAL | 5 2 1 6 6 · 4 4 5 7 3 |
+| EASY | 4 6 7 7 4 · 6 3 4 6 3 |
+| HARD | 6 4 6 2 2 · 4 6 7 7 2 |
+
+Dos cambios pediste el 30 de diciembre, y mandan sobre lo que diga el resto del plan:
 
 - **Nueve portales al final de la etapa IV**, con los jefes de los niveles 1 a 9. Al vencerlos a todos se abre el portal del jefe final. Las siete puertas que llevaba la etapa II se quitaron para no repetir jefes dos veces.
 - **The Heart tiene tres fases.** En la última es invisible, reaparece en ciertos momentos y solo le hiere la voz que vence al color con el que vuelve.
