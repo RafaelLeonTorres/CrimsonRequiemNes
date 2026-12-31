@@ -7,7 +7,7 @@ from game import ROOT
 from scenes import read_story
 
 DIES_IRAE = [4, 3, 4, 2, 3, 1, 2, 2, 4, 4]
-STORY_TEXT = read_story(ROOT / "assets" / "story.txt")
+STORY_TEXT = [(word, args, TR.lines(lines)) for word, args, lines in read_story(ROOT / "assets" / "story.txt")]
 POLY = 0x733
 MASK = 0x152A43F0
 NEEDS = {1: 2, 2: 4, 4: 6}            # LEAP, TIDE y WING: el reach que piden (bits de suits >> 1)
@@ -154,7 +154,7 @@ def test_title_menu(g, states):
     lines = read_screen(g)
     g.run(1)
     lines = read_screen(g)
-    check(any("NEW GAME" in line for line in lines) and any("CONTINUE" in line for line in lines), "el título no enseña su menú")
+    check(any(T("NEW GAME") in line for line in lines) and any(T("CONTINUE") in line for line in lines), "el título no enseña su menú")
     for button, pick in (("DOWN", 1), ("DOWN", 0), ("UP", 1), ("SELECT", 0), ("UP", 1)):
         e.press(button, 3)
         check(e["title_pick"] == pick, f"{button} deja señalada la opción {e['title_pick']}")
@@ -255,7 +255,7 @@ def test_next_song(g, states):
         check(e["state"] == SONG, f"no sale la melodía (estado {e['state']})")
         lines = read_screen(g)
         check(digits(lines) == melody(1, dif, 0, pages), f"enseña {digits(lines)} y no {melody(1, dif, 0, pages)}")
-        for text in ("REMEMBER THIS SONG", f"LEVEL 02 - {name}"):
+        for text in (T("REMEMBER THIS SONG"), f"{T('LEVEL')} 02 - {T(name)}"):
             check(any(text in line for line in lines), f"no se lee {text}")
         g.shot(f"song_{name.lower()}")
         g.run(240)
@@ -275,7 +275,7 @@ def test_song_level(g, states):
         e["state"], e["state_timer"] = VICTORY, 0
         e.press("START", 90)
         lines = read_screen(g)
-        check(any(text + " - NORMAL" in line for line in lines), f"con reach {reach} no se lee {text}")
+        check(any(T(text.split()[0]) + text[5:] + " - " + T("NORMAL") in line for line in lines), f"con reach {reach} no se lee {text}")
 
 
 def test_gameover_song(g, states):
@@ -286,7 +286,7 @@ def test_gameover_song(g, states):
     g.run(60)
     lines = read_screen(g)
     check(e["state"] == GAMEOVER and digits(lines) == melody(1, HARD, 4, 1), f"en GAME OVER enseña {digits(lines)}")
-    for text in ("GAME OVER", "SELECT STAGES"):
+    for text in map(T, ("GAME OVER", "SELECT STAGES")):
         check(any(text in line for line in lines), f"no dice {text}")
     g.shot("song_gameover")
     g.run(60)

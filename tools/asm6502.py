@@ -208,8 +208,9 @@ BANK = 0x2000
 
 
 class Assembler:
-    def __init__(self, charmap=None, size=0x8000):
+    def __init__(self, charmap=None, size=0x8000, tr=None):
         self.charmap = charmap or {}
+        self.tr = tr              # lang.Lang: traduce los textos de src/ (los de build/gen ya llegan traducidos)
         self.symbols = {}
         self.offsets = {}     # etiqueta -> posición en la ROM
         self.crossings = {}   # (banco, banco de la etiqueta que usa) -> dónde
@@ -360,17 +361,40 @@ class Assembler:
             if self.final and not self.value(args[0]):
                 raise AsmError(args[1].strip('"') if len(args) > 1 else "falló .assert")
         elif word == ".text":
-            for ch in args[0].strip('"'):
-                if ch not in self.charmap:
-                    raise AsmError(f"'{ch}' no está en el charmap")
-                self.emit(self.charmap[ch])
+            en = args[0].strip('"')
+            es = self.translate(file, en)
+            if es != en and (len(es) > 30 if args[1:] else len(es) != len(en)):
+                raise AsmError(f"'{es}' mide {len(es)} letras ({'máximo 30' if args[1:] else f'tienen que ser {len(en)}'})")
+            self.string(es)
             for a in args[1:]:
                 self.byte(a)
+        elif word == ".ctext":      # .ctext dirección, "TEXTO": dirección, letras y $FF; al traducir sigue centrado donde estaba
+            at, en = self.value(args[0]), args[1].strip('"')
+            es = self.translate(file, en)
+            col = (2 * (at & 31) + len(en) - len(es)) // 2
+            if es != en and not (1 <= col and col + len(es) <= 31):
+                raise AsmError(f"'{es}' no cabe centrado ({len(es)} letras)")
+            at += col - (at & 31)
+            self.emit(at >> 8)
+            self.emit(at & 255)
+            self.string(es)
+            self.emit(0xFF)
         elif word == ".incbin":
             for b in (file.parent / args[0].strip('"')).read_bytes():
                 self.emit(b)
         else:
             raise AsmError(f"directiva desconocida {word}")
+
+    def translate(self, file, text):
+        if not self.tr or file.parent.name != "src":
+            return text
+        return self.tr(text, hud=file.stem in ("hud", "suits", "voices"))
+
+    def string(self, text):
+        for ch in text:
+            if ch not in self.charmap:
+                raise AsmError(f"'{ch}' no está en el charmap")
+            self.emit(self.charmap[ch])
 
     def instruction(self, index, mnem, operand):
         modes = OPCODES.get(mnem)

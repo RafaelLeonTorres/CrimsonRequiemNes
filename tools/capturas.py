@@ -42,8 +42,8 @@ NIVELES = {
     6: (THUNDER, [(78, play(60)), (101, play(54)), (148, play(60))]),
     7: (WATER, [(22, [(20, "B"), (42, "")]), (56, play(56)), (78, play(112))]),
     8: (WIND, [(36, play(54)), (66, play(64)), (112, play(44))]),
-    9: (FIRE, [(62, play(76)), (88, play(44)), (128, play(54))]),
-    10: (WATER, [(18, play(54)), (82, play(66, "")), (140, play(90))]),
+    9: (FIRE, [(62, play(76)), (88, play(44)), (168, play(60, ""))]),
+    10: (WATER, [(18, play(54)), (78, [(80, "")]), (137, [(120, "")])]),
     11: (FIRE, [(22, play(54, "LEFT")), (82, play(54)), (118, [(10, ""), (18, "RIGHT A")])]),
     12: (WATER, [(26, [(10, ""), (30, "RIGHT A")]), (118, play(44)), (138, play(24))]),
     13: (THUNDER, [(38, play(34, "LEFT")), (68, play(34)), (120, play(48, ""))]),
@@ -86,7 +86,7 @@ PORTALES = {"portales": 0, "portales-abierto": 0x1FF}      # los que ya están s
 FINALES = {"final-cantoras": (5, "end2", 300), "final-voz": (5, "end3", 240), "final-muertos": (5, "end4", 300),
            "final-pagina": (0x7F, "page1", 200), "final-maestro": (0xFF, "page3", 200), "final-teclado": (0xFF, "page4", 150)}
 # El combate lo juega el robot de tests/nivel.py: voz y cuadro de la foto.
-JEFES = {1: (CRIMSON, 264), 3: (FIRE, 388), 6: (THUNDER, 312), 7: (WATER, 192)}       # los demás, en ATAQUES
+JEFES = {1: (CRIMSON, 264), 3: (FIRE, 540), 6: (THUNDER, 312), 7: (WATER, 192)}       # los demás, en ATAQUES
 # Cada enemigo en su sitio del mapa: letra, columna, fila y cuadro de la foto. Después, si hace falta, a cuántos
 # píxeles está Aria, cuánto sube el encuadre y si se la deja libre: la mano de hielo solo sale si pisa el suelo.
 ENEMIGOS = {

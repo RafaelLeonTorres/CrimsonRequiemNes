@@ -480,7 +480,7 @@ def test_hud_names(g, states):
         use(g, suit)
         e["hud_dirty"] = 16
         g.run(4)
-        check(name in hud_line(g), f"el marcador no dice {name}: {hud_line(g)!r}")
+        check(T(name) in hud_line(g), f"el marcador no dice {name}: {hud_line(g)!r}")
     use(g, CRIMSON)
     e["hud_dirty"] = 16
     g.run(4)
@@ -624,7 +624,7 @@ def test_menu_order(g, states):
     check(e["menu_sel"] == 0, "la flecha no está en lo que lleva")
     window = menu_rows(g)
     for row, text in ((1, "CRIMSON"), (2, "FIRE"), (6, "WATER"), (8, "BREEZE"), (9, "-------"), (10, "TIDE"), (11, "-------")):
-        check(text in window[row], f"fila {row}: {window[row]!r}")
+        check(T(text) in window[row], f"fila {row}: {window[row]!r}")
     check("x3" in window[13], f"fila 13: {window[13]!r}")
     g.shot("menu_room")
     seen = []
@@ -708,6 +708,7 @@ def test_hints(g, states):
     room(g, states)
     e["suits"] = 15
     texts = ("A IN THE AIR - WIND LIFT", "HOLD A - HIGH JUMP", "SWIM ANY WAY IN WATER", "HOLD A IN THE AIR - FLY")
+    texts = [T(t) for t in texts]
     for n, text in enumerate(texts):
         room(g, states)
         e["suits"] = 15
@@ -727,7 +728,7 @@ def test_hints(g, states):
         check(text in hud_line(g), "el aviso dura poco")
         g.run(20)
         line = hud_line(g)
-        check(text not in line and SUIT_NAMES[BREEZE + n] in line and line[18] == " ", f"no vuelve: {line!r}")
+        check(text not in line and T(SUIT_NAMES[BREEZE + n]) in line and line[18] == " ", f"no vuelve: {line!r}")
     stage(g, states, 1)                       # y al recogerlo
     e["world"] = 6
     pick(g, SUIT)

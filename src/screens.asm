@@ -1,36 +1,28 @@
 ; Pantallas sin scroll: título, dificultad, tarjeta de nivel, fin y victoria.
 
 gameover_text:
-    .byte $21, $8C
-    .text "GAME OVER", $FF
+    .ctext $218C, "GAME OVER"
     .byte $22, $48
     .text "START  CONTINUE", $FF
     .byte $22, $88
     .text "SELECT STAGES", $FF
     .byte 0
 cells_text:
-    .byte $22, $C6
-    .text "TWO MORE LIFE CELLS", $FF
+    .ctext $22C6, "TWO MORE LIFE CELLS"
     .byte 0
 charge_text:
-    .byte $22, $C9
-    .text "FASTER CHARGE", $FF
+    .ctext $22C9, "FASTER CHARGE"
     .byte 0
 own_text:
-    .byte $22, $C8
-    .text "ARIA'S OWN VOICE", $FF
+    .ctext $22C8, "ARIA'S OWN VOICE"
     .byte 0
 open_text:
-    .byte $22, $C7
-    .text "THE ORGAN IS OPEN", $FF
+    .ctext $22C7, "THE ORGAN IS OPEN"
     .byte 0
 clear_text:
-    .byte $20, $AA
-    .text "LEVEL CLEAR", $FF
-    .byte $22, $4A
-    .text "CRYSTALS", $FF
-    .byte $23, $2B
-    .text "PRESS START", $FF
+    .ctext $20AA, "LEVEL CLEAR"
+    .ctext $224A, "CRYSTALS"
+    .ctext $232B, "PRESS START"
     .byte 0
 
 ; Prepara una pantalla fija: apagada, banco de título, sin scroll.
@@ -143,7 +135,7 @@ title_cursor:             ; el cristal, junto a la opción señalada
     asl a
     asl a
     adc #TITLE_MENU*8-4
-    ldx #80
+    ldx #TITLE_CURSOR
 ; Un cristal en x = X, y = A, y ningún otro sprite
 cursor_at:
     sta spr_y
@@ -164,8 +156,7 @@ cursor_at:
 
 ; La dificultad: arriba y abajo mueven el cristal; Start o A eligen.
 mode_text:
-    .byte $21, $0B
-    .text "DIFFICULTY", $FF
+    .ctext $210B, "DIFFICULTY"
     .byte $21, $8D
     .text "EASY", $FF
     .byte $21, $CD

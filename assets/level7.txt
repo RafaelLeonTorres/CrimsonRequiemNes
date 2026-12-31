@@ -10,7 +10,7 @@ chunk
 #I'Cb###########
 #''bb###########
 #'bbbbbbbbbbbbbb
-#bbbbbgbbbbbgbbb
+#bb9bbgbbbbbgbbb
 #bPbbbbbbbbbbbbb
 mmmmmwwwwwwwwwmm
 #####aaaaaaaaa##
@@ -114,7 +114,7 @@ chunk
 #######bJ#######
 #######bb#######
 bbbbbbbbbbbbbbbb
-bgbbvbbbbbbvbbgb
+bg9bvbbbbbbvbbgb
 bbbbbNbbbbNbbbbb
 mmmwwwwwwwwwmmmm
 ###aaaaaaaaa####
@@ -131,7 +131,7 @@ bIbbIbbI#bvbIbgb
 bbgbbgbb########
 bbbbbbbb###bbbbb
 bbbbbbbbbfbbbgbb
-bsbbsbbsbFbbbbbb
+bsbbsbbs9Fbbbbbb
 mtbWtbWtbFbXbbbK
 mmmmmmmmmummmmmm
 ################

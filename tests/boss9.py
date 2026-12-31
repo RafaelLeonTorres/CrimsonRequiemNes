@@ -121,7 +121,7 @@ def colors(g):
 def test_intro(g, states):
     arena(g, states, 9)
     e = g.e
-    check(e["boss_elem"] == 0 and e["boss_hp"] == 128 and not e["boss_rage"], f"elemento {e['boss_elem']}, vida {e['boss_hp']}")
+    check(e["boss_elem"] == 0 and e["boss_hp"] == 80 and not e["boss_rage"], f"elemento {e['boss_elem']}, vida {e['boss_hp']}")
     check(e["boss_y", 2] == 128 and x_of(e) == 192, f"queda en x={x_of(e)}, y={e['boss_y', 2]}")
     check(boxes(e) == STANDING and e["boss_touch"] == 4, f"cajas {boxes(e)}, toque {e['boss_touch']}")
     g.run(2)
@@ -137,7 +137,7 @@ def test_intro(g, states):
 
 
 def test_order(g, states):
-    """Los turnos de las dos fases, dando la vuelta, con 36 de reposo en calma; furioso, 24 y luego el siguiente encadenado."""
+    """Los turnos de las dos fases, dando la vuelta, con 60 de reposo en calma (en NORMAL); furioso, 48 y luego el siguiente encadenado."""
     for rage, turns in ((0, CALM), (1, FURY)):
         for elem in (FIRE,) if rage else (0,):
             arena(g, states, 9)
@@ -161,12 +161,12 @@ def test_order(g, states):
             want = [SPECIALS[elem] if t == "S" else t for t in turns + turns[:1]]
             check(seen == want, f"furia {rage}: salen {seen}")
             check(timers == [WARNING[s] for s in seen] and min(timers) >= 24, f"furia {rage}: avisos de {timers}")
-            check(set(rests) == ({24, 2} if rage else {36}), f"furia {rage}: reposos de {sorted(set(rests))}")
+            check(set(rests) == ({48, 2} if rage else {60}), f"furia {rage}: reposos de {sorted(set(rests))}")
 
 
 def test_hard_rest(g, states):
-    """En HARD, donde cada golpe quita más, respira 8 cuadros más antes de atacar."""
-    for dif, want in ((NORMAL, 36), (HARD, 44)):
+    """En HARD, donde cada golpe quita más, respira 8 más que la base; EASY y NORMAL, 24 más."""
+    for dif, want in ((NORMAL, 60), (HARD, 44)):
         arena(g, states, 9, dif=dif)
         e = g.e
         stand(e, 20)
@@ -625,7 +625,7 @@ def test_words(g, states):
         check(e["state"] == VICTORY, "no llega a LEVEL CLEAR")
         g.run(60)
         lines = " ".join(read_screen(g))
-        check(("ARIA'S OWN VOICE" in lines) == want, f"reach {reach}: {lines!r}")
+        check((T("ARIA'S OWN VOICE") in lines) == want, f"reach {reach}: {lines!r}")
         g.shot(f"boss9_clear{reach}")
 
 

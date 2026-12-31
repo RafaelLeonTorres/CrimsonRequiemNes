@@ -18,7 +18,18 @@ sys.path.insert(0, str(ROOT / "tools"))
 import art  # noqa: E402
 from assets import BANK_ROOM  # noqa: E402
 from emu import Emu  # noqa: E402
+from lang import from_env  # noqa: E402
 from tiles import read_font  # noqa: E402
+
+TR = from_env(ROOT)               # NES_IDIOMA=es prueba la ROM en español
+SUFFIX = "_es" if TR.path else ""
+SHORT = {k.strip(): v.strip() for k, v in TR.table.items()}
+
+
+def T(text):
+    """Un texto de la pantalla, en el idioma de la ROM que se prueba."""
+    return SHORT[text.strip()] if TR.path else text
+
 
 TITLE, INTRO, PLAY, MENU, GAMEOVER, VICTORY, MODE, STORY, SONG, SING, BOARD, MAP = range(12)
 NORMAL, EASY, HARD = range(3)
@@ -54,9 +65,9 @@ def check(cond, msg):
 class Game:
     def __init__(self, core, build, shots):
         self.core = core
-        self.e = Emu(core, build / "crimson_requiem.nes", build / "symbols.txt")
+        self.e = Emu(core, build / f"crimson_requiem{SUFFIX}.nes", build / f"symbols{SUFFIX}.txt")
         self.shots, self.max_line = shots, 0
-        self.rom_bytes = (build / "crimson_requiem.nes").read_bytes()[16:]
+        self.rom_bytes = (build / f"crimson_requiem{SUFFIX}.nes").read_bytes()[16:]
 
     def shot(self, name):
         if self.shots:

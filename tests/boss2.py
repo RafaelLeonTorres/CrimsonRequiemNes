@@ -79,7 +79,7 @@ def finish(g, aria=None, limit=400):
 def test_intro(g, states):
     arena(g, states, 2)
     e = g.e
-    check(e["boss_elem"] == FIRE and e["boss_hp"] == 48 and not e["boss_rage"], f"elemento {e['boss_elem']}, vida {e['boss_hp']}, furia {e['boss_rage']}")
+    check(e["boss_elem"] == FIRE and e["boss_hp"] == 32 and not e["boss_rage"], f"elemento {e['boss_elem']}, vida {e['boss_hp']}, furia {e['boss_rage']}")
     check(e["boss_y", 2] == 128 and x_of(e) == 192, f"queda en x={x_of(e)}, y={e['boss_y', 2]}")
     check(boxes(e) == STANDING and e["boss_touch"] == 4, f"cajas {boxes(e)}, toque {e['boss_touch']}")
     g.run(2)
@@ -501,7 +501,7 @@ def test_crown_dodge(g, states):
 def test_rage(g, states):
     """Se enfurece en las tres dificultades cuando dice el motor, se pone al rojo y saca la corona."""
     notes = []
-    for dif, life, at in ((EASY, 36, 19), (NORMAL, 48, 25), (HARD, 48, 37)):
+    for dif, life, at in ((EASY, 24, 13), (NORMAL, 32, 17), (HARD, 48, 37)):
         arena(g, states, 2, dif=dif)
         e = g.e
         check((e["boss_hp"], e["boss_rage_at"], e["boss_rage"], e["mus_tempo"]) == (life, at, 0, 5),
@@ -536,7 +536,7 @@ def test_retry(g, states):
     """Al reintentar vuelven la calma, el hollín y el tempo."""
     arena(g, states, 2)
     e = g.e
-    e["boss_state"], e["boss_timer"], e["boss_hp"] = IDLE, 250, 25
+    e["boss_state"], e["boss_timer"], e["boss_hp"] = IDLE, 250, 17
     put_shot(e, 0, 1, e["boss_x", 2] + 6, e["boss_y", 2] + 16)
     for _ in range(90):
         safe(e)

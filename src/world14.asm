@@ -660,6 +660,9 @@ bank_start:
     bne @done
     lda at_door           ; al volver de la novena arena se enciende a la vista, con destello
     beq @open
+    lda door_x
+    cmp #<FINAL_X         ; el que ha muerto en el combate ya lo tenía abierto
+    beq @open
     lda #40
     sta flash_t
     rts

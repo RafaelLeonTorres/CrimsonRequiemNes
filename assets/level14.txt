@@ -39,10 +39,10 @@ end
 chunk
 aaaaaaaaaabbbbaa
 aaaaaaaaaabbbbaa
-aavaavaNaabbbbva
+aavaavaNaabaabva
 aavaavaaaabaabva
 aaaaaaaaaabCHbaa
-aaaaaaaaaaa==aaa
+aaaaaaaaaaaa=aaa
 aaaCaaCaaaaaaaaa
 aaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaa

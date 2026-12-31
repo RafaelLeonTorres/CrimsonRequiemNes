@@ -7,28 +7,21 @@ CHECK_POLY = SONG_POLY & $3FF       ; el polinomio de la comprobación, sin su b
 SAVE_MAX  = LEVEL_COUNT             ; el mayor reach que puede llevar una contraseña
 
 song_text:
-    .byte $20, $A7
-    .text "REMEMBER THIS SONG", $FF
-    .byte $23, $4B
-    .text "PRESS START", $FF
+    .ctext $20A7, "REMEMBER THIS SONG"
+    .ctext $234B, "PRESS START"
     .byte 0
 over_text:
-    .byte $20, $AC
-    .text "GAME OVER", $FF
+    .ctext $20AC, "GAME OVER"
     .byte $23, $28
     .text "START CONTINUE", $FF
     .byte $23, $68
     .text "SELECT STAGES", $FF
     .byte 0
 sing_text:
-    .byte $20, $AA
-    .text "SING IT BACK", $FF
-    .byte $22, $E4
-    .text "UP DOWN: CHANGE THE NOTE", $FF
-    .byte $23, $2B
-    .text "START: SING", $FF
-    .byte $23, $6A
-    .text "SELECT: TITLE", $FF
+    .ctext $20AA, "SING IT BACK"
+    .ctext $22E4, "UP DOWN: CHANGE THE NOTE"
+    .ctext $232B, "START: SING"
+    .ctext $236A, "SELECT: TITLE"
     .byte 0
 dif_names:
     .text "NORMALEASY  HARD  "

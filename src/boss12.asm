@@ -18,6 +18,7 @@ B_REDOBLE = 5
 REST_Y    = 124
 HIGH_Y    = 24
 REST_LEN  = 90
+NORMAL_CUT = 12           ; en NORMAL descansa menos: ganaba de más
 TANDAS    = 2         ; compases seguidos antes de bajar
 BAR_WARN  = 36        ; cuadros que brilla un tiempo antes de arder
 BAR_FIRE  = 12
@@ -386,6 +387,10 @@ to_rest:
     lda #B_REST
     sta boss_state
     lda #REST_LEN
+    ldx dif
+    bne @rest
+    lda #REST_LEN-NORMAL_CUT
+@rest:
     sta boss_timer
     lda px                ; tiempo de Aria: x / 64
     clc

@@ -6,7 +6,7 @@ import art
 import audio
 import hub
 import scenes
-from tiles import CHR_SIZE, BgTable, ChrRom, SpriteTable, add_font, byte_lines, cells, crop, fail, mirror, palette, read_font
+from tiles import CHR_SIZE, EXTRA, BgTable, ChrRom, SpriteTable, add_font, byte_lines, cells, crop, fail, mirror, palette, read_font
 
 ARIA = ["idle0", "idle1", "walk0", "walk1", "walk2", "walk3", "run0", "run1", "run2", "run3", "jump", "fall",
         "shoot", "shoot_air", "charge", "hurt", "dead0", "dead1", "crouch", "slide",
@@ -51,7 +51,7 @@ BOSS_INFO = ["HIT_X", "HIT_Y", "HIT_W", "HIT_H", "TOUCH_X", "TOUCH_Y", "TOUCH_W"
 TITLE_MENU = 23                    # fila de NEW GAME; CONTINUE va dos más abajo
 
 
-def title_screen(images, charmap, table):
+def title_screen(images, charmap, table, tr):
     """Nametable de 960 tiles + 64 atributos."""
     nt = [[0] * 32 for _ in range(30)]
     pals = [[None] * 32 for _ in range(30)]
@@ -66,6 +66,9 @@ def title_screen(images, charmap, table):
                     pals[row + ty][col + tx] = pal
 
     def text(string, row):
+        string = tr(string)
+        if len(string) > 30:
+            fail(f"título: '{string}' no cabe")
         col = (32 - len(string)) // 2
         for i, ch in enumerate(string):
             nt[row][col + i] = charmap[ch]
@@ -207,14 +210,16 @@ def foe_code(letters):
     return out
 
 
-def generate(root, out):
+def generate(root, out, tr):
     """Escribe build/gen/*.asm y devuelve (charmap, CHR-ROM, resumen)."""
     out.mkdir(parents=True, exist_ok=True)
     art_dir = root / "assets" / "art"
     spr_pals, _, spr_blocks = art.parse(art_dir / "sprites.txt")
     title_pals, title_backdrop, title_blocks = art.parse(art_dir / "title.txt")
     hud = {b.name: b for b in art.parse(art_dir / "hud.txt")[2]}
-    glyphs = read_font(art_dir / "font.txt")
+    font = read_font(art_dir / "font.txt")
+    base = {c: g for c, g in font.items() if c not in EXTRA}                  # las tablas de la partida
+    glyphs = {c: g for c, g in font.items() if c not in EXTRA or c in tr.letters}    # las de las pantallas con texto
     rom, summary, consts = ChrRom(), [], []
 
     def write(name, text):
@@ -251,14 +256,16 @@ def generate(root, out):
     # --- título y textos
     title_bg = BgTable()
     charmap = add_font(title_bg, glyphs)
-    nametable = title_screen({b.name: b for b in title_blocks if b.kind == "image"}, charmap, title_bg)
+    nametable = title_screen({b.name: b for b in title_blocks if b.kind == "image"}, charmap, title_bg, tr)
     consts.append(f"CHR_TITLE = {rom.add(title_bg.chr('del título'))}")
     summary.append(f"título {len(title_bg.tiles)}/256")
-    write("screens", byte_lines("title_nametable", nametable)
+    portada = byte_lines("title_nametable", nametable)
+    write("title", portada if tr.path else "")                 # en BANK_PLAY, que screen_begin deja puesto
+    write("screens", ("" if tr.path else portada)
           + byte_lines("pal_title", palette(title_backdrop, title_pals, spr_pals))
           + byte_lines("pal_text", palette(0x0F, title_pals, spr_pals)))
 
-    scene_consts, scene_data, scene_tables, lines = scenes.generate(root, rom, glyphs, spr_pals, SCENE_BANKS)
+    scene_consts, scene_data, scene_tables, lines = scenes.generate(root, rom, glyphs, spr_pals, SCENE_BANKS, tr)
     consts += scene_consts + [f"P_{pose} = {i}" for i, pose in enumerate(ARIA)]
     summary += lines
     write("scenes", scene_data)
@@ -266,7 +273,7 @@ def generate(root, out):
 
     # --- el tablero y el mapa
     levels = [" ".join(args[1:]) for word, args, _ in scenes.read_story(root / "assets" / "story.txt") if word == "level"]
-    board_consts, board_data, board_lines = hub.generate(root, rom, glyphs, levels)
+    board_consts, board_data, board_lines = hub.generate(root, rom, glyphs, levels, tr)
     consts += board_consts + [f"LEVEL_TEXTS = {len(levels)}"]
     summary += board_lines
     write("board", board_data)
@@ -292,9 +299,9 @@ def generate(root, out):
         if len(world) > MAX_TILES:
             fail(f"tiles{n}.txt: {len(world)} bloques (máximo {MAX_TILES})")
         table = BgTable()
-        if add_font(table, glyphs) != charmap:
+        if any(charmap[c] != i for c, i in add_font(table, base).items()):
             fail("la fuente no queda igual en todos los fondos")
-        hud_font_ofs = add_font(table, glyphs, background=1)["A"] - charmap["A"]
+        hud_font_ofs = add_font(table, base, background=1)["A"] - charmap["A"]
         hud_ids = {name: table.add(hud[name].rows) for name in HUD_TILES}
         corners = [[table.add(crop(m.rows, x, y, 8, 8)) for m in world] for x, y in ((0, 0), (8, 0), (0, 8), (8, 8))]
         columns, spawns, starts = read_level(root / "assets" / f"level{n}.txt", world)
@@ -333,7 +340,8 @@ def generate(root, out):
     music_consts, fixed_audio, music_data = audio.generate(BANK_MUSIC)
     write("common", common + fixed_audio)
     write("music", music_data)
-    consts += [f"HUD_FONT_OFS = {hud_font_ofs}", f"CHAR_0 = {charmap['0']}", f"CHAR_X = {charmap['x']}", f"CHAR_DASH = {charmap['-']}", f"TITLE_MENU = {TITLE_MENU}"]
+    consts += [f"HUD_FONT_OFS = {hud_font_ofs}", f"CHAR_0 = {charmap['0']}", f"CHAR_X = {charmap['x']}", f"CHAR_DASH = {charmap['-']}", f"TITLE_MENU = {TITLE_MENU}",
+               f"TITLE_CURSOR = {(32 - len(tr('NEW GAME'))) // 2 * 8 - 16}"]      # el cristal, dos columnas antes
     consts += [f"{name.upper()} = {i}" for name, i in hud_ids.items()]
     consts += [f"OBJ_{ch} = {i}" for i, ch in enumerate(FOES, 1)]
     consts += [f"OBJ_TANK = {type_of('$')}", f"OBJ_SUIT = {type_of('@')}"]

@@ -388,7 +388,7 @@ Una canción es una entrada de `SONGS` en `tools/audio.py` (`p1`, `p2`, `tri`, `
 Cada nivel del 1 al 9 tiene su casilla; el 10 es el centro grande. Todo sale de `assets/art/board.txt`:
 
 - La cara de un jefe es `image faceN faceN`, de 32 × 32, con `palette faceN`: el 0 es negro, el 1 el cielo, 2 y 3 el jefe. N es el nivel. La cara vencida y su aspa las hace el build.
-- El nombre sale de la línea `level N` de `assets/story.txt` (sin «THE», 22 letras como mucho).
+- El nombre sale de la línea `level N` de `assets/story.txt` (sin «THE», 22 letras como mucho). Cada texto nuevo en inglés lleva su traducción en `assets/es.txt`, o `build.py` falla y dice cuál.
 - Se ve cuando `LEVEL_COUNT` llega a N. Las casillas y su orden son `cell_level` y `level_cell` en `src/board.asm`, y `CELL_LEVEL` en `tests/board.py`.
 
 Pruebas en `tests/board.py`: `open_hub(g, states, reach, unveil, levels=9)` lo abre con esos vencidos.

@@ -163,7 +163,7 @@ Al caer el décimo jefe aparece este mapa. El camino es un pentagrama que se ilu
 | Etapa | Lugar | Qué pide | Jefe |
 |---|---|---|---|
 | **I. Kyrie** | el coro vacío, bajo el órgano | elegir bien la voz en cada bifurcación | The Empty Choir: cinco capuchas, una por elemento, que cantan por turnos |
-| **II. Dies Irae** | la biblioteca del coro, en llamas | atriles y notas que caen, y una voz por puerta | The Last Measure: la batuta del Maestro, hecha llama |
+| **II. Dies Irae** | la biblioteca del coro, en llamas | atriles y notas que caen | The Last Measure: la batuta del Maestro, hecha llama |
 | **III. Lacrimosa** | la nave inundada, bajo la lluvia | agua, corrientes y rayos | The Weeping Bell: una campana que inunda la arena |
 | **IV. Lux Aeterna** | la subida hacia la luz | todas las voces, y al final nueve portales con los jefes de los niveles 1 a 9 | The Heart, en tres fases, y el final |
 
@@ -245,7 +245,7 @@ Hecha en la fase 2. Sigue el modelo de Mega Man: texto sobre imágenes, la cáma
 | Escena | Qué se ve | Texto en pantalla | En español | Segundos |
 |---|---|---|---|---|
 | 1 | La catedral. Cinco cantoras, cada una con su color, y Aria al final de la fila | `FOR A HUNDRED YEARS`<br>`SIX VOICES SANG THE REQUIEM`<br>`SO THE DEAD COULD REST.` | Durante cien años, seis voces cantaron el réquiem para que los muertos descansaran. | 7 |
-| 2 | El Maestro delante del órgano | `THE MAESTRO WANTED A SONG`<br>`THAT NEVER ENDED.`<br>`HE BUILT THE REQUIEM ENGINE.` | El Maestro quería una canción que no terminara nunca. Construyó el Motor del Réquiem. | 7 |
+| 2 | El Maestro delante del órgano | `THE MAESTRO WANTED A SONG`<br>`THAT NEVER ENDED.`<br>`HE BUILT THE REQUIEM ENGINE.` | El Maestro quería una canción que no terminara nunca. Creó el Motor del Réquiem. | 7 |
 | 3 | Cinco Centinelas colgados de cadenas; se enciende una luz en cada pecho | `HE TORE OUT FIVE VOICES`<br>`AND LOCKED EACH ONE`<br>`INSIDE A SENTINEL.` | Arrancó cinco voces y encerró cada una en un Centinela. | 7 |
 | 4 | Aria se aleja sola bajo la luna, con el castillo detrás | `THE SIXTH HAD NO ELEMENT.`<br>`HE LAUGHED`<br>`AND LET HER GO.` | La sexta no tenía elemento. Él se rio y la dejó marchar. | 7 |
 | 5 | El cielo se vuelve rojo y los muertos desfilan | `THE ENGINE PLAYS ALONE NOW`<br>`AND THE DEAD WALK IN IRON.`<br>`SOON IT CALLS THE LIVING.` | El Motor toca solo y los muertos andan en cuerpos de hierro. Pronto llamará a los vivos. | 8 |
@@ -503,7 +503,7 @@ Las paletas van en el código de color de la NES. Las que no aparecen son iguale
 
 ### Niveles 1 y 2: enemigos nuevos
 
-Hecho en la fase 1. Los dos usaban los mismos cuatro enemigos. El 1 sumó dos y el 2 cambió los andantes y los drones por cuatro propios de la catedral. El recorrido y los jefes no cambiaron.
+Hecho en la fase 1. Los dos usaban los mismos cuatro enemigos. El 1 sumó dos y el 2 cambió los andantes y los drones por cuatro propios de la catedral. El recorrido y los jefes no cambiaron. En la fase 10, el jefe del nivel 1 descansa 8 cuadros más entre ataques en EASY y NORMAL (56, y 32 furioso) y tarda 16 más en soltar el primer disparo.
 
 ![Los seis enemigos del nivel 1, cada uno con su letra](docs/plan/enemigos1.png)
 
@@ -537,7 +537,7 @@ Dónde va cada uno. Entre paréntesis, el que solo sale en HARD:
 | 9 | D T | D T (+O) | T | T (+O) |
 | 10 | E | E | D E | O E |
 
-**Jefe: The Black Sentinel.** Elemento: FIRE. Débil a: WATER. Vida: 48. Premio: la voz FIRE.
+**Jefe: The Black Sentinel.** Elemento: FIRE. Débil a: WATER. Vida: 32 (24 en EASY, 48 en HARD). Premio: la voz FIRE.
 
 El cuerpo del Centinela cubierto de hollín, gris oscuro y ámbar, con una rejilla de horno en el pecho y hombreras que humean. Hecho en la fase 6: hasta entonces era el jefe 1 recoloreado y ya enfurecido. En reposo anda hacia Aria a medio píxel por cuadro, sin acercarse a menos de 56 px, 48 cuadros (24 furioso). Los ataques van por turnos en una tabla de 8, y la primera vuelta enseña cada uno.
 
@@ -599,7 +599,9 @@ El Centinela Negro cae sobre el altar de la catedral y el suelo se rompe. Debajo
 | 10 | Antesala con cápsula. La puerta del jefe es de hielo. |  |  | FIRE | ★3, cápsula |
 | 11 | Arena de suelo helado, sin desniveles. |  |  |  |  |
 
-**Jefe: The Pale Sentinel.** Elemento: ICE. Débil a: FIRE. Vida: 48. Premio: la voz ICE.
+**Señales de voz** (como las del nivel oculto): `g_fire` en la piedra gris, en los tramos 0, 8 y 10, a la altura de los ojos y antes del paso.
+
+**Jefe: The Pale Sentinel.** Elemento: ICE. Débil a: FIRE. Vida: 48. Premio: la voz ICE. Entre ataques descansa 48 cuadros (24 furioso), y 8 más en EASY y NORMAL.
 
 Arena de suelo helado: sin FIRE puesta, frenar cuesta.
 
@@ -665,6 +667,8 @@ La cripta sale a la ladera de la montaña. Aquí arriba, un centenar de molinos 
 | 9 | Puente estrecho con un fuelle, un dron y otra cabra, que se puede tirar abajo. Surge al final. | O D X |  |  | Surge, fragmento (ICE) |
 | 10 | El viento se calma. Cápsula y puerta. |  |  |  | ★3, cápsula |
 | 11 | Cumbre con dos plataformas a 3 bloques del suelo. |  |  |  |  |
+
+**Señales de voz** (como las del nivel oculto): `g_ice` en la piedra gris, en los tramos 1 y 5, a la altura de los ojos y antes del paso.
 
 **Jefe: The Jade Sentinel.** Elemento: WIND. Débil a: ICE. Vida: 48. Premio: la voz WIND.
 
@@ -745,6 +749,8 @@ En la cumbre hay torres de hierro que cazan rayos para mover el Motor. Se va de 
 | 10 | Antesala a cubierto, con cápsula. |  |  |  | ★3, cápsula |
 | 11 | Azotea cerrada por barandillas, con tres varillas. |  |  |  |  |
 
+**Señales de voz** (como las del nivel oculto): `g_wind` en gris, en los tramos 0, 1, 6 y 9, a la altura de los ojos y antes del paso.
+
 **Jefe: The Amber Sentinel.** Elemento: THUNDER. Débil a: WIND. Vida: 48. Premio: la voz THUNDER.
 
 Azotea cerrada por barandillas, dividida en cinco columnas de 48 px, con tres varillas. El jefe no anda. Entra con un rayo en la del centro y, tras cada ataque, se deshace en chispas 16 cuadros (ni da ni se le puede dar), brilla la punta de otra varilla 24 cuadros y cae en ella como un rayo, que quita 3 a quien esté debajo. Va a la más lejana a Aria, salvo una de cada tres veces, a la más cercana que no la tenga debajo. Se queda 24 cuadros de pie, que es cuando se le pega, y ataca desde allí.
@@ -823,6 +829,8 @@ La lluvia de la tormenta baja por el hueco de la última aguja y llena el acuedu
 | 10 | Antesala seca con cápsula. |  |  |  | ★3, cápsula |
 | 11 | Arena medio inundada, con dos plataformas secas. |  |  |  |  |
 
+**Señales de voz** (como las del nivel oculto): `g_bolt` en amarillo, en los tramos 0, 3 y 8, a la altura de los ojos y antes del paso.
+
 **Jefe: The Azure Sentinel.** Elemento: WATER. Débil a: THUNDER. Vida: 48. Premio: la voz WATER.
 
 Arena medio inundada, con dos plataformas secas.
@@ -899,6 +907,8 @@ El agua llega hecha vapor. Aquí termina el calor robado en la cripta: con él s
 | 10 | Antesala con cápsula. |  |  |  | ★3, cápsula |
 | 11 | La forja: una prensa cuelga sobre el centro. |  |  |  |  |
 
+**Carteles de voz.** La gota, antes de cada paso que pide WATER (tramos 0, 6 y 7).
+
 **Jefe: The Smith.** Elemento: FIRE. Débil a: WATER. Vida: 48. Premio: dos celdas de vida más (de 16 a 20 puntos).
 
 La forja, con una prensa colgada sobre el centro.
@@ -970,6 +980,8 @@ El montacargas de la fundición sube a la maquinaria que marca el compás del Mo
 | 10 | Antesala con cápsula. El tictac se acelera. |  |  |  | ★3, cápsula |
 | 11 | Arena llana; el péndulo la barre por encima del suelo. |  |  |  |  |
 
+**Carteles de voz.** Los ocho, pequeños: el dibujo de la voz, repetido, en una placa negra (tramos 1, 3, 6 y 9). Para que cupieran se quitaron `pipe` y `belt_r`, que no salían en el mapa.
+
 **Jefe: The Metronome.** Elemento: cambia cada 4 compases. Débil a: la voz que vence al elemento de turno. Vida: 64 (con 48 ganaba quien se quedaba quieto disparando). Premio: el disparo se carga en 40 cuadros en vez de 60.
 
 Arena llana. El color del jefe dice su elemento y una campana avisa 48 cuadros antes del cambio.
@@ -996,7 +1008,7 @@ Arena llana. El color del jefe dice su elemento y una campana avisa 48 cuadros a
 
 - **El reloj** es del motor: `mus_beat`, `mus_bar` y `mus_frame` salen del contador de la música. Se para con el menú y los efectos no lo mueven. Furioso el jefe, el compás pasa a 80 cuadros él solo.
 - **El mapa** tiene pared de planchas, columnas, vigas, cadenas y esferas octogonales de 3 × 3, 5 × 5 y 9 bloques (la del tramo 7). El suelo sube y baja en los tramos 0, 1, 2, 4 y 10. El 5 se bifurca: por la viga se va a la vida y por la zanja se sigue. Hay engranajes que suben en los tramos 2, 4 y 8. Los relojitos colgados del tramo 8 son fondo: se pisa lo gris claro con borde.
-- Gasta 255 de los 256 dibujos de fondo, 55 de las 60 celdas de enemigos y los 64 objetos: **no cabe nada más sin quitar algo**.
+- Gasta 254 de los 256 dibujos de fondo, 55 de las 60 celdas de enemigos y los 64 objetos: **no cabe nada más sin quitar algo**.
 - **El parpadeo** quedó en un 20 % de cuadros con más de 8 sprites en una línea (tope 22 %); al montar el nivel era el 29 %.
 
 **Números que el plan no daba**
@@ -1068,7 +1080,9 @@ El castillo que se ve al fondo desde la pantalla de título y desde el nivel 1. 
 | 10 | Las cinco urnas, juntas, y un sexto hueco vacío. Cápsula. |  |  |  | ★3, cápsula |
 | 11 | Salón del trono, llano: un duelo entre iguales. |  |  |  |  |
 
-**Jefe: Echo.** Elemento: cambia para vencer a tu voz. Débil a: la voz que vence a la suya. Vida: 128. Premio: su propia voz, que en el último combate hace sonar las cinco a la vez.
+**Carteles de voz.** Pequeños, uno por sala (tramos 1, 2, 3, 6 y 7), pintados con el color de la voz de la sala: cambian con la pared al acercarse.
+
+**Jefe: Echo.** Elemento: cambia para vencer a tu voz. Débil a: la voz que vence a la suya. Vida: 80 en NORMAL, 60 en EASY y 128 en HARD. En EASY y NORMAL descansa además 24 cuadros más entre ataques (no entre los dos que encadena furiosa). Premio: su propia voz, que en el último combate hace sonar las cinco a la vez.
 
 Salón del trono, llano. Echo es el Centinela Carmesí del nivel 1, reconstruido. Estaba hecho para guardar la voz de Aria y la oyó durante aquel combate: por eso la copia. Cada 5 segundos canta la voz que vence a la tuya, con 40 cuadros de aviso, y entonces te toca cambiar a ti. Contra CRIMSON se queda sin elemento.
 
@@ -1094,7 +1108,7 @@ Salón del trono, llano. Echo es el Centinela Carmesí del nivel 1, reconstruido
 
 - **El mapa** va vestido: sillería, columnas, lámparas, galerías, barandas, escalera de honor y saeteras. Lo gris y la madera se pisan; el adorno va en rojo oscuro, hundido en el muro.
 - En los tramos 4 y 8 el cantor va en la galería alta y un guardia en una baja: con los cuatro en el suelo parpadeaba.
-- Lleva 21 cristales. Gasta 246 de los 256 dibujos de fondo y 55 de los 64 objetos.
+- Lleva 21 cristales. Gasta 251 de los 256 dibujos de fondo y 55 de los 64 objetos.
 - **Echo** salta tus disparos también en el respiro y al disparar, ataca antes a quien se queda lejos y, furiosa, encadena dos ataques. Con 48 de vida el combate duraba 11 segundos y el robot torpe ganaba siempre; ahora gana 1 de 20.
 - En `tests/nivel.py`, `route` busca en el 9 solo con las voces que el nivel pide: con todas no salía del tramo 6.
 
@@ -1169,11 +1183,13 @@ Detrás del trono está el órgano. Todo lo robado en los niveles anteriores ter
 | 10 | Calla el tercer canal y queda el bajo. Dos cápsulas. |  |  |  | ★3, 2 cápsulas |
 | 11 | El teclado mayor. El Maestro dirige desde el balcón, con cinco tubos detrás. |  |  |  |  |
 
+**Carteles de voz.** WIND antes del hueco sobre el fuelle (al final del tramo 5), WATER antes de la lava (tramo 6) y THUNDER antes de la primera reja (tramo 8).
+
 **Jefe: The Maestro y The Requiem Engine.** Elemento: cambia. Débil a: según la fase. Vida: 48 + 5 × 8. Premio: abre el nivel oculto. Sus balas quitan 4.
 
 **Hecho** (`src/boss10.asm`, `tests/boss10.py`). El teclado mayor, con un balcón en la fila 4 (columnas 6 a 9) y cinco tubos detrás, con la boca en las filas 8 y 9. Son dos fases, cada una con su vida y su barra; The Heart, la tercera, espera en la cuarta etapa.
 
-**The Maestro** (48, en EASY 36; sin elemento). Dirige desde el balcón, al compás. Pentagrama, golpe de batuta y baja; golpe de batuta, pentagrama y baja. Para bajar se funde (16 cuadros), brilla donde va a aparecer (24), a más de 64 px de Aria, y se queda 90 dirigiendo; cuando le quedan 60 señala 24 cuadros y lanza otra esquirla. En el balcón descansa 48 cuadros entre ataques, y tras la tercera nota solo espera 40: encadena sin que las notas hayan salido.
+**The Maestro** (48, en EASY 36; sin elemento). Dirige desde el balcón, al compás. Pentagrama, golpe de batuta y baja; golpe de batuta, pentagrama y baja. Para bajar se funde (16 cuadros), brilla donde va a aparecer (24), a más de 64 px de Aria, y se queda 90 dirigiendo; cuando le quedan 60 señala 24 cuadros y lanza otra esquirla. En el balcón descansa 48 cuadros entre ataques (64 en EASY y NORMAL), y tras la tercera nota solo espera 40: encadena sin que las notas hayan salido.
 
 | Ataque | Aviso | Cómo se esquiva sin voces |
 |---|---|---|
@@ -1214,7 +1230,7 @@ El mapa y los seis enemigos (`assets/level10.txt`, `src/world10.asm`, `tests/wor
 - En la punta de los tubos dorados, anchos y finos, se está de pie (se atraviesan desde abajo); el cuerpo es aire. Hay cristales sobre varias. En el tramo 4, las columnas 1, 3 y 8 son tubos oscuros (sus puntas abrían atajos) y en el 6 se bajaron los dos dorados.
 - El bote del tramo 4 pide BREEZE con la voz de salida; planeando con WIND desde la pasarela del tramo 3 también se llega.
 - El coro canta si está en pantalla, no a una distancia fija.
-- Gasta 200 de los 256 dibujos de fondo, 33 de las 64 celdas de enemigos y 59 de los 64 objetos.
+- Gasta 212 de los 256 dibujos de fondo, 33 de las 64 celdas de enemigos y 59 de los 64 objetos.
 
 **Números que el plan no daba**
 
@@ -1278,7 +1294,7 @@ El coro vacío, bajo el órgano: sillerías de madera oscura en gradas, atriles,
 
 **Jefe: The Empty Choir.** Elemento: el de la que canta. Débil a: la voz que lo vence. Vida: 96, entre todas.
 
-Cinco capuchas sentadas en el coro, una por elemento. Cantan por turnos de 180 cuadros, con 40 de silencio entre dos: la que canta se levanta, se enciende con su color y flota entre 16 y 40 px sobre el suelo, así que abajo se le da de pie y arriba, saltando. Solo ella recibe daño y solo ella lo hace. Las sentadas son bloques del fondo; la que canta, sprites. Nunca sale dos veces seguidas la misma.
+Cinco capuchas sentadas en el coro, una por elemento. Cantan por turnos de 180 cuadros, con 40 de silencio entre dos: la que canta se levanta, se enciende con su color y flota entre 16 y 40 px sobre el suelo, así que abajo se le da de pie y arriba, saltando. Solo ella recibe daño y solo ella lo hace. Las sentadas son bloques del fondo; la que canta, sprites. Nunca sale dos veces seguidas la misma. En EASY y NORMAL, los avisos de la tabla duran 8 cuadros más.
 
 | Ataque | Aviso | Cómo se esquiva sin voces |
 |---|---|---|
@@ -1335,7 +1351,7 @@ Un corredor en llamas dentro de la partitura: pentagramas que arden, notas que c
 
 **Jefe: The Last Measure.** Elemento: FIRE. Débil a: WATER. Vida: 32.
 
-La batuta del Maestro, hecha llama. El suelo de la arena tiene cuatro tiempos de 64 px. Entre compás y compás baja a dirigir a la altura del pecho 90 cuadros, junto a un tiempo que no sea el de Aria: ahí es donde se le pega.
+La batuta del Maestro, hecha llama. El suelo de la arena tiene cuatro tiempos de 64 px. Entre compás y compás baja a dirigir a la altura del pecho 90 cuadros (78 en NORMAL), junto a un tiempo que no sea el de Aria: ahí es donde se le pega.
 
 | Ataque | Aviso | Cómo se esquiva sin voces |
 |---|---|---|
@@ -1465,9 +1481,9 @@ Un corazón de cristal rojo, de 32 × 48, quieto en el centro de la arena, a la 
 
 **A media vida.** Aria canta con las cinco voces: se vuelve blanca, todo pega doble y la barra no baja (`white`). Él responde con las Cinco voces, y las cuerdas se mueven 32 px mientras están tensas.
 
-**Sin barra.** No cae: se raja y se apaga 60 cuadros sin que nada haga daño, `white` se va, y la barra y la vida de Aria se llenan. Es la tercera fase, y al morir se vuelve a ella (`boss_part`); salir de la etapa, continuar u otra partida la olvidan.
+**Sin barra.** No cae: se raja y se apaga 60 cuadros sin que nada haga daño, `white` se va, y la barra y la vida de Aria se llenan. Es la tercera fase (`boss_part`). Morir en cualquiera de las tres devuelve a Aria delante del portal final, que sigue abierto, y el combate empieza por la primera (lo pediste el 31 de diciembre); continuar tras GAME OVER, igual.
 
-**Tercera fase, un ciclo.** Se desvanece 24 cuadros; no está 150, sin sprites ni cajas, y ataca una vez (cuerdas y latido desde los muros, por turnos); los últimos 48, tres destellos del color que trae dicen dónde sale (uno de cinco sitios, a más de 48 px de Aria, nunca el sitio ni el color de antes); aparece 150 cuadros (EASY 200, HARD 120) y a mitad ataca con lo que no tocó antes (cuerdas tras el latido, anillo tras las cuerdas). Un ataque no empieza con balas del anterior en el aire. Solo le hiere la voz que vence a su color, con un toque basta; las demás, CRIMSON y los trajes rebotan (la primera vez: `ONLY THE VOICE THAT WINS`). Cada aparición aguanta 10 (en EASY, 8) y después parpadea: cae a la quinta.
+**Tercera fase, un ciclo.** Se desvanece 24 cuadros; no está 150, sin sprites ni cajas, y ataca una vez (cuerdas y latido desde los muros, por turnos); los últimos 48, tres destellos del color que trae dicen dónde sale (uno de cinco sitios, a más de 48 px de Aria, nunca el sitio ni el color de antes); aparece 180 cuadros (EASY 200, HARD 120) y a mitad ataca con lo que no tocó antes (cuerdas tras el latido, anillo tras las cuerdas). Un ataque no empieza con balas del anterior en el aire. Solo le hiere la voz que vence a su color, con un toque basta; las demás, CRIMSON y los trajes rebotan (la primera vez: `ONLY THE VOICE THAT WINS`). Cada aparición aguanta 10 (en EASY, 8) y después parpadea: cae a la quinta.
 
 **Fondo.** Las cuerdas quietas, las diagonales y el clavijero van en bg1 con `07 17 27`, puesta por el jefe: lo naranja y blanco es lo que se pisa o hiere.
 
@@ -1562,7 +1578,9 @@ Cada nivel empieza con `python tools/andamio.py N`, que monta una versión provi
 | 7. Reloj y castillo | hecha | el reloj de la música y los niveles 8 y 9, con su camino, su bote, su premio de traje y su cara en el tablero | yo y 4 encargos Sonnet | hasta el 9, con el tablero entero |
 | 8. El Motor | hecha | nivel 10, con el Maestro y los cinco tubos | yo y 4 encargos Sonnet | hasta el 10 y el mapa |
 | 9. El nivel oculto | hecha | las cuatro etapas con sus jefes y los dos finales | yo y Sonnet | el juego completo |
-| 10. Ajuste | pendiente | los números de cada dificultad y una revisión completa | yo, con lo que notes al jugar | la versión final |
+| 10. Ajuste | hecha | la dificultad de los jefes, medida con robots; los carteles de voz de los niveles 3 a 10; una búsqueda de fallos al azar en los niveles 8 a 14 | yo y 4 Sonnet | la versión final |
+| 11. README | hecha | cada dato del README, comprobado contra el juego; las capturas que hayan cambiado | yo y 1 Sonnet | el mismo |
+| 12. Español e inglés | hecha | la Ñ y las tildes, `assets/es.txt` y la segunda ROM; las pruebas corren contra las dos | yo | cualquiera de las dos |
 
 Cada fase acaba con todas las pruebas pasando, el README al día con capturas de lo nuevo y un commit. Puedes parar o cambiar de idea en cualquiera de ellas y el juego queda entero.
 
@@ -1721,7 +1739,7 @@ Seguí la columna del medio, porque no dijiste otra cosa. Las dos últimas se pu
 | Decisión | Lo que hay | La alternativa |
 |---|---|---|
 | Cómo se consiguen las voces | una por jefe. Y una melodía secreta, las ocho primeras notas del Dies irae (4 3 4 2 3 1 2 2), que empieza con las seis | todas desde el principio, como en The Krion Conquest. Las puertas de los niveles dejarían de tener sentido |
-| Idioma de los textos | inglés | español: hay que añadir la Ñ y las tildes a la fuente y reescribir los textos, que ya están hechos. Cuanto más tarde, más cuesta |
+| Idioma de los textos | los dos: `build.py` da una ROM en inglés y otra en español; las traducciones, en `assets/es.txt` | solo uno |
 | Los enemigos de los niveles 1 y 2 | cambiaron: el 1 sumó dos y el 2, cuatro | volver a los mismos cuatro en los dos |
 | El segundo mando | no hace nada | mueve una luz que acompaña a Aria y dispara de uno en uno. Eso sí cabe: lo probé, no se pierde ningún cuadro y el parpadeo sube en el nivel 1 del 20 al 25 % de los cuadros |
 | Select en el menú de un nivel ya vencido | vuelve al tablero (fase 6) | que no haga nada |
@@ -1745,7 +1763,30 @@ Antes de empezar, en copias del juego:
 | Dos jugadores | no cabe. Una sola Aria ya ocupa 4 de los 8 sprites que admite una línea. Con dos, el parpadeo pasa del 20 % de los cuadros a entre el 57 y el 78 % en el nivel 1, y se pierden de 131 a 238 cuadros de 1 674 |
 | Dificultad | las tres, en los niveles 1 y 2: 12 partidas y 20 combates con el robot torpe en cada una |
 
-Con las fases 7 y 8 hechas:
+Con las fases 10 a 12 hechas:
+
+| Prueba | Resultado |
+|---|---|
+| Las pruebas del juego, en las dos ROMs (fases 10 a 12) | las 583 pasan en los tres emuladores, con la inglesa y con la española |
+| La dificultad de los jefes | la tabla de abajo. El robot torpe falla la mitad de las esquivas y usa solo CRIMSON |
+| Niveles 8 a 14 jugados al azar | 132 partidas por nivel, más las arenas, los portales y los finales: un solo fallo, el hueco del corazón de la etapa IV, del que no se podía salir. Ya se sale |
+| En tu emulador | antes del ajuste de los jefes: The Heart entero, un portal con su vuelta, los nueve jefes prestados y los dos finales. Con la versión final: las dos ROMs arrancan y llegan al tablero |
+| Los textos en español | 82 pantallas leídas una a una; una melodía de una ROM vale en la otra |
+
+| Jefe | Qué cambia | NORMAL, de 40 | EASY, de 40 |
+|---|---|---|---|
+| 1 | descansa 8 cuadros más y tarda 16 más en soltar el primer disparo | 3 → 5 y 4 | 35 → 36 |
+| 2 | vida 32 en vez de 48 | 3 → 12 y 11 | 20 → 34 |
+| 3 | descansa 8 cuadros más | 2 → 7 y 8 | 29 → 35 |
+| 9 | vida 80 en vez de 128, y descansa 24 cuadros más | 1 → 6 y 12 | 27 → 40 |
+| 10 | descansa 16 cuadros más en el balcón | 2 → 3 y 3 | 30 → 32 |
+| 11 | avisa 8 cuadros antes | 2 → 5 y 3 | 23 → 31 |
+| 12 | en NORMAL descansa 12 cuadros menos: era fácil | 13 → 7 y 9 | 38 → 38 |
+| 14 | en NORMAL se deja ver 180 cuadros en vez de 150 en la tercera fase | 1 → 3 y 5 | 40 → 40 |
+
+Son las victorias del robot torpe, antes y después, con dos juegos de combates en NORMAL. Los jefes 4 a 8 y el 13 ya estaban en su sitio y no cambian, y HARD no cambia en ninguno.
+
+Con las fases 7 a 9 hechas:
 
 | Prueba | Resultado |
 |---|---|
@@ -1804,7 +1845,7 @@ Con las fases 0 a 5 hechas:
 | Tu emulador | la intro, el título y los niveles 3 a 7 enteros con su jefe, repitiendo la partida del robot |
 | Los ocho niveles que faltaban, provisionales y a la vez | construyen, caben, y los diez arrancan |
 
-Sin comprobar: consola real, el sonido de oído, cuánto dura una partida completa y la dificultad de los niveles 8 a 10 y del nivel oculto, que solo la han medido robots. Los combates del nivel oculto y los finales no se han visto en tu emulador.
+Sin comprobar: consola real, el sonido de oído, cuánto dura una partida completa y la dificultad de los niveles 8 a 10 y del nivel oculto, que solo la han medido robots.
 
 ### Fuentes
 
@@ -1836,13 +1877,13 @@ Basta con pedir «sigue con lo pendiente». Lo que viene ahora es para quien lo 
 
 ### Dónde se quedó
 
-**Estado al cerrar el 30 de diciembre de 2026.** Las fases 0 a 9 están hechas y subidas (`f4a36c0`). No queda nada a medias. Falta la fase 10, y empieza por jugarlo.
+**Estado al cerrar el 31 de diciembre de 2026.** Las doce fases están hechas. No queda nada a medias. Lo que venga sale de jugarlo.
 
-**Para empezar mañana:**
+**Para seguir:**
 
 1. Juega el castillo. En CONTINUE, las melodías de abajo abren todos los niveles y dan los cuatro trajes y los ocho fragmentos; el cursor sale en la etapa IV.
 2. Apunta dónde te matan, qué se ve mal y qué no se entiende. Eso va primero.
-3. Si The Heart sale demasiado duro (es lo más probable), sus números están en `src/boss14.asm`: `HURT` y `TOUCH_DMG` son el daño, 4; `REST_CALM` y `REST_FURY`, lo que descansa; `WARN`, el aviso antes de reaparecer; `CAP`, lo que aguanta cada aparición. Lo que dura visible son los tres números 200, 120 y 150 (EASY, HARD y NORMAL) que hay más abajo en ese archivo.
+3. Si The Heart sigue demasiado duro, sus números están en `src/boss14.asm`: `HURT` y `TOUCH_DMG` son el daño, 4; `REST_CALM` y `REST_FURY`, lo que descansa; `WARN`, el aviso antes de reaparecer; `CAP`, lo que aguanta cada aparición. Lo que dura visible son los tres números 200, 120 y 180 (EASY, HARD y NORMAL) que hay más abajo en ese archivo.
 4. Tras cada cambio: `python build.py`, `python tests/nivel.py 14 --jefe` y `python tests/playtest.py fceumm --only boss14 doors ending`. Antes del commit, la batería entera en los tres emuladores.
 
 | Dificultad | Melodía |
@@ -1851,21 +1892,23 @@ Basta con pedir «sigue con lo pendiente». Lo que viene ahora es para quien lo 
 | EASY | 4 6 7 7 4 · 6 3 4 6 3 |
 | HARD | 6 4 6 2 2 · 4 6 7 7 2 |
 
-Dos cambios pediste el 30 de diciembre, y mandan sobre lo que diga el resto del plan:
+Estos cambios los pediste el 30 y el 31 de diciembre, y mandan sobre lo que diga el resto del plan:
 
 - **Nueve portales al final de la etapa IV**, con los jefes de los niveles 1 a 9. Al vencerlos a todos se abre el portal del jefe final. Las siete puertas que llevaba la etapa II se quitaron para no repetir jefes dos veces.
-- **The Heart tiene tres fases.** En la última es invisible, reaparece en ciertos momentos y solo le hiere la voz que vence al color con el que vuelve.
+- **The Heart tiene tres fases.** En la última es invisible, reaparece en ciertos momentos y solo le hiere la voz que vence al color con el que vuelve. Quien muere, en la fase que sea, reaparece delante del portal final y empieza por la primera.
+- **Dos ROMs**, una en inglés y otra en español, iguales en todo lo demás.
+- **Echo también se ajusta**: en NORMAL y EASY tiene menos vida y descansa más.
 
 **Lo que decidí yo, por si quieres otra cosa:**
 
 - Lo sellado se conserva al continuar tras GAME OVER, y se borra al salir de la etapa.
-- Quien muere en la tercera fase de The Heart vuelve a la tercera. Al empezar esa fase, Aria recupera la vida.
+- Al empezar la tercera fase de The Heart, Aria recupera la vida.
 - Con los ocho fragmentos sale el final secreto en vez del normal. El teclado se toca también andando. Start salta el final hasta la melodía de la partida, menos mientras se toca el teclado.
 
 **Lo que queda, si quieres:**
 
-1. La fase 10: ajustar la dificultad con lo que notes al jugar.
-2. Señales con el dibujo de la voz en las puertas de los niveles 3 a 10, como las del nivel oculto. Los dibujos son `g_fire`, `g_ice`, `g_wind`, `g_bolt` y `g_drop`, en `assets/art/tiles11.txt`; el nivel 8 no tiene sitio en su juego de dibujos para más de uno.
+1. Retocar la dificultad con lo que notes al jugar. Al borde del objetivo quedan los jefes 1, 10 y 11, duros en NORMAL; en EASY, Echo y The Heart los gana siempre hasta el robot torpe.
+2. The Maestro (nivel 10) devuelve a su segunda fase a quien muere en ella. The Heart ya no lo hace.
 3. La ROM va justa en tres sitios: el banco 36, de escenas (quedan 93 bytes), el 32 (67) y los dibujos de fondo de la etapa IV (254 de 256).
 
 **Arreglado el 30 de diciembre, tras probarlo tú:**

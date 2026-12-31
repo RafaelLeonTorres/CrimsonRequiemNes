@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Construye build/crimson_requiem.nes. Solo necesita Python 3 (sin paquetes)."""
+"""Construye las dos ROMs: build/crimson_requiem.nes (inglés) y crimson_requiem_es.nes (español). Solo necesita Python 3 (sin paquetes)."""
 import sys
 from pathlib import Path
 
@@ -9,31 +9,35 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import asm6502  # noqa: E402
 import assets   # noqa: E402
+from lang import Lang  # noqa: E402
 
 # iNES: PRG de 16 KB, 32 x 8 KB de CHR, mapper 4 (MMC3), espejado vertical, 8 KB de RAM en el cartucho
 HEADER = b"NES\x1a" + bytes([assets.PRG_BANKS // 2, 32, 0x41, 0x00, 1]) + bytes(7)
 BANK = 0x2000
 
 
-def legal(source, target):
+def legal(source, target, spanish):
     """¿Puede el código de un banco usar una etiqueta de otro? El motor está siempre; las voces, durante la partida."""
-    return target >= assets.BANK_ENGINE or target == assets.BANK_PLAY and (source >= assets.BANK_ENGINE or source < assets.BANK_MUSIC or source == assets.BANK_ROOM)
+    return target >= assets.BANK_ENGINE or target == assets.BANK_PLAY and (
+        source >= assets.BANK_ENGINE or source < assets.BANK_MUSIC or source == assets.BANK_ROOM
+        or spanish and source == assets.BANK_STORY)      # la portada en español, que se lee con las voces puestas
 
 
-def main():
-    charmap, chr_rom, summary = assets.generate(ROOT, ROOT / "build" / "gen")
-    asm = asm6502.Assembler(charmap, assets.PRG_BANKS * BANK)
+def build(suffix, tr):
+    charmap, chr_rom, summary = assets.generate(ROOT, ROOT / "build" / "gen", tr)
+    asm = asm6502.Assembler(charmap, assets.PRG_BANKS * BANK, tr)
     try:
         prg, symbols = asm.run(ROOT / "src" / "main.asm")
     except asm6502.AsmError as e:
         raise SystemExit(str(e))
-    wrong = [f"{where} usa algo del banco {b}, que no está puesto" for (a, b), where in asm.crossings.items() if not legal(a, b)]
+    wrong = [f"{where} usa algo del banco {b}, que no está puesto" for (a, b), where in asm.crossings.items() if not legal(a, b, tr.path)]
     if wrong:
         raise SystemExit("\n".join(wrong))
-    rom = ROOT / "build" / "crimson_requiem.nes"
+    tr.check()
+    rom = ROOT / "build" / f"crimson_requiem{suffix}.nes"
     rom.write_bytes(HEADER + prg + chr_rom)
     # nombre, valor y, si es una etiqueta de la ROM, su posición en ella
-    (ROOT / "build" / "symbols.txt").write_text(
+    (ROOT / "build" / f"symbols{suffix}.txt").write_text(
         "".join(f"{name} {value} {asm.offsets.get(name, '')}".rstrip() + "\n" for name, value in sorted(symbols.items())),
         encoding="utf-8")
     print(summary)
@@ -41,6 +45,11 @@ def main():
     used = [sum(asm.used[n * BANK:(n + 1) * BANK]) for n in range(assets.BANK_ENGINE)]
     print(f"bancos (de {BANK} bytes): " + ", ".join(f"{n}: {size}" for n, size in enumerate(used) if size))
     print(f"{rom} ({rom.stat().st_size} bytes)")
+
+
+def main():
+    build("_es", Lang(ROOT / "assets" / "es.txt"))
+    build("", Lang())          # la inglesa, la última: en build/gen queda lo suyo
 
 
 if __name__ == "__main__":

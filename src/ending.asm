@@ -857,7 +857,7 @@ e6_page:                  ; con la pantalla apagada
     sta ptr+1
     jsr draw_strings
     lda #$22              ; la cifra: los que hay
-    ldx #$33
+    ldx #<($2224 + e6_digit - e6_last - 2)
     jsr ppu_addr
     lda #CHAR_0+8
     sec
@@ -866,32 +866,26 @@ e6_page:                  ; con la pantalla apagada
     rts
 e6_words: .word e6_one, e6_two, e6_three, e6_four, e6_five, e6_six, e6_seven, e6_eight
 ; cada una, centrada en la fila 15
-e6_one:   .byte $21, $EA
-    .text "ALL BUT ONE.", $FF
+e6_one:   .ctext $21EA, "ALL BUT ONE."
     .byte 0
-e6_two:   .byte $21, $E8
-    .text "TWO ARE MISSING.", $FF
+e6_two:   .ctext $21E8, "TWO ARE MISSING."
     .byte 0
-e6_three: .byte $21, $E7
-    .text "THREE ARE MISSING.", $FF
+e6_three: .ctext $21E7, "THREE ARE MISSING."
     .byte 0
-e6_four:  .byte $21, $E7
-    .text "FOUR ARE MISSING.", $FF
+e6_four:  .ctext $21E7, "FOUR ARE MISSING."
     .byte 0
-e6_five:  .byte $21, $E7
-    .text "FIVE ARE MISSING.", $FF
+e6_five:  .ctext $21E7, "FIVE ARE MISSING."
     .byte 0
-e6_six:   .byte $21, $E8
-    .text "SIX ARE MISSING.", $FF
+e6_six:   .ctext $21E8, "SIX ARE MISSING."
     .byte 0
-e6_seven: .byte $21, $E7
-    .text "SEVEN ARE MISSING.", $FF
+e6_seven: .ctext $21E7, "SEVEN ARE MISSING."
     .byte 0
-e6_eight: .byte $21, $E7
-    .text "EIGHT ARE MISSING.", $FF
+e6_eight: .ctext $21E7, "EIGHT ARE MISSING."
     .byte 0
 e6_last:  .byte $22, $24      ; fila 17, columna 4; la cifra, en la 19
-    .text "THE LAST PAGE:   OF 8", $FF
+    .text "THE LAST PAGE: "
+e6_digit:                     ; la cifra se escribe sobre el primer espacio
+    .text "  OF 8", $FF
     .byte 0
 
 ; --- secreto 1: el Maestro marca el compás entre cirios; a la segunda línea se le ve muerto

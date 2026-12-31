@@ -119,8 +119,7 @@ i1_mouth_y:    .byte 133, 133, 133, 133, 133, 138
 
 ; ---- intro2: el Maestro marca el compás y, con la tercera línea, el órgano despierta
 
-STEAM_AT = 62             ; la tercera línea empieza en el cuadro 111
-
+; STEAM_AT, en medios cuadros, lo calcula tools/scenes.py: poco después de que empiece la tercera línea
 tick_intro2:
     lda sc_t              ; un golpe de batuta cada 32 cuadros
     and #32

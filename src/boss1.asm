@@ -8,6 +8,8 @@ TOUCH_Y   = 8
 TOUCH_W   = 22
 TOUCH_H   = 40
 TOUCH_DMG = 4
+EASE_REST = 8             ; cuadros más de descanso en EASY y NORMAL
+EASE_WARN = 16            ; y antes del primer disparo, que es lo que más pega
 STAND     = BOSS_FLOOR - 48       ; y con los pies en el suelo
 MAX_X     = MAX_CAM + 240 - 32
 
@@ -68,6 +70,11 @@ rest:
 @calm:
     lda #48
 @set:
+    ldx dif
+    cpx #2                ; HARD
+    beq @store
+    adc #EASE_REST        ; C=0 tras el cpx
+@store:
     sta boss_timer
     rts
 
@@ -108,6 +115,11 @@ b_idle:
     cmp #B_SHOOT
     bne @shock
     lda #96
+    ldx dif
+    cpx #2                ; HARD
+    beq @shoot
+    lda #96+EASE_WARN
+@shoot:
     sta boss_timer
     rts
 @shock:

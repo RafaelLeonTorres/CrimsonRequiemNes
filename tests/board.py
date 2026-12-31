@@ -8,6 +8,7 @@ CELL_LEVEL = [3, 1, 5, 6, 8, 2, 0, 4, 7]       # el nivel (desde 0) de cada casi
 NAMES = ["AUTOMATON FOREST", "IRON CATHEDRAL", "FROZEN CRYPT", "HOWLING PASS", "STORM SPIRES", "DROWNED AQUEDUCT",
          "EMBER FOUNDRY", "CLOCKWORK GALLERY", "CRIMSON KEEP", "THE REQUIEM ENGINE"]
 STAGE_NAMES = ["I  KYRIE", "II  DIES IRAE", "III  LACRIMOSA", "IV  LUX AETERNA"]
+NAMES, STAGE_NAMES = [T(n) for n in NAMES], [T(n) for n in STAGE_NAMES]
 TENTH = 9
 FADE = 17                                      # cuadros que tarda en subir el brillo, con el tablero parado
 
@@ -71,10 +72,11 @@ def test_states(g, states):
         top = min(reach, levels - 1)
         cur = TENTH if reach >= 9 else CELL_LEVEL.index(top)
         check(e["bd_cur"] == cur, f"reach {reach}: el cursor empieza en {e['bd_cur']} y no en {cur}")
-        second = "ALL NINE ARE SILENT" if cur == TENTH else f"TANKS {reach % 10}  SUITS {4 if reach > 5 else 1}"
+        counts = T("TANKS 0  SUITS 1").replace("1", str(4 if reach > 5 else 1)).replace("0", str(reach % 10))
+        second = T("ALL NINE ARE SILENT") if cur == TENTH else counts
         name = NAMES[TENTH if cur == TENTH else top]
         lines = text(g)
-        for want_line in ("SELECT A VOICE", name, second):
+        for want_line in (T("SELECT A VOICE"), name, second):
             check(want_line in lines, f"reach {reach}: no se lee {want_line}")
         check(tenth_shown(g) == (reach >= 9), f"reach {reach}: el décimo {'no ' if reach >= 9 else ''}está")
         check(e["mus_now"] == e.symbols["MUS_SELECT"], "no suena la música del tablero")
@@ -131,7 +133,7 @@ def test_enter(g, states):
         e.press(button, 45)
         got = [e[k] for k in ("state", "world", "checkpoint", "reach")]
         check(got == [INTRO, 1, 0, 3], f"{button} deja {got}")
-        check("THE IRON CATHEDRAL" in text(g), "no sale su rótulo")
+        check(T("THE IRON CATHEDRAL") in text(g), "no sale su rótulo")
         wait_play(g)
         check(e[e.symbols["spawn_state"] + 5] != 3, "lo recogido otra vez no vuelve")
         check(not e["fallen"], "en un nivel recién empezado, la cápsula no da su vida")
@@ -210,8 +212,8 @@ def test_flow(g, states):
             check(e["state"] == STORY and e["sc_now"] == e.symbols["SC_voice"], f"nivel {world + 1}: no libera su voz")
             continue
         lines = text(g)
-        check(e["state"] == VICTORY and "LEVEL CLEAR" in lines, f"nivel {world + 1} con reach {reach}: estado {e['state']}")
-        check(("TWO MORE LIFE CELLS" in lines) == cells, f"nivel {world + 1} con reach {reach}: la vida")
+        check(e["state"] == VICTORY and T("LEVEL CLEAR") in lines, f"nivel {world + 1} con reach {reach}: estado {e['state']}")
+        check((T("TWO MORE LIFE CELLS") in lines) == cells, f"nivel {world + 1} con reach {reach}: la vida")
         if cells:
             g.shot("clear_life")
 
@@ -238,7 +240,7 @@ def test_gameover(g, states):
     e["lives"] = 1
     g.die()
     g.run(130)
-    check(e["state"] == GAMEOVER and "SELECT STAGES" in text(g), "no ofrece el tablero")
+    check(e["state"] == GAMEOVER and T("SELECT STAGES") in text(g), "no ofrece el tablero")
     saved = e.save()
     e.press("SELECT", 90)
     got = [e[k] for k in ("state", "lives", "crystals", "bd_anim")]
@@ -265,7 +267,7 @@ def test_from_menu(g, states):
         e["reach"] = level
         e.press("SELECT", 90)
         check(e["state"] == BOARD and not e["split_on"], f"desde el nivel {level} no sale el tablero (estado {e['state']})")
-        check(shows(g, CELL_LEVEL.index(level - 1)) == "vencida" and "SELECT A VOICE" in text(g), "el tablero sale roto")
+        check(shows(g, CELL_LEVEL.index(level - 1)) == "vencida" and T("SELECT A VOICE") in text(g), "el tablero sale roto")
         e.press("A", 45)
         wait_play(g)
         check(e["world"] == level and not e["mus_paused"], "del tablero no se entra en el nivel que toca")
@@ -301,7 +303,7 @@ def test_map(g, states):
         check([lit(g, s) for s in range(3)] == [s < done for s in range(3)], f"reach {reach}: tramos {[lit(g, s) for s in range(3)]}")
         here = min(done, 3)
         lines = text(g)
-        for line in ("THE UNFINISHED SCORE", STAGE_NAMES[here]):
+        for line in (T("THE UNFINISHED SCORE"), STAGE_NAMES[here]):
             check(line in lines, f"reach {reach}: no se lee {line}")
         check(e["mp_pos"] == here * 24, f"reach {reach}: Aria está en el paso {e['mp_pos']}")
         g.shot(f"map_{reach}")

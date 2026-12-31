@@ -356,7 +356,7 @@ def test_wind_blocks(g, states):
     x = e["px", 2]
     hold(g, 10)
     check(x - e["px", 2] == 30, f"el ventilador empuja {x - e['px', 2]} px en 10 cuadros (deben ser 30)")
-    check("SHOOT THE FAN WITH ICE" in read_screen(g)[2], f"no dice con qué se para: {read_screen(g)[2]!r}")
+    check(T("SHOOT THE FAN WITH ICE") in read_screen(g)[2], f"no dice con qué se para: {read_screen(g)[2]!r}")
     at(g, states, col(5, 9), ICE)
     hold(g, 10)
     check(not e["hint_t"], "lo dice también con ICE puesta")

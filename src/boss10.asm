@@ -28,6 +28,7 @@ HOME_Y      = 64 - 48
 LEFT_X      = 40      ; donde baja: a más de 64 px de Aria, según de qué lado esté
 RIGHT_X     = 184
 REST_TIME   = 48
+EASE_REST   = 16      ; cuadros más en EASY y NORMAL
 GLOW_TIME   = 30
 NOTE_GAP    = 24
 NOTE_TAIL   = 40      ; tras la tercera nota no espera a que salgan: encadena
@@ -499,14 +500,24 @@ flying_one:
     sec
     rts
 
+; X = lo que descansa en el balcón; en EASY y NORMAL, más.
+ease_rest:
+    ldx #REST_TIME
+    lda dif
+    cmp #DIF_HARD
+    beq @done
+    ldx #REST_TIME+EASE_REST
+@done:
+    rts
+
 ; Acabado un ataque: cada dos, baja.
 after:
     inc boss_attack
     lda boss_attack
     lsr a
     bcc @down
+    jsr ease_rest
     lda #B_IDLE
-    ldx #REST_TIME
     jmp go
 @down:
     lda #B_FADE

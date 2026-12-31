@@ -17,6 +17,7 @@ B_CHORD   = 4
 SING_LEN      = 180
 SILENCE   = 40
 PAIR_AT   = SING_LEN/2    ; la segunda entra a mitad del turno de la primera
+EASE_WARN     = 8          ; aviso más largo en EASY y NORMAL; con más, el tercero de la segunda no llegaría a salir
 GAP_WARN  = 48
 CHORD_GO  = 6+GAP_WARN        ; cuadro en que sale la cortina
 CHORD_SIT = CHORD_GO+64
@@ -360,6 +361,11 @@ turn:
 @warn:
     ldy sg_e,x
     lda warn_len,y
+    ldy dif
+    cpy #2                ; HARD
+    beq @store
+    adc #EASE_WARN        ; C=0 tras el cpy
+@store:
     sta sg_w,x
     lda px
     sec

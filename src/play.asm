@@ -194,6 +194,24 @@ respawn:
     bpl @keep
     bmi @enter
 @death:
+    lda world
+    cmp #FINAL_WORLD
+    bne @lost
+    lda loan
+    bne @lost
+    lda px+1
+    cmp #>FINAL_X+1       ; pasado el portal final: vuelve ante él y el combate, desde la primera fase
+    bcc @lost
+    sta at_door
+    lda #<FINAL_X
+    sta door_x
+    lda #>FINAL_X
+    sta door_x+1
+    lda #FINAL_Y
+    sta door_y
+    lda #0
+    sta boss_part
+@lost:
     jsr loan_end
     dec lives
     beq @over

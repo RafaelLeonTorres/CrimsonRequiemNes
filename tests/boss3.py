@@ -35,7 +35,7 @@ def slide(g, states, **more):
 
 
 def test_order(g, states):
-    """Los turnos de las dos fases, cada ataque con su reposo detrás: 48 en calma y 24 furioso, nunca menos."""
+    """Los turnos de las dos fases, cada ataque con su reposo detrás: 56 en calma y 32 furioso (en NORMAL), nunca menos."""
     for rage, turns in ((0, CALM), (1, FURY)):
         arena(g, states, 3)
         e = g.e
@@ -54,7 +54,7 @@ def test_order(g, states):
             if len(seen) > 8:
                 break
         check(seen == turns + turns[:1], f"furia {rage}: salen {seen}")
-        check(set(rests) == {24 if rage else 48}, f"furia {rage}: reposos de {sorted(set(rests))}")
+        check(set(rests) == {32 if rage else 56}, f"furia {rage}: reposos de {sorted(set(rests))}")
 
 
 def test_intro(g, states):

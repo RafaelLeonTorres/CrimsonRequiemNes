@@ -521,4 +521,17 @@ def test_portal_death(g, states):
     check(frame_of(g, 1) == names(1, "shut") and frame_of(g, 6) == names(6, "door"), "los marcos no se reponen")
 
 
-GROUPS = [[test_guard, test_baton, test_angel, test_angel_dodge], [test_angel_hits, test_leaf, test_pages, test_page_ride], [test_climb, test_climb_back], [test_portals, test_portal_death], [test_portals_low], [test_final_shut, test_final_open, test_final_lights]]
+def test_nook(g, states):
+    """Del hueco del corazón, en el tramo 2, se sale dejándose caer por la izquierda."""
+    e = g.e
+    e.load(start_level(g, states, 14))
+    travel(g, 600)
+    e["px", 2], e["py", 2], e["pvx", 2], e["pvy", 2] = 704, 36, 0, 0
+    g.run(40)
+    check(e["grounded"] and e["py"] < 60, f"no se queda en la repisa (y {e['py']})")
+    e["invuln"] = 200
+    g.run(60, "LEFT")
+    check(e["py"] > 100, f"encerrada en ({e['px', 2]}, {e['py']})")
+
+
+GROUPS = [[test_nook, test_guard, test_baton, test_angel, test_angel_dodge], [test_angel_hits, test_leaf, test_pages, test_page_ride], [test_climb, test_climb_back], [test_portals, test_portal_death], [test_portals_low], [test_final_shut, test_final_open, test_final_lights]]

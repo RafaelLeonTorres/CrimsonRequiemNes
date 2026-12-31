@@ -101,7 +101,7 @@ def strings(label, lines):
     return out + "    .byte 0\n"
 
 
-def generate(root, rom, glyphs, sprite_palettes, banks):
+def generate(root, rom, glyphs, sprite_palettes, banks, tr):
     """Devuelve (constantes, datos por bancos, tablas para el banco de la historia, resumen)."""
     art_dir = root / "assets" / "art"
     code = "\n".join(p.read_text(encoding="utf-8") for p in sorted((root / "src").glob("*.asm")))
@@ -117,6 +117,10 @@ def generate(root, rom, glyphs, sprite_palettes, banks):
         if bank[name] is None:
             fail(f"la escena {name} no tiene banco en tools/scenes.py")
         pals, backdrop, found = art.parse(art_dir / f"scene_{name}.txt")
+        spanish = {b.name[3:]: b for b in found if b.name.startswith("es_")}      # los dibujos con letras: es_x sustituye a x
+        found = [spanish.get(b.name, b) if tr.path and b.kind != "place" else b for b in found if not b.name.startswith("es_")]
+        for key, b in spanish.items():
+            b.name = key
         images, places = {b.name: b for b in found if b.kind == "image"}, [b for b in found if b.kind == "place"]
         figures = {b.name: b for b in found if b.kind in ("sprite", "compose")}
         back, front = keys[name] = SHARED.get(name, (name, name))
@@ -150,17 +154,25 @@ def generate(root, rom, glyphs, sprite_palettes, banks):
             "scene_foes": [figure_page[n] for n in order]}
     timing, names = [], {"scene": [], "level": [], "voice": []}
     for word, args, lines in story:
+        lines = tr.lines(lines)
         if word == "scene":
+            if len(lines) > len(TEXT_ROWS):
+                fail(f"escena {args[0]}: {len(lines)} líneas (máximo {len(TEXT_ROWS)}): {lines}")
             col, row = (int(args[2]), int(args[3])) if len(args) > 2 else (None, None)
             places = [(col, row + 2 * i if row is not None else TEXT_ROWS[i], line) for i, line in enumerate(lines)]
             timing.append(int(args[1]) * 15)              # de 4 en 4 cuadros
             label = f"text_{args[0]}"
         elif word == "level":
-            places = [(None, 8, f"LEVEL {int(args[0]):02}" if int(args[0]) <= 10 else f"STAGE {int(args[0]) - 10:02}"), (None, 10, " ".join(args[1:])), *((None, 20 + 2 * i, line) for i, line in enumerate(lines))]
+            places = [(None, 8, f"{tr('LEVEL')} {int(args[0]):02}" if int(args[0]) <= 10 else f"{tr('STAGE')} {int(args[0]) - 10:02}"), (None, 10, tr(" ".join(args[1:]))), *((None, 20 + 2 * i, line) for i, line in enumerate(lines))]
             label = f"text_level{args[0]}"
         else:
-            places = [(None, 3, f"THE VOICE OF {args[0]} IS FREE"), *((None, 19 + 2 * i, line) for i, line in enumerate(lines))]
+            places = [(None, 3, tr(f"THE VOICE OF {args[0]} IS FREE")), *((None, 19 + 2 * i, line) for i, line in enumerate(lines))]
             label = f"text_voice{len(names[word]) + 1}"
+        for col, _, line in places:
+            if len(line) > 30 or col is not None and col + len(line) > 31:
+                fail(f"story.txt: '{line}' no cabe en la pantalla")
+        if word == "scene" and args[0] == "intro2":      # el vapor: 13 cuadros después de la tercera línea (3 por letra, 0 por espacio)
+            consts.append(f"STEAM_AT = {(3 * len(''.join(lines[:2]).replace(' ', '')) + 16) // 2}")
         names[word].append(label)
         text += strings(label, places)
     text += "".join(byte_lines(label, values) for label, values in (rows | {"scene_time": timing}).items())

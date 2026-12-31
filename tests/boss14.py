@@ -600,8 +600,8 @@ def test_warning(g, states):
 
 
 def test_shown(g, states):
-    """Está 150 cuadros (EASY 200, HARD 120) y a mitad ataca: anillo si estando invisible echó cuerdas, cuerdas si latió."""
-    for dif, frames in ((NORMAL, 150), (EASY, 200), (HARD, 120)):
+    """Está 180 cuadros (EASY 200, HARD 120) y a mitad ataca: anillo si estando invisible echó cuerdas, cuerdas si latió."""
+    for dif, frames in ((NORMAL, 180), (EASY, 200), (HARD, 120)):
         e = third(g, states, dif=dif)
         mids = []
         for turn in range(2):
@@ -711,19 +711,27 @@ def back(g):
 
 
 def test_die(g, states):
-    """Morir en la tercera, con un ataque en el aire: se vuelve a ella, con su barra, su fondo y el mapa entero."""
-    for kind in (STRINGS, PULSE, RING):
+    """Morir en cualquier fase: delante del portal final, abierto, y el combate empieza de nuevo por la primera, con el mapa entero."""
+    for kind in (0, STRINGS, PULSE, RING):               # 0: en la primera fase
         e = start(g, states)
-        clean, tempo = arena_map(g), e["mus_tempo"] - 2      # la furia y la barra vacía lo aceleran
-        e = third(g, states)
-        until(g, lambda: var(e, "atk") == kind, 1500, aria=40)
-        safe(g, 40, 40)
+        clean, tempo = arena_map(g), e["mus_tempo"]
+        e["checkpoint"], e["sealed"], e[e.symbols["sealed"] + 1] = 3, 255, 1
+        if kind:
+            e = third(g, states)
+            e["checkpoint"], e["sealed"], e[e.symbols["sealed"] + 1] = 3, 255, 1
+            until(g, lambda: var(e, "atk") == kind, 1500, aria=40)
+            safe(g, 40, 40)
+        lives = e["lives"]
         die(g)
-        check(e["boss_part"] == 1 and not e["boss_state"], f"parte {e['boss_part']}")
+        check((e["boss_part"], e["boss_state"], e["at_door"], e["lives"]) == (0, 0, 0, lives - 1), f"parte {e['boss_part']}, puerta {e['at_door']}")
+        check((e["px", 2], e["py", 2]) == (e.symbols["FINAL_X"], e.symbols["FINAL_Y"]), f"reaparece en {e['px', 2]}, {e['py', 2]}")
+        check((e["sealed"], e[e.symbols["sealed"] + 1]) == (255, 1), "se pierde lo sellado")
+        g.run(60, "RIGHT")
+        check(e["px", 2] > e.symbols["FINAL_X"] + 48, f"el portal final está cerrado (x {e['px', 2]})")
         back(g)
         check(arena_map(g) == clean and not bul(e), f"{kind}: quedan restos")
-        until(g, lambda: e["boss_state"] == B_FADE, 200, aria=40)
-        check((e["boss_hp"], e["boss_rage"], e["boss_more"], e["boss_weak"], e["white"]) == (48, 2, 0, 1, 0),
+        until(g, lambda: e["boss_state"] == REST, 200, aria=40)
+        check((e["boss_hp"], e["boss_rage"], e["boss_more"], e["boss_weak"], e["white"]) == (48, 0, 1, 0, 0),
               f"{e['boss_hp']}, {e['boss_rage']}, {e['boss_more']}, {e['boss_weak']}")
         check(pal(e, 5) == STONE and e["mus_tempo"] == tempo, f"fondo {pal(e, 5)}, tempo {e['mus_tempo']} (era {tempo})")
 
@@ -735,7 +743,7 @@ def test_forget(g, states):
         e["lives"] = 1
         until(g, lambda: e["boss_state"] == B_GONE, aria=40)
         die(g)
-        check(e["state"] == GAMEOVER and e["boss_part"] == 1, f"estado {e['state']}")
+        check(e["state"] == GAMEOVER, f"estado {e['state']}")
         g.run(120)
         if button == "START":
             e.press("START", 10)
@@ -743,7 +751,8 @@ def test_forget(g, states):
             e.press("SELECT", 120)
             e.press("A", 45)
         wait_play(g)
-        check(not e["boss_part"], f"{button}: se acuerda")
+        check(not e["boss_part"] and not e["at_door"], f"{button}: se acuerda")
+        check((e["px", 2] == e.symbols["FINAL_X"]) == (button == "START"), f"{button}: sale en {e['px', 2]}")
         back(g)
         until(g, lambda: e["boss_state"] == REST, aria=40)
         check((e["boss_hp"], e["boss_rage"], e["boss_weak"], e["boss_more"]) == (48, 0, 0, 1), f"{button}: {e['boss_hp']}")

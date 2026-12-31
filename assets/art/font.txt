@@ -42,3 +42,13 @@ Z 1F 01 02 04 08 10 1F
 : 00 0C 0C 00 0C 0C 00
 ' 04 04 08 00 00 00 00
 x 00 00 11 0A 04 0A 11
+; solo en la ROM en español (tools/tiles.py, EXTRA): la tilde va en la fila de arriba y la letra, en cinco filas
+Á 02 0E 11 11 1F 11 11
+É 02 1F 10 1E 10 10 1F
+Í 02 0E 04 04 04 04 0E
+Ó 02 0E 11 11 11 11 0E
+Ú 02 11 11 11 11 11 0E
+Ñ 0E 00 11 19 15 13 11
+¿ 04 00 04 08 10 11 0E
+¡ 04 00 04 04 04 04 04
+, 00 00 00 00 0C 04 08

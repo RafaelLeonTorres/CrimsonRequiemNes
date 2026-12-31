@@ -98,7 +98,7 @@ ififfifddddxaabf
 fffffff..--xaabf
 fffffNfc...x.Lbf
 ff.========mmmmf
-ffzzz.zzzzz..zzz
+ffzzz.zzzzz.7zzz
 f==zz.zzzzz..zzz
 zzzz.Qzzzzz.Qzzz
 kkkkkkkkkkkkkkkk
@@ -116,7 +116,7 @@ dd....HC.......b
 ii.fi.fi.f....ab
 ffiffiffif....ab
 fffffCffffi...ab
-ffffffffCft...a.
+ffffffffCft.9.a.
 []ffffffffy---..
 ()zzzzzzzzy...X.
 kkzzzzzzzzkkkkkw
@@ -151,7 +151,7 @@ bbbbbbffif==b...
 bbbbbxffffffx...
 bbbbbxffYfffx.C.
 eeeeexff==ffx...
-dd.CdxfffffCx...
+d8.CdxfffffCx...
 dddddxffffffx...
 ddcddxfYfcffx.E.
 kkkkkkkkkkkkkkkk

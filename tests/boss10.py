@@ -191,7 +191,7 @@ def test_order(g, states):
         check(seen[:len(want)] == want[:len(seen)] and len(seen) > 20, f"Aria en {aria}: {seen}")
         for state, long in ((GLOW, 30), (POINT, 30), (FADE, 16), (APPEAR, 24), (DOWN, 90), (FADE_UP, 16), (APPEAR_UP, 24)):
             check(lengths[state] == {long}, f"el estado {state} dura {lengths[state]}")
-        check(lengths[IDLE] >= {48, 24}, f"reposos de {lengths[IDLE]}")
+        check(lengths[IDLE] >= {64, 24}, f"reposos de {lengths[IDLE]}")
         check(spots[:2] == [(low, 128), (HOME, BALCONY)], f"aparece en {spots}")
 
 
@@ -989,7 +989,7 @@ def test_victory(g, states):
     until(g, lambda: e["state"] == VICTORY, limit=300)
     g.run(60)
     text = " ".join(read_screen(g))
-    check("LEVEL CLEAR" in text and "THE ORGAN IS OPEN" in text, f"pantalla: {text.split()}")
+    check(T("LEVEL CLEAR") in text and T("THE ORGAN IS OPEN") in text, f"pantalla: {text.split()}")
     g.shot("boss10_victoria")
     g.run(150)
     e.press("START", 90)
@@ -1006,7 +1006,7 @@ def test_victory(g, states):
     until(g, lambda: e["state"] == VICTORY, limit=600)
     g.run(60)
     text = " ".join(read_screen(g))
-    check("LEVEL CLEAR" in text and "ORGAN" not in text, f"pantalla: {text.split()}")
+    check(T("LEVEL CLEAR") in text and T("THE ORGAN IS OPEN") not in text, f"pantalla: {text.split()}")
 
 
 def test_long(g, states):

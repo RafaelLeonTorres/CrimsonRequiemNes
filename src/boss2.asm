@@ -8,6 +8,7 @@ TOUCH_Y   = 8
 TOUCH_W   = 22
 TOUCH_H   = 40
 TOUCH_DMG = 4
+EASE_LIFE = 32            ; en EASY y NORMAL, en vez de 48: con 48 el torpe ganaba 3 de 40
 STAND     = BOSS_FLOOR - 48
 MAX_X     = MAX_CAM + 240 - 32
 LOW_Y     = 14                    ; agachado o golpeando el suelo mide 34
@@ -54,6 +55,12 @@ pattern:
     .byte B_WARN, B_RAISE, B_INHALE, B_CROUCH, B_RAISE, B_WARN, B_INHALE, B_CROUCH
 
 bank_start:
+    lda dif
+    cmp #2                ; HARD
+    beq @life
+    lda #EASE_LIFE
+    jsr boss_life
+@life:
     lda #V_FIRE
     sta boss_elem
     lda #$07                ; el horno: contra el negro, su contorno no se vería

@@ -154,10 +154,10 @@ def test_hit(g, states):
 def test_fire(g, states):
     e = sing(g, states, E_FIRE, aria=8)
     until_warn(g, 8)
-    check(var(e, "sg_w") == WARN[E_FIRE], f"aviso {var(e, 'sg_w')}")
+    check(var(e, "sg_w") == WARN[E_FIRE] + 8, f"aviso {var(e, 'sg_w')}")
     check(drawn(g, "boss11.ms_boss_up") or (g.run(1), drawn(g, "boss11.ms_boss_up"))[1], "no alza la cabeza")
     n = until_shot(g, 8)
-    check(n == 30, f"dispara a los {n}")
+    check(n == 38, f"dispara a los {n}")
     first = sorted(bul(e, EMBER))
     check([b[2] for b in first] == [160, 160], f"no van a ras de suelo: {first}")
     g.run(4)
@@ -181,7 +181,7 @@ def test_ice(g, states):
         until_warn(g, aria)
         n = until_shot(g, aria)
         xs = sorted(b[1] for b in bul(e, ICENOTE))
-        check(n == 36 and len(xs) == 3 and xs[1] - xs[0] == 64 == xs[2] - xs[1], f"aviso {n}, caen en {xs}")
+        check(n == 44 and len(xs) == 3 and xs[1] - xs[0] == 64 == xs[2] - xs[1], f"aviso {n}, caen en {xs}")
         check(min(abs(x + 3 - aria) for x in xs) <= 3, f"ninguna cae sobre Aria ({aria}): {xs}")
         e["invuln"] = 0
         check(damage(g, 45) == 3, f"quieta en {aria} no le da")
@@ -195,7 +195,7 @@ def test_wind(g, states):
     for aria in (8, 220):
         e = sing(g, states, E_WIND, aria=aria)
         until_warn(g, aria)
-        check(until_shot(g, aria) == 30, "aviso")
+        check(until_shot(g, aria) == 38, "aviso")
         x = bul(e, GUST)[0][1]
         g.run(5)
         check(bul(e, GUST)[0][1] - x == (10 if aria > 112 else -10), f"va de {x} a {bul(e, GUST)[0][1]}")
@@ -214,7 +214,7 @@ def test_thunder(g, states):
         tile = g.rom("boss11.ms_gleam", 4)[3]
         high = [e.ram[i + 3] for i in range(0x200, 0x300, 4) if e.ram[i] < 165 and e.ram[i + 1] == tile]
         check(any(abs(x - aria) <= 12 for x in high), f"la marca no se ve sobre su cabeza ({aria}): {high}")
-        check(until_shot(g, aria) == 34, "aviso")
+        check(until_shot(g, aria) == 42, "aviso")
         last = None
         for _ in range(60):
             e["invuln"] = 60
@@ -230,7 +230,7 @@ def test_thunder(g, states):
 def test_water(g, states):
     e = sing(g, states, E_WATER, aria=8)
     until_warn(g, 8)
-    check(until_shot(g, 8) == 30, "aviso")
+    check(until_shot(g, 8) == 38, "aviso")
     ys, xs = [], []
     for _ in range(90):
         e["invuln"] = 60

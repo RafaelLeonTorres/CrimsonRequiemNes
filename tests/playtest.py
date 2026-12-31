@@ -333,7 +333,7 @@ def test_ending(g, states):
     check(e["state"] == STORY and e["sc_now"] == e.symbols["SC_voice"], "quien aún estaba disparando al jefe se salta la escena")
     g.run(330)
     seen = [line.strip() for line in read_screen(g)]
-    for line in ("THE VOICE OF FIRE IS FREE", "TAP: A SHORT FLAME", "HOLD: A BURNING DASH", "ICE WILL NOT HOLD YOU", "PRESS START TO CHOOSE"):
+    for line in map(T, ("THE VOICE OF FIRE IS FREE", "TAP: A SHORT FLAME", "HOLD: A BURNING DASH", "ICE WILL NOT HOLD YOU", "PRESS START TO CHOOSE")):
         check(line in seen, f"en la escena de la voz no se lee {line}")
     g.shot("16_ending")
     e.press("START", 90)

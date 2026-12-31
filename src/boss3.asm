@@ -8,6 +8,7 @@ TOUCH_Y   = 8
 TOUCH_W   = 22
 TOUCH_H   = 40
 TOUCH_DMG = 4
+EASE_REST = 8             ; cuadros más de descanso en EASY y NORMAL
 STAND     = BOSS_FLOOR - 48
 MAX_X     = MAX_CAM + 240 - 32
 LOW_Y     = 48 - 28               ; agachado y derrapando mide 28
@@ -120,6 +121,11 @@ rest:
 @calm:
     lda #48
 @set:
+    ldx dif
+    cpx #2                ; HARD
+    beq @store
+    adc #EASE_REST        ; C=0 tras el cpx
+@store:
     sta boss_timer
     rts
 

@@ -4,13 +4,13 @@
   <img src="docs/capturas/titulo.png" width="512" alt="Pantalla de título: el logotipo sobre un bosque, una torre en ruinas y la luna">
 </p>
 
-Juego original de plataformas y acción para NES, en desarrollo. Aria es la única cantora de su coro que conserva la voz, y sale a recuperar las otras cinco. Cada una que consigue le cambia el color, el disparo y los sitios a los que puede llegar. Además hay cuatro trajes, tres de ellos escondidos.
+Juego original de plataformas y acción para NES, en desarrollo. Aria es la única cantora de su coro que conserva la voz, y sale a recuperar las otras cinco. Cada una que consigue le cambia el color, el disparo y los sitios a los que puede llegar. Además hay [cuatro trajes](#trajes), tres de ellos escondidos.
 
 Se juega entero, de la intro a los dos finales: diez niveles y un castillo oculto de cuatro etapas, seis voces, cuatro trajes, 66 enemigos distintos, catorce jefes, un tablero para elegir a cuál ir, tres dificultades y una contraseña que es una melodía. Cómo se pensó cada cosa está en [PLAN.md](PLAN.md).
 
-ROM: [build/crimson_requiem.nes](build/crimson_requiem.nes) · mapper 4 (MMC3) · 512 KB de PRG + 256 KB de CHR + 8 KB de RAM · NTSC
+ROM en inglés: [build/crimson_requiem.nes](build/crimson_requiem.nes) · en español: [build/crimson_requiem_es.nes](build/crimson_requiem_es.nes) · mapper 4 (MMC3) · 512 KB de PRG + 256 KB de CHR + 8 KB de RAM · NTSC
 
-**Índice**: [La historia](#la-historia) · [Cómo jugar](#cómo-jugar) · [Las voces](#las-voces) · [Trajes y botes](#trajes-y-botes) · [El tablero](#el-tablero) · [Reglas](#reglas) · [Los niveles](#los-niveles) · [Construir desde el código](#construir-desde-el-código) · [Estructura](#estructura) · [Pruebas](#pruebas) · [Límites conocidos](#límites-conocidos)
+**Índice**: [La historia](#la-historia) · [Cómo jugar](#cómo-jugar) · [Las voces](#las-voces) · [Trajes y botes](#trajes-y-botes) · [El tablero](#el-tablero) · [Reglas](#reglas) · [Los niveles y sus jefes](#los-niveles) · [Contra Echo](#contra-echo) · [Construir desde el código](#construir-desde-el-código) · [Estructura](#estructura) · [Pruebas](#pruebas) · [Límites conocidos](#límites-conocidos)
 
 Todas las imágenes son capturas del juego. Las escenas se ven al doble de tamaño si las abres.
 
@@ -30,22 +30,21 @@ Ahora el Motor toca solo, los muertos andan en cuerpos de hierro y pronto llamar
   <img src="docs/capturas/intro6.png" width="256" alt="Aria en lo alto de una torre, delante de la luna">
 </p>
 
-Es la intro del juego: seis escenas y unos 46 segundos. Sale al encender, y el título la repite tras 15 segundos sin tocar nada. A pasa a la escena siguiente y Start la salta entera.
+Es la intro del juego: seis escenas y unos 50 segundos. Sale al encender, y el título la repite tras 15 segundos sin tocar nada. A pasa a la escena siguiente y Start la salta entera.
 
 ## Cómo jugar
 
 Abre la ROM en cualquier emulador de NES que admita el mapper 4. Las pruebas la juegan en FCEUmm, Mesen y Nestopia. Con el emulador propio, que está en la carpeta de al lado:
 
 ```powershell
-& "..\Emulador NES\NesEmu.exe" "build\crimson_requiem.nes"
+& "..\Emulador NES\NesEmu.exe" "build\crimson_requiem_es.nes"   # la inglesa es crimson_requiem.nes
 ```
 
 | Botón (mando 1) | Acción |
 |---|---|
 | Izquierda / derecha | Andar. Aria echa a correr en un cuarto de segundo si mantienes la dirección |
-| A | Saltar. Cuanto más lo mantienes, más alto. Un segundo A en el aire da el impulso de BREEZE, y con WING, mantenido, vuela |
+| A | Saltar. Cuanto más lo mantienes, más alto. Con el traje BREEZE, un segundo A en el aire da un impulso; con LEAP, A mantenida da un salto alto; con WING, mantenida, vuela |
 | Abajo | Agacharse. Las balas a la altura del pecho le pasan por encima, y puede disparar agachada |
-| A, mantenida | Con el traje LEAP, salto alto |
 | Abajo + A | Derrapar. Pasa por huecos de un bloque de alto; pulsar A otra vez lo corta con un salto. Mientras derrapa no dispara, pero no pierde la carga |
 | B | Disparo de energía (3 en pantalla como mucho) |
 | Mantener B y soltar | El especial de la voz (1 segundo). Con CRIMSON, disparo cargado: 4 de daño y atraviesa a los que destruye |
@@ -72,9 +71,10 @@ Se elige al empezar. NORMAL es el juego tal como se diseñó.
 | Caer al vacío o a la lava | quita 2 corazones y vuelves al último suelo firme | cuesta una vida | cuesta una vida |
 | Cápsula de corazón | llena la vida | 3 corazones | 2 corazones |
 | Cápsula con la vida ya llena, si no has muerto aún en el nivel | una vida extra | una vida extra | nada |
-| Vida del jefe | 36 | 48 | 48 |
+| [Vida del jefe](#los-niveles) | tres cuartos de la de NORMAL | la de las tablas | la misma, menos The Black Sentinel (48) y Echo (128) |
+| Descanso de los jefes 1, 3, 9 y 10, y aviso del 11 | más largo | más largo | el justo |
 | El jefe pasa a su segunda fase | a media vida | a media vida | con tres cuartos |
-| Enemigos | los del mapa | los del mapa | tres más por nivel |
+| Enemigos | los del mapa | los del mapa | tres más por nivel (seis en Dies Irae) |
 
 ### Seguir otro día
 
@@ -105,7 +105,7 @@ Aria empieza con CRIMSON, que no tiene elemento. Los Centinelas de los niveles 2
 |---|---|---|---|---|---|
 | **CRIMSON** | el principio | rayo recto; quita 1 | disparo cargado: quita 4 y no gasta barra | | |
 | **FIRE** | nivel 2 | llama corta que atraviesa enemigos | embestida de 6 bloques sin recibir daño; quita 4 | no resbala en el hielo | hielo y madera |
-| **ICE** | nivel 3 | esquirla lenta que cruza la pantalla | escarcha: quita 4 y congela 4 segundos, menos a los jefes. Un enemigo congelado sirve de escalón | las ráfagas no la mueven del suelo | para los ventiladores 5 segundos |
+| **ICE** | nivel 3 | esquirla lenta que cruza la pantalla | escarcha: quita 4 sin llegar a destruir y congela 4 segundos (a los jefes no los congela). Un enemigo congelado sirve de escalón | las ráfagas no la mueven del suelo | para los ventiladores 5 segundos |
 | **WIND** | nivel 4 | cuchilla que va 5 bloques y vuelve; puede dar dos veces | torbellino de 3 segundos que borra balas y quita 2 al tocar | planea si mantienes A | vacíos de 7 y 8 bloques |
 | **THUNDER** | nivel 5 | chispa rápida que atraviesa escudos | un rayo a cada uno de los 3 enemigos más cercanos; quita 4 | el agua electrificada no le hace daño | conductores, que abren rejas |
 | **WATER** | nivel 6 | gota que cae en arco y rueda por el suelo | ola que cruza la pantalla y atraviesa enemigos; quita 4 | el suelo al rojo no la quema | lava, que vuelve roca; apaga llamas |
@@ -137,14 +137,14 @@ Aria empieza con CRIMSON, que no tiene elemento. Los Centinelas de los niveles 2
 
 Se ponen desde el menú de Start y cada uno le da a Aria su color. Con un traje puesto dispara como CRIMSON, así que no se combinan con las voces.
 
-| Traje | Cómo se consigue | Qué hace | Límite |
+| Traje | Dónde se consigue | Qué hace | Límite |
 |---|---|---|---|
-| **BREEZE**, rosa | se tiene desde el principio | un segundo A en el aire la impulsa, también recién empezada la caída: llega 5 bloques arriba en vez de 3 | uno por salto y gratis; frena en horizontal, así que no sirve para cruzar vacíos |
-| **LEAP**, oliva | escondido | con A mantenida, salto de 9 bloques; soltándola antes, menos | gratis |
-| **TIDE**, turquesa | escondido | nada en cualquier dirección y las corrientes no la mueven | solo dentro del agua |
-| **WING**, plata | escondido | vuela en cualquier dirección mientras mantiene A | poco más de 3 segundos con la barra llena; no va bajo el agua |
+| **BREEZE**, rosa | lo tienes desde el principio | un segundo A en el aire la impulsa, también recién empezada la caída: llega 5 bloques arriba en vez de 3 | uno por salto y gratis; frena en horizontal, así que no sirve para cruzar vacíos |
+| **LEAP**, oliva | [nivel 3](#nivel-3-the-frozen-crypt): balcones de después de las púas, tras una pared de hielo (BREEZE para subir, FIRE para derretirla) | con A mantenida, salto de 9 bloques; soltándola antes, menos | gratis |
+| **TIDE**, turquesa | [nivel 5](#nivel-5-the-storm-spires): por encima de los nubarrones, con BREEZE | nada en cualquier dirección y las corrientes no la mueven | solo dentro del agua |
+| **WING**, plata | [nivel 7](#nivel-7-the-ember-foundry): sobre la pasarela del último cucharón, tras una reja (BREEZE para subir, THUNDER para abrirla) | vuela en cualquier dirección mientras mantiene A | poco más de 3 segundos con la barra llena; no va bajo el agua |
 
-Los tres escondidos los guardan los **sabuesos del coro**: una cabeza de perro que, al cogerla, le pone el traje en el acto con la barra llena. En qué nivel está cada uno se dice en la ruta de ese nivel, avisando antes. Ningún traje hace falta para terminar un nivel: solo abren los caminos de los premios.
+Los tres escondidos los guardan los **sabuesos del coro**: una cabeza de perro que, al cogerla, le pone el traje en el acto con la barra llena. Ningún traje hace falta para terminar un nivel: solo abren los caminos de los premios.
 
 <p align="center">
   <img src="docs/capturas/traje-breeze.png" width="256" alt="Aria, rosa, sube de nuevo en el aire sobre una ráfaga">
@@ -190,8 +190,8 @@ Detrás del décimo jefe hay un **nivel oculto** de cuatro etapas. Al vencerlo s
 - **Botes**: se guardan y llenan la vida cuando tú quieras ([Trajes y botes](#trajes-y-botes)).
 - **Surge** (rayo): unos 8 segundos de disparos con el doble de daño y carga en la mitad de tiempo. Hay uno por nivel.
 - **Balizas**: 3 puntos de control por nivel. Basta con pasar por ellas; al morir reapareces en la última.
-- **Vida extra**: hay una escondida en cada nivel. Del 3 en adelante hace falta una voz para llegar a ella.
-- **Fragmentos**: del nivel 2 al 9 hay uno escondido en cada nivel, ocho en total. Son las notas de la última página del réquiem, y harán falta para el final secreto.
+- **Vida extra**: hay una escondida en cada nivel. Del 3 en adelante hace falta una voz para llegar a ella, salvo en el 6.
+- **Fragmentos**: del nivel 2 al 9 hay uno escondido en cada nivel, ocho en total. Son las notas de la última página del réquiem, y con los ocho sale el final secreto.
 - **Peligros**: las púas quitan media vida; los fosos, una vida entera.
 - Los enemigos destruidos vuelven cuando te alejas y regresas. Lo que recoges no vuelve, salvo las cápsulas de corazón, que reaparecen si mueres. Al volver a un nivel desde el tablero está todo otra vez, menos el sabueso de un traje que ya tienes.
 - Lo que sueltan los enemigos cae al suelo, parpadea en el último segundo y desaparece a los 4 segundos.
@@ -201,31 +201,50 @@ Detrás del décimo jefe hay un **nivel oculto** de cuatro etapas. Al vencerlo s
 
 Los jefes del 2 al 6 liberan una voz cada uno, y esa voz es la que hace falta en el nivel siguiente. Del 8 en adelante hacen falta todas. Tras cada jefe sale la melodía y el tablero; las vidas y los cristales se conservan.
 
+En los niveles 3 a 10, como en las etapas del nivel oculto, un cartel con el dibujo de la voz avisa antes de cada paso que la pide.
+
 Cada nivel tiene un camino que se bifurca: el corto, que no pide ningún traje, y otro, casi siempre alto, que lleva a un bote, un corazón o un traje. Varios piden volver más adelante.
 
-**Todos los jefes tienen dos fases en las tres dificultades**, y en la segunda traen al menos un ataque que en la primera no hacen. Empieza a media vida (en HARD, con tres cuartos) y la música se acelera.
+**Todos los jefes tienen al menos dos fases en las tres dificultades** (The Heart, tres), y a partir de la segunda atacan de otra manera. La segunda empieza a media vida (en HARD, con tres cuartos) y la música se acelera; The Maestro la empieza al vaciarse su primera barra.
 
-| | Nivel | Jefe | Elemento | Débil a | Entrega |
-|---|---|---|---|---|---|
-| 1 | [The Automaton Forest](#nivel-1-the-automaton-forest) | The Crimson Sentinel | ninguno |  | nada: está vacío |
-| 2 | [The Iron Cathedral](#nivel-2-the-iron-cathedral) | The Black Sentinel | FIRE | WATER | FIRE |
-| 3 | [The Frozen Crypt](#nivel-3-the-frozen-crypt) | The Pale Sentinel | ICE | FIRE | ICE |
-| 4 | [The Howling Pass](#nivel-4-the-howling-pass) | The Jade Sentinel | WIND | ICE | WIND |
-| 5 | [The Storm Spires](#nivel-5-the-storm-spires) | The Amber Sentinel | THUNDER | WIND | THUNDER |
-| 6 | [The Drowned Aqueduct](#nivel-6-the-drowned-aqueduct) | The Azure Sentinel | WATER | THUNDER | WATER |
-| 7 | [The Ember Foundry](#nivel-7-the-ember-foundry) | The Smith | FIRE | WATER | dos corazones más |
-| 8 | [The Clockwork Gallery](#nivel-8-the-clockwork-gallery) | The Metronome | cambia | la que vence al de turno | una carga más rápida |
-| 9 | [The Crimson Keep](#nivel-9-the-crimson-keep) | Echo | cambia para vencerte | la que vence a la suya | la propia voz de Aria |
-| 10 | [The Requiem Engine](#nivel-10-the-requiem-engine) | The Maestro | ninguno, y luego los cinco | según el tubo | abre el nivel oculto |
+La vida de las tablas es la de NORMAL; en EASY, tres cuartos. En HARD es la misma, menos en dos jefes: The Black Sentinel tiene 48 y Echo, 128. «Débil a» es la voz que hace el doble de daño; CRIMSON siempre hace el normal, salvo en la última fase de The Heart.
+
+| | Nivel | Jefe | Vida | Elemento | Débil a | Entrega |
+|---|---|---|---|---|---|---|
+| 1 | [The Automaton Forest](#nivel-1-the-automaton-forest) | The Crimson Sentinel | 48 | ninguno | nada | nada: está vacío |
+| 2 | [The Iron Cathedral](#nivel-2-the-iron-cathedral) | The Black Sentinel | 32 | FIRE | WATER | FIRE |
+| 3 | [The Frozen Crypt](#nivel-3-the-frozen-crypt) | The Pale Sentinel | 48 | ICE | FIRE | ICE |
+| 4 | [The Howling Pass](#nivel-4-the-howling-pass) | The Jade Sentinel | 48 | WIND | ICE | WIND |
+| 5 | [The Storm Spires](#nivel-5-the-storm-spires) | The Amber Sentinel | 48 | THUNDER | WIND | THUNDER |
+| 6 | [The Drowned Aqueduct](#nivel-6-the-drowned-aqueduct) | The Azure Sentinel | 48 | WATER | THUNDER | WATER |
+| 7 | [The Ember Foundry](#nivel-7-the-ember-foundry) | The Smith | 48 | FIRE | WATER | dos corazones más |
+| 8 | [The Clockwork Gallery](#nivel-8-the-clockwork-gallery) | The Metronome | 64 | cambia | la que vence al de turno | una carga más rápida |
+| 9 | [The Crimson Keep](#nivel-9-the-crimson-keep) | Echo | 80 | cambia para vencerte | [ver la tabla](#contra-echo) | la propia voz de Aria |
+| 10 | [The Requiem Engine](#nivel-10-the-requiem-engine) | The Maestro | 48, y 5 tubos de 8 (en EASY, de 6) | ninguno, y luego los cinco | según el tubo | abre el nivel oculto |
 
 El nivel oculto tiene cuatro etapas, cada una con su jefe. Se hacen en orden, y para entonces ya llevas todas las voces:
 
-| | Etapa | Jefe | Elemento | Débil a |
-|---|---|---|---|---|
-| I | [Kyrie](#etapa-i-kyrie) | The Empty Choir | el de la que canta | la que vence a la suya |
-| II | [Dies Irae](#etapa-ii-dies-irae) | The Last Measure | FIRE | WATER |
-| III | [Lacrimosa](#etapa-iii-lacrimosa) | The Weeping Bell | WATER | THUNDER |
-| IV | [Lux Aeterna](#etapa-iv-lux-aeterna) | los nueve portales y The Heart | cambia | la que vence al de turno |
+| | Etapa | Jefe | Vida | Elemento | Débil a |
+|---|---|---|---|---|---|
+| I | [Kyrie](#etapa-i-kyrie) | The Empty Choir | 96 | el de la que canta | la que vence a la suya |
+| II | [Dies Irae](#etapa-ii-dies-irae) | The Last Measure | 32 | FIRE | WATER |
+| III | [Lacrimosa](#etapa-iii-lacrimosa) | The Weeping Bell | 48 | WATER | THUNDER |
+| IV | [Lux Aeterna](#etapa-iv-lux-aeterna) | The Heart, tras los nueve portales | dos barras de 48 | cambia | la que vence al de turno |
+
+### Contra Echo
+
+Cada 5 segundos Echo canta la voz que vence a la que llevas, así que mira su color:
+
+| Echo está de color | Es | Usa |
+|---|---|---|
+| naranja | FIRE | **WATER** |
+| celeste | ICE | **FIRE** |
+| verde | WIND | **ICE** |
+| amarillo | THUNDER | **WIND** |
+| azul | WATER | **THUNDER** |
+| rojo y blanco | sin elemento | cualquiera: daño normal |
+
+**El truco**: cambia de voz justo tras el aviso (un sonido, y Echo parpadea con el color que viene; en blanco si repite). En ese momento ya ha elegido, así que la voz nueva te sirve hasta el siguiente aviso. Si cambias de voz tras cada aviso, la que toca sigue este orden: FIRE → THUNDER → ICE → WATER → WIND → FIRE. Con CRIMSON o con un traje puesto, Echo se queda sin elemento.
 
 ### Nivel 1: The Automaton Forest
 
@@ -252,13 +271,13 @@ Un bosque antiguo lleno de maquinaria en ruinas, con el castillo del Maestro al 
 
 <table>
 <tr>
-<td width="282"><img src="docs/capturas/nivel1-jefe.png" width="256" alt="Aria salta por encima de un disparo y de la onda de choque de The Crimson Sentinel"></td>
+<td width="282"><img src="docs/capturas/nivel1-jefe.png" width="256" alt="Aria salta por encima de la onda de choque de The Crimson Sentinel"></td>
 <td><b>El jefe: The Crimson Sentinel</b> · 48 de vida, sin elemento<br><br>Disparo a tres alturas, onda de choque por el suelo y embestida. En la segunda fase el cielo se vuelve rojo, ataca con menos pausa y salta hacia Aria.<br><br><b>Consejos</b>: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca. El disparo a media altura se esquiva agachándose y el salto se esquiva derrapando por debajo. Tras cada golpe el jefe es invulnerable un instante (16 cuadros), así que rinde más el disparo cargado que pulsar rápido.</td>
 </tr>
 </table>
 
 <details>
-<summary><b>El mapa entero y la ruta, con sus secretos</b> (27 cristales)</summary>
+<summary><b>El mapa entero y la ruta, con sus secretos</b> (31 cristales)</summary>
 
 <img src="docs/capturas/nivel1-mapa.png" alt="El nivel 1 entero, en tres filas de cuatro pantallas">
 
@@ -304,7 +323,7 @@ Aquí vuelven la torreta y el guardián del bosque.
 <table>
 <tr>
 <td width="282"><img src="docs/capturas/jefe2-llamarada.png" width="256" alt="The Black Sentinel golpea el suelo y una fila de columnas de fuego avanza hacia Aria"><br><img src="docs/capturas/jefe2-corona.png" width="256" alt="The Black Sentinel, al rojo, con cuatro llamas girando a su alrededor"></td>
-<td><b>El jefe: The Black Sentinel</b> · 48 de vida, de FIRE, débil a WATER<br><br>Anda pesado hacia Aria. <b>Llamarada</b>: golpea el suelo y salen columnas de fuego hacia ella; sáltalas. <b>Aliento de horno</b>: tres bocanadas a la altura del pecho; agáchate. Y salta a donde estás, dejando una brasa a cada lado.<br><br><b>Segunda fase</b>: se pone al rojo, la llamarada sale hacia los dos lados y aparece la <b>corona</b>: cuatro llamas giran a su alrededor y las lanza de una en una.<br><br>La primera vez lo vences con CRIMSON; si vuelves, WATER le hace el doble. Entrega <b>FIRE</b>.</td>
+<td><b>El jefe: The Black Sentinel</b> · 32 de vida (48 en HARD), de FIRE, débil a WATER<br><br>Anda pesado hacia Aria. <b>Llamarada</b>: golpea el suelo y salen columnas de fuego hacia ella; sáltalas. <b>Aliento de horno</b>: tres bocanadas a la altura del pecho; agáchate. Y salta a donde estás, dejando una brasa a cada lado.<br><br><b>Segunda fase</b>: se pone al rojo, la llamarada sale hacia los dos lados y aparece la <b>corona</b>: cuatro llamas giran a su alrededor y las lanza de una en una.<br><br>La primera vez lo vences con CRIMSON; si vuelves, WATER le hace el doble. Entrega <b>FIRE</b>.</td>
 </tr>
 </table>
 
@@ -358,7 +377,7 @@ Todos son de ICE, así que FIRE les hace el doble.
 
 <table>
 <tr>
-<td width="282"><img src="docs/capturas/nivel3-jefe.png" width="256" alt="Aria, con FIRE, lanza llamas a The Pale Sentinel, que toma aire"></td>
+<td width="282"><img src="docs/capturas/nivel3-jefe.png" width="256" alt="Aria, con FIRE, lanza una llama a The Pale Sentinel mientras salta el pico de hielo que ha brotado bajo ella"></td>
 <td><b>El jefe: The Pale Sentinel</b> · 48 de vida, de ICE, débil a FIRE<br><br>Patina por la arena. Sopla una nube a ras de suelo y derrapa: los dos ataques se saltan. Al levantar los brazos caen carámbanos donde haya una sombra.<br><br><b>Segunda fase</b>: caen cinco, y uno queda clavado (un bloque de hielo que frena su derrape); y salen del suelo tres <b>púas</b> de hielo, una tras otra, donde estás: no te pares.<br><br>Entrega <b>ICE</b>.</td>
 </tr>
 </table>
@@ -381,7 +400,7 @@ Se lee de izquierda a derecha y de arriba abajo.
 - Antesala con cápsula y tercera baliza. La puerta del jefe también es de hielo.
 
 **Caminos altos**
-- ⚠ **Aquí se dice dónde hay un traje.** Por los balcones de después de las púas, detrás de una pared de hielo (BREEZE para subir y FIRE para derretirla), está el sabueso de **LEAP**, con un corazón.
+- Por los balcones de después de las púas, detrás de una pared de hielo (BREEZE para subir y FIRE para derretirla), está el sabueso de **LEAP**, con un corazón.
 - En el hueco que sube del techo, encima del coro, hay un bote. Pide LEAP.
 
 </details>
@@ -417,7 +436,7 @@ Son de WIND menos la cabra, así que ICE les hace el doble.
 <table>
 <tr>
 <td width="282"><img src="docs/capturas/jefe4-succion.png" width="256" alt="The Jade Sentinel aspira desde lo alto y el aire tira de Aria"><br><img src="docs/capturas/jefe4-tornados.png" width="256" alt="Dos tornados salen de los lados de la arena hacia el centro"></td>
-<td><b>El jefe: The Jade Sentinel</b> · 48 de vida, de WIND, débil a ICE<br><br>No para de volar, en ochos. <b>Picado</b>: sube, marca un sitio y cae; apártate y pégale mientras está clavado. <b>Succión</b>: aspira desde el centro; corre hacia fuera. <b>Media luna</b>: una cuchilla que va y vuelve, unas veces al pecho (agáchate) y otras a ras de suelo (salta).<br><br><b>Segunda fase</b>: añade <b>dos tornados</b> que salen de los lados y se cierran: sáltalos o espéralos en el medio.<br><br>El especial de ICE lo derriba en pleno vuelo. Entrega <b>WIND</b>.</td>
+<td><b>El jefe: The Jade Sentinel</b> · 48 de vida, de WIND, débil a ICE<br><br>No para de volar, en ochos. <b>Picado</b>: sube, marca un sitio y cae; apártate y pégale mientras está clavado. <b>Succión</b>: aspira desde el centro (corre hacia fuera; con ICE puesta no te arrastra) y al acabar suelta seis plumas en abanico hacia abajo: ponte en un hueco. <b>Media luna</b>: una cuchilla que va y vuelve, unas veces al pecho (agáchate) y otras a ras de suelo (salta).<br><br><b>Segunda fase</b>: añade <b>dos tornados</b> que salen de los lados y se cierran: sáltalos o espéralos en el medio.<br><br>El especial de ICE lo derriba en pleno vuelo. Entrega <b>WIND</b>.</td>
 </tr>
 </table>
 
@@ -494,7 +513,7 @@ Se lee de izquierda a derecha y de arriba abajo.
 - Antesala con la tercera baliza antes de la última azotea, la del jefe.
 
 **Caminos altos**
-- ⚠ **Aquí se dice dónde hay un traje.** Con BREEZE, por encima de los nubarrones, está el sabueso de **TIDE**.
+- Con BREEZE, por encima de los nubarrones, está el sabueso de **TIDE**.
 - Hacia el final, sobre unos pinchos colgados en el aire, hay un bote al que solo se llega volando: pide WING.
 
 </details>
@@ -545,7 +564,7 @@ Se lee de izquierda a derecha y de arriba abajo.
 - Balsa honda, donde se salta más alto; otro conductor, en el fondo, abre la cueva del fragmento.
 - Canal largo con dos anguilas. El conductor siguiente está detrás de una reja: el disparo pasa.
 - Primera baliza y un túnel inundado con tres medusas.
-- Dos rutas: por los muelles, con una rana, o por el fondo, con una almeja y una anguila. La vida escondida se alcanza planeando con WIND desde el muelle más alto.
+- Dos rutas: por los muelles, con una rana, o por el fondo, con una almeja y una anguila. La vida escondida, arriba, se alcanza desde los muelles con BREEZE.
 - Un cable roto que electrifica el agua: se cruza de bloque en bloque.
 - Galería con dos cangrejos, segunda baliza y tres compuertas seguidas, con alguien detrás de cada una.
 - Canal con la corriente en contra, con Surge en el fondo y un buzo al final.
@@ -611,7 +630,7 @@ Se lee de izquierda a derecha y de arriba abajo.
 - Antesala con la tercera baliza antes de la forja.
 
 **Caminos altos**
-- ⚠ **Aquí se dice dónde hay un traje.** Encima de la pasarela del último cucharón, tras una reja (BREEZE para subir y THUNDER para abrirla), está el sabueso de **WING**.
+- Encima de la pasarela del último cucharón, tras una reja (BREEZE para subir y THUNDER para abrirla), está el sabueso de **WING**.
 - Al extremo del raíl del primer cucharón, en un tramo firme más bajo, hay un bote. Pide LEAP.
 
 </details>
@@ -709,7 +728,7 @@ Los que cambian con la campana llevan el color de su elemento: mira antes de ele
 <table>
 <tr>
 <td width="282"><img src="docs/capturas/jefe9-cargado.png" width="256" alt="Echo, frente a Aria en el salón del trono, brilla antes de soltar su disparo cargado"><br><img src="docs/capturas/jefe9-voz.png" width="256" alt="Echo usa el especial de la voz que está cantando"></td>
-<td><b>El jefe: Echo</b> · un elemento que cambia para vencer a tu voz<br><br>Es el Centinela del nivel 1, reconstruido: oyó a Aria en aquel combate y la copia. Cada cinco segundos canta la voz que vence a la tuya, y lo avisa: entonces te toca cambiar a ti. Contra CRIMSON se queda sin elemento. Dispara al pecho (agáchate), derrapa (salta) y suelta un disparo cargado (salta).<br><br><b>Segunda fase</b>: usa también el <b>especial de la voz que esté cantando</b>: embestida, escarcha, torbellino, rayos u ola.<br><br>Al vencerlo, Aria se queda con su propia voz: ya no hace falta que la preste nadie. Sonará en el último combate.</td>
+<td><b>El jefe: Echo</b> · 80 de vida (128 en HARD), un elemento que cambia para vencer a tu voz<br><br>Es el Centinela del nivel 1, reconstruido: oyó a Aria en aquel combate y la copia. Cada cinco segundos canta la voz que vence a la tuya, y lo avisa: entonces te toca cambiar a ti ([qué voz usar](#contra-echo)). Contra CRIMSON se queda sin elemento. Dispara al pecho (agáchate), derrapa (salta) y suelta un disparo cargado (salta).<br><br><b>Segunda fase</b>: usa también el <b>especial de la voz que esté cantando</b>: embestida, escarcha, torbellino, rayos u ola.<br><br>Al vencerlo, Aria se queda con su propia voz: ya no hace falta que la preste nadie. Sonará en el último combate.</td>
 </tr>
 </table>
 
@@ -751,7 +770,7 @@ Detrás del trono está el órgano, y dentro, el Motor. Se abre cuando has venci
 <p align="center">
   <img src="docs/capturas/nivel10-1.png" width="256" alt="Aria sobre una línea del pentagrama mientras tres notas lo recorren">
   <img src="docs/capturas/nivel10-2.png" width="256" alt="Un tubo del órgano sube a Aria con su soplido">
-  <img src="docs/capturas/nivel10-3.png" width="256" alt="Tres coristas cantan a la vez y su onda cruza la pantalla">
+  <img src="docs/capturas/nivel10-3.png" width="256" alt="Tres coristas cantan a la vez, cada uno en su balcón">
   <br>
   <sub>Las cinco líneas del pentagrama son suelo · Los tubos soplan a compás y te suben · Tres coristas cantan juntos</sub>
 </p>
@@ -770,7 +789,7 @@ Las notas son de FIRE o de WIND, y cambian todas a la vez cada cuatro compases. 
 <table>
 <tr>
 <td width="282"><img src="docs/capturas/jefe10-maestro.png" width="256" alt="El Maestro dirige desde el balcón y tres líneas del pentagrama brillan antes de las notas"><br><img src="docs/capturas/jefe10-tubos.png" width="256" alt="Uno de los cinco tubos del órgano suena y ataca; los demás callan"></td>
-<td><b>El jefe: The Maestro</b> · dos barras: la suya, de 48, y la del órgano<br><br>Dirige desde el balcón. Hace brillar tres líneas del pentagrama y por ellas entran tres notas: la baja se salta o se pasa agachada, según cuál sea. Te señala con la batuta y lanza una esquirla. Y cada poco baja al teclado: es cuando mejor se le pega.<br><br><b>Segunda fase</b>: se sienta al órgano y toca contra ti los <b>cinco tubos</b>, uno por elemento. Solo recibe daño el que suena, en la boca, y la voz que lo vence le hace el doble. Cada uno ataca a su manera: llamas, carámbanos, viento con plumas, rayos y burbujas. Si caes aquí, vuelves a esta fase.<br><br>Al callar el último, el órgano se abre: detrás está el <a href='#el-tablero'>nivel oculto</a>.</td>
+<td><b>El jefe: The Maestro</b> · dos barras: la suya, de 48, y la del órgano, cinco tubos de 8<br><br>Dirige desde el balcón. Hace brillar tres líneas del pentagrama y por ellas entran tres notas: la baja se salta o se pasa agachada, según cuál sea. Te señala con la batuta y lanza una esquirla. Y cada poco baja al teclado: es cuando mejor se le pega.<br><br><b>Segunda fase</b>: se sienta al órgano y toca contra ti los <b>cinco tubos</b>, uno por elemento. Solo recibe daño el que suena, en la boca, y la voz que lo vence le hace el doble. Cada uno ataca a su manera: llamas, carámbanos, viento con plumas, rayos y burbujas. Si caes aquí, vuelves a esta fase.<br><br>Al callar el último, el órgano se abre: detrás está el <a href='#el-tablero'>nivel oculto</a>.</td>
 </tr>
 </table>
 
@@ -940,7 +959,8 @@ La subida hacia la luz, primero por dentro de la torre y luego por fuera, entre 
 Al final de la etapa hay una sala con **nueve portales**, uno por cada jefe de los niveles 1 a 9, con su emblema. ARRIBA delante de uno te lleva a su arena, con su música y sus dos fases.
 
 - Se hacen **en el orden que quieras**. Al vencer vuelves delante del portal, que queda sellado, con la barra llena.
-- Caer dentro cuesta una vida y te devuelve a la baliza de la sala. **Lo sellado sigue sellado**, también si continúas tras quedarte sin vidas. Solo se borra al salir de la etapa.
+- Caer dentro de una de las nueve arenas cuesta una vida y te devuelve a la baliza de la sala. **Lo sellado sigue sellado**, también si continúas tras quedarte sin vidas. Solo se borra al salir de la etapa.
+- Si caes contra The Heart, en cualquier fase, Aria reaparece delante del portal del corazón y el combate empieza desde la primera fase. Los nueve portales siguen vencidos.
 - Con los nueve sellados se enciende **el portal del corazón**, que lleva al jefe final.
 
 <p align="center">
@@ -953,7 +973,7 @@ Al final de la etapa hay una sala con **nueve portales**, uno por cada jefe de l
 <table>
 <tr>
 <td width="282"><img src="docs/capturas/jefe14-anillo.png" width="256" alt="The Heart lanza un anillo de notas"><br><img src="docs/capturas/jefe14-invisible.png" width="256" alt="El corazón no está y las cuerdas de piano se tensan"><br><img src="docs/capturas/jefe14-aviso.png" width="256" alt="Un destello verde avisa de dónde va a salir"><br><img src="docs/capturas/jefe14-vuelve.png" width="256" alt="El corazón ha vuelto, con el centro del color de su elemento"></td>
-<td><b>El jefe final: The Heart</b> · tres fases y dos barras de 48<br><br>El corazón del Motor, entre cuerdas de piano.<br><br><b>Primera fase</b>: quieto, a la altura de un salto. Lanza un anillo de notas con un solo hueco, que brilla antes; tensa tres cuerdas, que vibran antes de hacer daño, y late con una onda a cada lado.<br><br><b>Segunda fase</b>: Aria canta con las cinco voces. Se vuelve blanca, pega doble y su barra no baja. Él responde con dos anillos seguidos.<br><br><b>Tercera fase</b>: se raja, la barra se llena otra vez y <b>se hace invisible</b>. Mientras no está, ataca y no se le puede tocar. Un destello avisa de dónde va a salir y de qué color. Vuelve unos dos segundos y medio, y <b>solo le hiere la voz que vence a ese color</b>: las demás rebotan. Hay tiempo de abrir el menú y cambiar. Si caes aquí, vuelves a esta fase.</td>
+<td><b>El jefe final: The Heart</b> · tres fases y dos barras de 48<br><br>El corazón del Motor, entre cuerdas de piano. En las dos primeras fases cambia de elemento cada pocos segundos, con un parpadeo antes.<br><br><b>Primera fase</b>: quieto, a la altura de un salto. Lanza un anillo de notas con un solo hueco, que brilla antes; tensa tres cuerdas, que vibran antes de hacer daño, y late con una onda a cada lado.<br><br><b>Segunda fase</b>: Aria canta con las cinco voces. Se vuelve blanca, pega doble y su barra no baja. Él responde con dos anillos seguidos.<br><br><b>Tercera fase</b>: se raja, la barra se llena otra vez y <b>se hace invisible</b>. Mientras no está, ataca y no se le puede tocar. Un destello avisa de dónde va a salir y de qué color. Vuelve unos dos segundos y medio (en EASY algo más de tres; en HARD, dos), y <b>solo le hiere la voz que vence a ese color</b>: las demás rebotan. Hay tiempo de abrir el menú y cambiar.<br><br>Si caes, en la fase que sea, vuelves a la sala de los portales y el combate empieza desde la primera.</td>
 </tr>
 </table>
 
@@ -997,7 +1017,7 @@ Solo hace falta Python 3 (sin paquetes). El ensamblador 6502 y los conversores d
 python build.py
 ```
 
-Genera `build/crimson_requiem.nes` y `build/symbols.txt` (valor de cada nombre y, si es una etiqueta, su posición en la ROM).
+Genera dos ROMs, `build/crimson_requiem.nes` (inglés) y `build/crimson_requiem_es.nes` (español), con sus `build/symbols.txt` y `build/symbols_es.txt` (valor de cada nombre y, si es una etiqueta, su posición en la ROM). Se juegan igual y las melodías de una valen en la otra. `NES_IDIOMA=es` hace que las pruebas jueguen la española.
 
 ## Estructura
 
@@ -1031,7 +1051,7 @@ src/
   board.asm         el tablero de jefes y el mapa del nivel oculto
   drone.asm         el vuelo del dron
   room.asm          sala de pruebas, con todas las voces y todos los bloques
-  boss1.asm...      banco de cada jefe: ataques y dibujo (los dos primeros comparten el 1)
+  boss1.asm...      banco de cada jefe: ataques y dibujo
   bank.asm          lo que lleva todo banco de nivel o de jefe
 assets/             gráficos, historia y niveles en texto (docs/ASSETS.md, HISTORIA.md y NIVELES.md)
 tools/              ensamblador, conversores, banco de pruebas, andamio.py y capturas.py
@@ -1060,7 +1080,7 @@ Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`
 
 `tests/rompe.py` prueba las pruebas: cambia el código a propósito, en copias temporales, y dice qué cambios no nota ninguna.
 
-`tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia.
+`tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia: lo busca en la carpeta del emulador, o se le pasa la ruta. Sin él no compara ningún opcode.
 
 Las imágenes de este README salen también de jugar la ROM: `python tools/capturas.py` las rehace todas en unos segundos, y `python tools/capturas.py nivel6 voz`, solo las que empiecen así. Necesita Pillow.
 

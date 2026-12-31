@@ -107,6 +107,9 @@ class ChrRom:
         return page
 
 
+EXTRA = "ÁÉÍÓÚÑ¿¡,"            # las letras que solo usa la versión en español
+
+
 def read_font(path):
     """Las letras, con su sombra: {carácter: 8 filas de 8 índices}."""
     glyphs = {}

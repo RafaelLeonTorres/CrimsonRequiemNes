@@ -432,8 +432,8 @@ def test_death_and_prize(g, states):
     for world, reach, told in ((7, 7, True), (7, 8, False)):
         arena_screen(g, states, world, reach, e.symbols["SCR_VICTORY"])
         lines = text(g)
-        check("LEVEL CLEAR" in lines and ("FASTER CHARGE" in lines) == told, f"con reach {reach}: {[line for line in lines if line]}")
-        check("TWO MORE LIFE CELLS" not in lines, "dice la vida")
+        check(T("LEVEL CLEAR") in lines and (T("FASTER CHARGE") in lines) == told, f"con reach {reach}: {[line for line in lines if line]}")
+        check(T("TWO MORE LIFE CELLS") not in lines, "dice la vida")
         if told:
             g.shot("clear_charge")
 

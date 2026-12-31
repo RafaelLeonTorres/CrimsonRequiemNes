@@ -1,7 +1,7 @@
 """El tablero de jefes y el mapa del nivel oculto: convierte assets/art/board.txt y map.txt en los datos de src/board.asm."""
 import art
 import scenes
-from tiles import BgTable, SpriteTable, add_font, byte_lines, crop, fail, palette
+from tiles import EXTRA, BgTable, SpriteTable, add_font, byte_lines, crop, fail, palette
 
 STAGE_NAMES = ["I  KYRIE", "II  DIES IRAE", "III  LACRIMOSA", "IV  LUX AETERNA"]
 STEPS = 24                    # pasos de Aria entre dos etapas
@@ -22,14 +22,36 @@ def beaten(rows):
 
 
 def centered(text, width=22):
+    if len(text) > width:
+        fail(f"tablero: '{text}' mide {len(text)} letras (máximo {width})")
     return text.center(width)
 
 
-def board_data(root, rom, glyphs, level_names):
+def board_texts(level_names, tr):
+    """Los textos del tablero: nombres, el de las nueve calladas, la cuenta y el título."""
+    names = [tr(n[4:] if i < 9 and n.startswith("THE ") else n) for i, n in enumerate(level_names[:10])]
+    return names, tr("ALL NINE ARE SILENT"), tr("TANKS 0  SUITS 1"), tr("SELECT A VOICE")
+
+
+def board_font(glyphs, texts):
+    """El tablero no tiene ni un dibujo libre: cada letra especial ocupa el sitio de una que aquí no se usa.
+    Devuelve su fuente y la tabla de str.translate con la que se escriben sus textos."""
+    base = {c: g for c, g in glyphs.items() if c not in EXTRA}
+    used = set("".join(texts)) | set("0123456789")
+    extras = [c for c in glyphs if c in EXTRA and c in used]
+    spare = [c for c in base if c not in used]
+    if len(extras) > len(spare):
+        fail(f"tablero: no caben las letras {extras}")
+    return base | {slot: glyphs[c] for c, slot in zip(extras, spare)}, str.maketrans(dict(zip(extras, spare)))
+
+
+def board_data(root, rom, glyphs, level_names, tr):
     pals, _, blocks = art.parse(root / "assets" / "art" / "board.txt")
     img = {b.name: b for b in blocks}
+    names, silent, counts, title = board_texts(level_names, tr)
+    font, swap = board_font(glyphs, [*names, silent, counts, title])
     table = BgTable()
-    add_font(table, glyphs)
+    add_font(table, font)
     faces = [img[f"face{n}"].rows for n in range(1, 10)]
     mark = img["marco"].rows
     cold = [[2 if v else 0 for v in row] for row in mark]
@@ -61,12 +83,11 @@ def board_data(root, rom, glyphs, level_names):
     sprite_pals = {k: v for k, v in pals.items() if k.startswith("sp")}
     data += byte_lines("pal_board", palette(0x0F, pals, sprite_pals))
 
-    names = [n[4:] if i < 9 and n.startswith("THE ") else n for i, n in enumerate(level_names[:10])]
-    data += "board_names:\n" + "".join(f'    .text "{centered(n)}"\n' for n in names)
-    data += f'board_silent:\n    .text "{centered("ALL NINE ARE SILENT")}"\n'
-    counts = centered("TANKS 0  SUITS 1")
+    data += "board_names:\n" + "".join(f'    .text "{centered(n).translate(swap)}"\n' for n in names)
+    data += f'board_silent:\n    .text "{centered(silent).translate(swap)}"\n'
+    counts = centered(counts)
     data += f'board_counts:\n    .text "{counts}"\n'
-    data += 'board_title:\n    .byte $20, $29\n    .text "SELECT A VOICE", $FF\n    .byte 0\n'
+    data += scenes.strings("board_title", [(None, 1, title.translate(swap))])
 
     sprites = SpriteTable(64, 64)
     cursor = {n: sprites.add(crop(img[n].rows, 0, 0, 8, 16))[0] for n in ("esquina", "esquina_baja")}
@@ -88,7 +109,7 @@ def staff(a, b):
     return out
 
 
-def map_data(root, rom, glyphs):
+def map_data(root, rom, glyphs, tr):
     pals, _, blocks = art.parse(root / "assets" / "art" / "map.txt")
     images = {b.name: b for b in blocks if b.kind == "image"}
     places = [b for b in blocks if b.kind == "place"]
@@ -133,7 +154,7 @@ def map_data(root, rom, glyphs):
         col = (32 - len(text)) // 2
         for i, ch in enumerate(text):
             nt[row * 32 + col + i] = charmap.get(ch, 0)
-    write("THE UNFINISHED SCORE", 1)
+    write(tr("THE UNFINISHED SCORE"), 1)
     # los dibujos del pentagrama encendido, en el orden en que se encienden
     lit, done = [], [row[:] for row in canvas]
     for k, path in enumerate(paths):
@@ -158,15 +179,15 @@ def map_data(root, rom, glyphs):
     stand = [(x - 12, y - 40) for x, y in centres]
     way = [(a[0] + (b[0] - a[0]) * i // STEPS, a[1] + (b[1] - a[1]) * i // STEPS) for a, b in zip(stand, stand[1:]) for i in range(STEPS)] + [stand[-1]]
     data += byte_lines("map_way_x", [x for x, _ in way]) + byte_lines("map_way_y", [y for _, y in way])
-    data += "map_names:\n" + "".join(f'    .text "{centered(n)}"\n' for n in STAGE_NAMES)
+    data += "map_names:\n" + "".join(f'    .text "{centered(tr(n))}"\n' for n in STAGE_NAMES)
     data += byte_lines("pal_map", palette(0x0F, pals, {"sp0": [0x0F, 0x16, 0x37]}))
     page = rom.add(table.chr("del mapa"))
     consts = [f"CHR_MAP = {page}", f"MAP_STEPS = {STEPS}", f"MAP_LIT = {len(lit)}"]
     return consts, data, f"mapa: fondo {len(table.tiles)}/256, {len(lit)} dibujos de pentagrama"
 
 
-def generate(root, rom, glyphs, level_names):
+def generate(root, rom, glyphs, level_names, tr):
     """Devuelve (constantes, datos del banco del tablero, resumen)."""
-    c1, d1, s1 = board_data(root, rom, glyphs, level_names)
-    c2, d2, s2 = map_data(root, rom, glyphs)
+    c1, d1, s1 = board_data(root, rom, glyphs, level_names, tr)
+    c2, d2, s2 = map_data(root, rom, glyphs, tr)
     return c1 + c2, d1 + d2, [s1, s2]

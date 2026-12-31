@@ -219,7 +219,7 @@ def test_anacrusa(g, states):
 
 
 def test_rest(g, states):
-    """Baja junto a un tiempo que no es el suyo, 90 cuadros, a tiro."""
+    """Baja junto a un tiempo que no es el suyo, 78 cuadros en NORMAL, a tiro."""
     for aria in (20, 90, 150, 210):
         e = start(g, states, COMPAS, aria=aria)
         for _ in range(500):
@@ -236,7 +236,7 @@ def test_rest(g, states):
             stand(e, aria)
             g.run(1)
             n += 1
-        check(90 <= n <= 130 and var(e, "goal_y") == 24, f"descansa {n}")
+        check(78 <= n <= 118 and var(e, "goal_y") == 24, f"descansa {n}")
 
 
 def test_never_calm(g, states):

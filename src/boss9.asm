@@ -15,6 +15,8 @@ CALM_REST = 36
 RAGE_REST = 24
 CHAIN_REST = 2                ; furiosa: el segundo ataque sale pegado al primero
 HARD_REST = 8                 ; en HARD cada golpe quita 6: respira más
+EASE_LIFE = 80            ; la vida en EASY y NORMAL, antes de lo que le quita boss_life
+EASE_REST = 24            ; cuadros más de descanso en EASY y NORMAL
 STAND     = BOSS_FLOOR - 48
 MAX_X     = MAX_CAM + 240 - 32
 LEFT_END  = <BOSS_MIN_X           ; las x de la arena son su byte bajo
@@ -96,6 +98,11 @@ bank_start:
     lda #$FF
     sta whirl_i
     lda #LIFE
+    ldx dif
+    cpx #2                ; HARD
+    beq @life
+    lda #EASE_LIFE
+@life:
     jsr boss_life
     lda #$0C              ; la sala del trono, en penumbra
     jsr boss_sky
@@ -291,11 +298,14 @@ rest:
 @calm:
     lda #CALM_REST
 @set:
-    ldx dif
-    cpx #2                ; HARD
-    bne @store
     cmp #CHAIN_REST
     beq @store
+    ldx dif
+    cpx #2                ; HARD
+    beq @hard
+    adc #EASE_REST        ; C=0 tras el cpx
+    bne @store
+@hard:
     adc #HARD_REST-1      ; C=1 tras el cpx
 @store:
     sta boss_timer

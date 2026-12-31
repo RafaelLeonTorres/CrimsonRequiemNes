@@ -1,5 +1,6 @@
 """Los enemigos del nivel 3."""
 from foes import *  # noqa: F401,F403
+import assets
 
 LEVEL = 3
 
@@ -447,3 +448,25 @@ def test_shroud(g, states):
     check(read("o_hp") == 1, "tapado no recibe golpes")
     dies(g, states, LEVEL, "X", 12, 2)
     elements(g, states, LEVEL, "X", 12)
+
+
+SIGNS = {"FIRE": "g_fire", "ICE": "g_ice", "WIND": "g_wind", "THUNDER": "g_bolt", "WATER": "g_drop"}
+NO_SIGN = set()                   # (nivel, tramo, voz) que no lleva cartel por falta de dibujos de fondo
+EARLY = {(10, 5): 6, (10, 6): 7}  # el paso empieza al entrar en su tramo: el cartel va al final del anterior
+
+
+def test_voice_signs(g, states):
+    """En los niveles 3 a 10, cada tramo que según PLAN.md pide voz lleva su cartel, uno por voz y en su orden; los demás, ninguno."""
+    from nivel import plan
+    for level in range(3, 11):
+        blocks = [b for b in art.parse(ROOT / "assets" / "art" / f"tiles{level}.txt")[2] if b.kind == "metatile"]
+        columns = assets.read_level(ROOT / "assets" / f"level{level}.txt", blocks)[0]
+        chunks = plan(level)[1]
+        for chunk in range(len(chunks)):
+            gate_at = EARLY.get((level, chunk), chunk)
+            moved = gate_at == chunk and (level, chunk - 1) in EARLY
+            gates = [] if moved else chunks[gate_at]["gates"]
+            have = [blocks[i].name for col in columns[chunk * 16:chunk * 16 + 16] for i in col if blocks[i].name.startswith("g_")]
+            want = [[SIGNS[VOICES[v]] for v in gate if (level, gate_at, VOICES[v]) not in NO_SIGN] for gate in gates]
+            want = [names for names in want if names]
+            check(len(have) == len(want) and all(h in w for h, w in zip(have, want)), f"nivel {level}, tramo {chunk}: carteles {have}, tocan {want}")

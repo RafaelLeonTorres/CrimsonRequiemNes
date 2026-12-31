@@ -159,6 +159,9 @@ B_DEAD   = $82
 LEVEL_WIDTH = 192     ; columnas de 16 px; todos los niveles miden lo mismo
 LEVEL_PX    = LEVEL_WIDTH*16
 MAX_CAM     = LEVEL_PX-256
+FINAL_WORLD = 13              ; la etapa IV: donde se reaparece al morir contra el jefe final, delante de su portal
+FINAL_X     = $0AB0
+FINAL_Y     = 148
 
 ; Banco del nivel o del jefe, en $A000: seis entradas y las tablas que declara tools/assets.py
 bk_update = $A000     ; X = enemigo: un cuadro de su vida
@@ -533,7 +536,7 @@ finale:       .res 1     ; 1 = la melodía que viene es la de un final: Start vu
 unveil:       .res 1     ; 1 = se acaba de vencer por primera vez: el tablero o el mapa lo enseñan
 open_levels:  .res 1     ; LEVEL_COUNT: los que se ven en el tablero (las pruebas lo suben para ver lo que vendrá)
 boss_weak:    .res 1     ; 1 = al jefe solo le hiere la voz que vence a boss_elem; el motor suma 1 si se le da con otra
-boss_part:    .res 1     ; 1 = el jefe 10 va por su segunda barra (o el 14 por su tercera fase): se vuelve ahí al morir, y se olvida al salir del nivel
+boss_part:    .res 1     ; 1 = el jefe 10 va por su segunda barra (se vuelve ahí al morir, y se olvida al salir del nivel) o el 14 por su tercera fase (se olvida al morir)
 ; los portales de la etapa IV, que llevan a la arena de otro nivel (arena_borrow)
 loan:         .res 1     ; el nivel prestado, de 1 a 9; 0 = ninguno. world sigue siendo la etapa
 sealed:       .res 2     ; puertas con el jefe ya vencido: bit 0 = el del nivel 1, byte 1 bit 0 = el del 9. Se olvidan al entrar de nuevo

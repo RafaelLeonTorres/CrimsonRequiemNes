@@ -77,7 +77,6 @@ attacked   = level_vars+15     ; ya ha atacado en este rato
 spot       = level_vars+16     ; 0..4: dónde reaparece
 floor_hp   = level_vars+17     ; la barra no baja de aquí en esta aparición
 told       = level_vars+18
-hurry      = level_vars+19     ; falta acelerar la música: se ha vuelto directamente a la tercera fase
 alt        = level_vars+20     ; cuerdas y latido, por turnos
 kept       = level_vars+32     ; lo que había en las 3 columnas, 10 filas cada una
 
@@ -119,13 +118,6 @@ bank_start:
     sta boss_y+1
     lda #1
     sta boss_more
-    lda boss_part
-    beq @done
-    lda #0
-    sta boss_more          ; ya estaba en la tercera: al morir se vuelve a ella
-    inc hurry
-    jmp third_start
-@done:
     rts
 
 paint_glass:
@@ -150,7 +142,7 @@ third_start:
     lda #0
     sta white
     sta atk
-    lda max_hp             ; la vida también vuelve entera, como al reaparecer aquí tras morir
+    lda max_hp             ; la vida también vuelve entera
     sta hp
     lda #48
     jsr boss_life
@@ -341,12 +333,6 @@ rest:
 @dark:
     lda boss_part
     beq @song
-    lda hurry
-    beq @vanish
-    dec hurry
-    dec mus_tempo
-    dec mus_tempo
-@vanish:
     jmp vanish
 @song:
     lda boss_rage
@@ -542,7 +528,7 @@ shown_time:
     lda #120
     rts
 @normal:
-    lda #150
+    lda #180
     rts
 
 shown:

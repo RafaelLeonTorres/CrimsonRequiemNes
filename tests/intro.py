@@ -156,7 +156,7 @@ def test_laugh(g, states):
     e, seen = g.e, []
     for t in film(g, 414):
         aria, ha = sprites(e, 0), sprites(e, 1)
-        seen.append((t, min(s[0] for s in aria), bool(aria[0][3] & 0x40), color(e, 7), ha, "HE LAUGHED" in "".join(read_screen(g)) if t % 8 == 0 else None, sorted(s[2] for s in aria)))
+        seen.append((t, min(s[0] for s in aria), bool(aria[0][3] & 0x40), color(e, 7), ha, T("HE LAUGHED") in "".join(read_screen(g)) if t % 8 == 0 else None, sorted(s[2] for s in aria)))
     seen, poses = [s[:6] for s in seen], [s[6] for s in seen]
     laughing = [t for t, *_, ha, _ in seen if ha]
     typed = next(t for t, *_, text in seen if text)

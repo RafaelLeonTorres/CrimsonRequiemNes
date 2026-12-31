@@ -5,7 +5,7 @@ from game import *  # noqa: F401,F403
 from game import GLYPHS, ROOT
 from scenes import read_story
 
-TEXT = {args[0]: lines for word, args, lines in read_story(ROOT / "assets" / "story.txt") if word == "scene"}
+TEXT = {args[0]: TR.lines(lines) for word, args, lines in read_story(ROOT / "assets" / "story.txt") if word == "scene"}
 MELODY = (2, 3, 4, 5, 6, 4, 3, 2)
 NORMAL_END = ("end1", "end2", "end3", "end4", "end5")
 SECRET_END = ("page2", "page3", "page4", "page5", "page6", "page7")
@@ -68,6 +68,11 @@ def watch(g, frames, *buttons):
     check(not g.e["lag_count"], f"escena {g.e['sc_now'] - g.e.symbols['SC_end1']}: {g.e['lag_count']} cuadros perdidos")
 
 
+def last_page(have):
+    """THE LAST PAGE: n OF 8, con los espacios como los deja screen()."""
+    return " ".join(f"{T('THE LAST PAGE: ')} {have} {T('  OF 8')}".split())
+
+
 def screen(g):
     return " ".join(" ".join(read_screen(g)).split())
 
@@ -123,7 +128,7 @@ def leave_by_song(g, states):
             break
     check((e["state"], e["reach"]) == (SONG, 14), f"tras el final: estado {e['state']}, reach {e['reach']}")
     g.run(60)
-    check("REMEMBER THIS SONG" in screen(g), "no se enseña la melodía")
+    check(T("REMEMBER THIS SONG") in screen(g), "no se enseña la melodía")
     e.press("START", 90)
     check((e["state"], e["finale"]) == (TITLE, 0), f"Start no vuelve al título (estado {e['state']}, finale {e['finale']})")
 
@@ -197,7 +202,7 @@ def test_normal(g, states):
     next_scene(g, "page1")
     watch(g, 100)
     text = screen(g)
-    check("EIGHT ARE MISSING." in text and "THE LAST PAGE: 0 OF 8" in text, f"página vacía: {text!r}")
+    check(T("EIGHT ARE MISSING.") in text and last_page(0) in text, f"página vacía: {text!r}")
     e.press("A", 0)
     leave_by_song(g, states)
 
@@ -213,7 +218,7 @@ def test_missing(g, states):
         watch(g, 60)
         text = screen(g)
         have = bin(pages).count("1")
-        check(words in text and f"THE LAST PAGE: {have} OF 8" in text, f"con {have}: {text!r}")
+        check(T(words) in text and last_page(have) in text, f"con {have}: {text!r}")
         holes = [pixel(g, 32 + 24 * i + 12, 80) == pixel(g, 4, 4) for i in range(8)]
         check(holes == [not pages >> i & 1 for i in range(8)], f"{pages:08b}: huecos {holes}")
         check(any(x < 32 for x, _, _, _ in sprites(e)), "no está Aria")

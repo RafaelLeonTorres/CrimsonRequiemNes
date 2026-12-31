@@ -13,7 +13,8 @@ player_spawn:
 @own:
     lda at_door
     beq @start
-    dec at_door           ; de vuelta, ante su puerta
+    lda #0
+    sta at_door           ; de vuelta, ante su puerta
     lda door_x
     sta px
     lda door_x+1

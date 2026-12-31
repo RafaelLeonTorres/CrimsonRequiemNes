@@ -21,7 +21,7 @@ import nivel  # noqa: E402
 SONGS = {3: ("CRYPT", "BOSS"), 4: ("PASS", "BOSS"), 5: ("SPIRES", "BOSS"), 6: ("AQUEDUCT", "BOSS"), 7: ("FOUNDRY", "COURT"),
          8: ("CLOCK", "METRONOME"), 9: ("KEEP", "COURT"), 10: ("ENGINE", "MAESTRO"),
          11: ("KYRIE", "COURT"), 12: ("DIES", "BOSS"), 13: ("LACRIMOSA", "COURT"), 14: ("LUX", "MAESTRO")}
-STAGES = {11: "KYRIE\nTHE CHOIR IS EMPTY.\nIT SINGS ALL THE SAME.", 12: "DIES IRAE\nSEVEN DOORS BURN.\nYOU KNOW WHO WAITS INSIDE.",      # su rótulo
+STAGES = {11: "KYRIE\nTHE CHOIR IS EMPTY.\nIT SINGS ALL THE SAME.", 12: "DIES IRAE\nTHE SCORE IS BURNING.\nSO ARE THE NOTES.",      # su rótulo
           13: "LACRIMOSA\nTHE NAVE HAS WEPT FOR YEARS.\nMIND THE TIDE.", 14: "LUX AETERNA\nCLIMB TO THE LIGHT.\nITS HEART STILL BEATS."}
 FLOORS = ("ice_floor", "grass", "block", "core_floor", "metal", "masonry")      # el suelo, por orden de preferencia
 
