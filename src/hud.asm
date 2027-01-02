@@ -138,6 +138,17 @@ hud_update:
     tay
     lda hp
     sta tmp
+    cmp #LOW_HP+1         ; con poca vida, las celdas parpadean mientras se juega
+    bcs @steady
+    lda state
+    cmp #ST_PLAY
+    bne @steady
+    lda frame
+    and #16
+    beq @steady
+    lda #0
+    sta tmp
+@steady:
     ldx #10
 @cell:
     dey
@@ -204,7 +215,7 @@ hud_status:
     sta hud_dirty
     lda #$20
     ldx #$53
-    ldy #9
+    ldy #11
     jsr vram_open
     lda boss_state
     beq @no_boss
@@ -215,7 +226,8 @@ hud_status:
     ora surge_timer+1
     bne @surge
     ldx #9
-    jmp blanks
+    jsr blanks
+    jmp hud_element
 @boss:
     lda #HUD_BOSS
     jsr vram_put
@@ -241,7 +253,7 @@ hud_status:
     jsr vram_put
     dex
     bne @cell
-    rts
+    jmp hud_element
 @surge:
     lda #HUD_BLACK
     jsr vram_put
@@ -270,8 +282,117 @@ hud_status:
     jsr vram_put
     dex
     bne @c
-    rts
+    jmp hud_element
 boss_cells: .byte HUD_HP_EMPTY, HUD_BOSS_HALF, HUD_BOSS_FULL
+
+; Columnas 28 y 29: las dos letras del elemento del jefe, para quien no distingue su color.
+hud_element:
+    jsr boss_shown
+    sta hud_elem
+    asl a
+    tax
+    lda elem_names,x
+    jsr hud_char
+    jsr vram_put
+    lda elem_names+1,x
+    jsr hud_char
+    jmp vram_put
+elem_names: .text "  FIICWITHWA"
+
+; A = elemento del jefe que está peleando; 0 = ninguno
+boss_shown:
+    lda boss_state
+    beq @none
+    cmp #B_DEAD
+    beq @none
+    lda boss_elem
+    rts
+@none:
+    lda #0
+    rts
+
+; Una vez por cuadro de partida: el elemento del jefe y el aviso de poca vida.
+hud_watch:
+    jsr boss_shown
+    cmp hud_elem
+    beq @life
+    lda hud_dirty
+    ora #HUD_D_STATUS
+    sta hud_dirty
+@life:
+    lda hp
+    beq @safe
+    cmp #LOW_HP+1
+    bcs @safe
+    lda frame
+    and #15
+    bne @wait
+    lda hud_dirty
+    ora #HUD_D_HP
+    sta hud_dirty
+@wait:
+    lda low_t
+    bmi @done
+    inc low_t
+    cmp #LOW_WAIT
+    bne @done
+    lda #$80
+    sta low_t
+    lda #SFX_LOW
+    jmp play_sfx
+@safe:
+    lda #0
+    sta low_t
+@done:
+    rts
+
+; Fila 2, columnas 2 a 27: el aviso; acabado, en blanco y vuelve lo de siempre.
+hud_hint:
+    lda hud_dirty
+    and #~HUD_D_HINT
+    sta hud_dirty
+    lda #$20
+    ldx #$42
+    ldy #HINT_W
+    jsr vram_open
+    lda hint_t
+    beq @clear
+    ldx hint_n
+    beq @clear
+    lda #<(hint_text-HINT_W)
+    sta tmp
+    lda #>(hint_text-HINT_W)
+    sta tmp+1
+@line:
+    lda tmp
+    clc
+    adc #HINT_W
+    sta tmp
+    bcc @same
+    inc tmp+1
+@same:
+    dex
+    bne @line
+    lda prg_a
+    pha
+    lda #BANK_TEXT
+    jsr bank_a
+    ldy #0
+@letter:
+    lda (tmp),y
+    jsr hud_char
+    jsr vram_put
+    iny
+    cpy #HINT_W
+    bne @letter
+    pla
+    jmp bank_a
+@clear:
+    lda hud_dirty
+    ora #HUD_D_STATUS|HUD_D_VOICE
+    sta hud_dirty
+    ldx #HINT_W
+    jmp blanks
 
 ; Fila 2, columnas 2 a 17: el nombre de la voz y su barra. Con una sola voz no hacen falta.
 hud_voice:

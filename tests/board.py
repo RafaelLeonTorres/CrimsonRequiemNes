@@ -1,6 +1,7 @@
 """El tablero de jefes, el mapa del nivel oculto y por dónde se pasa de uno a otro (src/board.asm)."""
 from game import *  # noqa: F401,F403
 from game import ROOT
+from cpu import Cpu
 from hub import beaten
 
 BLOCKS = {b.name: b for b in art.parse(ROOT / "assets" / "art" / "board.txt")[2]}
@@ -76,7 +77,7 @@ def test_states(g, states):
         second = T("ALL NINE ARE SILENT") if cur == TENTH else counts
         name = NAMES[TENTH if cur == TENTH else top]
         lines = text(g)
-        for want_line in (T("SELECT A VOICE"), name, second):
+        for want_line in (T("SELECT A STAGE"), name, second):
             check(want_line in lines, f"reach {reach}: no se lee {want_line}")
         check(tenth_shown(g) == (reach >= 9), f"reach {reach}: el décimo {'no ' if reach >= 9 else ''}está")
         check(e["mus_now"] == e.symbols["MUS_SELECT"], "no suena la música del tablero")
@@ -265,9 +266,11 @@ def test_from_menu(g, states):
         e.press("SELECT", 90)
         check(e["state"] == MENU, f"SELECT saca del nivel {level} sin haberlo vencido")
         e["reach"] = level
+        e.press("SELECT", 20)
+        check(e["state"] == MENU, "la primera pulsación de SELECT ya sale")
         e.press("SELECT", 90)
         check(e["state"] == BOARD and not e["split_on"], f"desde el nivel {level} no sale el tablero (estado {e['state']})")
-        check(shows(g, CELL_LEVEL.index(level - 1)) == "vencida" and T("SELECT A VOICE") in text(g), "el tablero sale roto")
+        check(shows(g, CELL_LEVEL.index(level - 1)) == "vencida" and T("SELECT A STAGE") in text(g), "el tablero sale roto")
         e.press("A", 45)
         wait_play(g)
         check(e["world"] == level and not e["mus_paused"], "del tablero no se entra en el nivel que toca")
@@ -360,9 +363,62 @@ def test_select(g, states):
     new_game(g, states)
     e["reach"], e["open_levels"] = 9, 14
     win(g, 9)
-    e.press("START", 90)
+    check((e["state"], e["sc_now"]) == (STORY, e.symbols["SC_bridge1"]), f"tras el Maestro no sale el puente: estado {e['state']}")
+    e.press("START", 90)                            # el puente
+    e.press("START", 90)                            # la melodía
     check((e["state"], e["reach"]) == (MAP, 10), f"tras el décimo: estado {e['state']}, reach {e['reach']}")
 
 
-GROUPS = [(test_states,), (test_cursor, test_tenth, test_enter), (test_unveil, test_flow), (test_gameover, test_from_menu),
+VBLANK_LIMIT = 2250      # ciclos desde que entra la NMI hasta la última escritura en $2007; el vblank NTSC dura 2273
+
+
+def test_vblank(g, states):
+    """Lo que la NMI sube en cada cuadro cabe en el vblank: en el tablero, en el mapa y andando por un nivel."""
+    e, sym = g.e, g.e.symbols
+    cpu = Cpu(sym["BANK_STORY"])
+    worst = [0, b""]
+
+    def cost(ram):
+        cpu.mem[:0x800] = ram
+        cpu["nmi_ready"], cpu["ppu_busy"] = 1, 0
+        cpu.call("nmi", stop="cli")
+        return cpu.io.get(0x2007, 0)
+
+    def look():
+        if e["nmi_ready"] and e["ppumask"] and not e["ppu_busy"]:
+            ram = bytes(e.ram[i] for i in range(0x800))
+            took = cost(ram)
+            if took > worst[0]:
+                worst[:] = took, ram
+    run = g.run
+
+    def spy(frames, *buttons):
+        for _ in range(frames):
+            run(1, *buttons)
+            look()
+    g.run, seen = spy, {}
+    try:
+        test_unveil(g, states)
+        test_flow(g, states)          # aquí sale lo más caro: la paleta y cinco filas de la cara vencida
+        seen["tablero"], board = worst[0], worst[1]
+        worst[:] = 0, b""
+        test_map_walk(g, states)
+        seen["mapa"] = worst[0]
+        worst[:] = 0, b""
+        e.load(start_level(g, states, 1))
+        travel(g, 900)                # por el aire: suben columnas
+        seen["nivel"] = worst[0]
+    finally:
+        g.run = run
+    check(max(seen.values()) <= VBLANK_LIMIT, f"se sale del vblank: {seen}")
+    check(min(seen.values()) > 600, f"no se ha medido nada: {seen}")
+    # el medidor nota lo que cuesta de más: una fila de 20 baldosas en el peor cuadro del tablero ya no cabe
+    more = bytearray(board)
+    at = sym["vram_buf"] + more[sym["vram_len"]]
+    more[at:at + 24] = bytes([0x20, 0x00, 20]) + bytes(20) + bytes(1)
+    check(cost(bytes(more)) > VBLANK_LIMIT, f"con 20 baldosas más el medidor dice {cost(bytes(more))}")
+    return ", ".join(f"{k} {v}" for k, v in seen.items())
+
+
+GROUPS = [(test_vblank,), (test_states,), (test_cursor, test_tenth, test_enter), (test_unveil, test_flow), (test_gameover, test_from_menu),
           (test_map, test_map_walk, test_select)]

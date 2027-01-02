@@ -54,14 +54,16 @@ def test_codec(g, states):
             cpu[name] = value
         cpu.call("song_make")
         return tuple(n + 1 for n in cpu.mem[at:at + 10])
-    games = [(reach, dif, tanks, 0, 1) for reach in range(1, 15) for dif in range(3) for tanks in range(10)]
-    games += [(reach, chance.randrange(3), chance.randrange(10), chance.randrange(256), chance.randrange(8) * 2 + 1)
+    games = [(reach, dif, tanks, 0, 1) for reach in range(1, 15) for dif in range(3) for tanks in range(5)]
+    games += [(reach, chance.randrange(3), chance.randrange(5), chance.randrange(256), chance.randrange(8) * 2 + 1)
               for reach in range(1, 15) for _ in range(60)]
     for game in games:
         notes = make(game)
         check(notes == melody(*game), f"{game} canta {notes} y no {melody(*game)}")
         ok = game[0] <= cpu.sym["LEVEL_COUNT"] and valid(game[0], game[3], game[4])
         check(read(notes) == (game if ok else 0), f"{game} se lee {read(notes)}")
+    for tanks in range(5, 10):             # una contraseña de cuando cabían 9: vale, con 4
+        check(read(melody(1, NORMAL, tanks)) == (1, NORMAL, 4, 0, 1), f"{tanks} botes se leen {read(melody(1, NORMAL, tanks))}")
     for game in ((0, 0, 0, 0, 1), (cpu.sym["LEVEL_COUNT"] + 1, 0, 0, 0, 1)):
         check(not read(melody(*game)), f"{game} vale")
     check(not read(encode(1 << 16 | 30 << 11)), "vale una dificultad que no existe")
@@ -203,7 +205,7 @@ def test_continue(g, states):
     for dif, tanks, pages, suits, reach in ((NORMAL, 0, 0, 1, 1), (EASY, 3, 1, 3, 2), (HARD, 9, 5, 15, 7)):
         sing(g, states, melody(reach, dif, tanks, pages, suits))
         got = [e[k] for k in ("state", "reach", "dif", "tanks", "pages", "suits", "lives", "crystals", "checkpoint")]
-        check(got == [BOARD, reach, dif, tanks, pages, suits, 3, 0, 0], f"CONTINUE deja {got}")
+        check(got == [BOARD, reach, dif, min(tanks, 4), pages, suits, 3, 0, 0], f"CONTINUE deja {got}")
     sing(g, states, melody(1, NORMAL))
     next_level(g)
     check((e["world"], e["voice_count"], e["hp"]) == (1, 1, 16), "no empieza el nivel 2")

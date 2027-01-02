@@ -43,7 +43,10 @@ boot:
 .include "blocks.asm"
 .include "foelib.asm"
 .include "menu.asm"
-.include "../build/gen/title.asm"     ; la portada en español: en el banco de la historia no le queda sitio
+
+.bank BANK_TEXT, $8000
+.include "../build/gen/title.asm"
+.include "hints.asm"
 
 .bank BANK_STORY, $A000
 .include "screens.asm"

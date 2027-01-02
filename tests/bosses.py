@@ -26,6 +26,12 @@ def place(e, aria=None, boss=None):
         e["boss_x", 2] = CAM + boss
 
 
+def active_row(e, rage, calm, fury, near):
+    """La fila de ataques que toca con Aria y el jefe donde están: en la furia, otra si está a menos de 80 px."""
+    middle = e["boss_x", 2] + sym(e, "boss_hit") + (sym(e, "boss_hit", 2) >> 1) - 5
+    return calm if not rage else near if abs(e["px", 2] - middle) < 80 else fury
+
+
 def lasts(g, state, hold_hp=True, limit=200):
     """Cuadros que quedan en ese estado, contando el de entrada."""
     n = 0

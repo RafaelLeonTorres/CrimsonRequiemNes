@@ -1,19 +1,19 @@
 ; Nivel 7: The Ember Foundry, la fundición
 
-; 0 - el agua del acueducto llega hecha vapor; lava de 9 con el techo bajo (WATER)
+; 0 - el agua del acueducto llega hecha vapor; una cuba tras una reja para probar la gota y lava de 7 con el techo bajo (WATER)
 chunk
 ################
 #i'bb#bb!!bbb!!b
 #i'bb#gb!!bvb!!b
 #i'bb#bbABbbbABb
 #i'bb#bbGSbbbGSb
-#I'Cb###########
-#''bb###########
-#'bbbbbbbbbbbbbb
-#bb9bbgbbbbbgbbb
-#bPbbbbbbbbbbbbb
-mmmmmwwwwwwwwwmm
-#####aaaaaaaaa##
+###Cb###########
+###bb###########
+###bbbbbbbbbbbbb
+#b#9bbgbbbbbgbbb
+#bRPbbbbbbbbbbbb
+mwmmmmmwwwwwwwmm
+#a#####aaaaaaa##
 ################
 end
 

@@ -53,6 +53,7 @@ ring_k    = level_vars+12
 pattern:
     .byte B_RAISE, B_INHALE, B_CROUCH, B_INHALE, B_RAISE, B_CROUCH, B_INHALE, B_RAISE
     .byte B_WARN, B_RAISE, B_INHALE, B_CROUCH, B_RAISE, B_WARN, B_INHALE, B_CROUCH
+    .byte B_WARN, B_CROUCH, B_RAISE, B_INHALE, B_WARN, B_RAISE, B_CROUCH, B_INHALE      ; furia con Aria cerca
 
 bank_start:
     lda dif
@@ -61,6 +62,8 @@ bank_start:
     lda #EASE_LIFE
     jsr boss_life
 @life:
+    lda #$04              ; violeta: sobre el cielo rojo, el jefe al rojo no se ve
+    sta boss_tint
     lda #V_FIRE
     sta boss_elem
     lda #$07                ; el horno: contra el negro, su contorno no se vería
@@ -210,12 +213,7 @@ b_idle:
 @wait:
     dec boss_timer
     bne @done
-    lda boss_rage
-    asl a
-    asl a
-    asl a
-    ora boss_attack
-    tax
+    jsr boss_turn
     lda boss_attack
     clc
     adc #1
@@ -229,7 +227,12 @@ b_idle:
     ldy #30
 @set:
     sty boss_timer
-    lda #SFX_ALERT
+    ldx #SFX_ALERT
+    cmp #B_CROUCH         ; salta hacia Aria
+    bne @sound
+    ldx #SFX_ALERT_CHARGE
+@sound:
+    txa
     jmp play_sfx
 @done:
     rts

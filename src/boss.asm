@@ -82,6 +82,8 @@ boss_start:
     dex
     bpl @vars
     jsr clear_ebullets    ; las del nivel ya no tienen su tabla a la vista
+    lda #$06              ; el cielo de la furia: rojo, salvo que el banco ponga otro
+    sta boss_tint
     lda #48
     jsr boss_life
     lda #B_INTRO
@@ -91,6 +93,20 @@ boss_start:
     lda hud_dirty
     ora #HUD_D_STATUS
     sta hud_dirty
+    ldx loan              ; su nombre, mientras entra; en un portal es el jefe de su nivel
+    dex
+    bpl @number
+    ldx world
+@number:
+    cpx #14
+    bcs @unnamed
+    txa
+    clc
+    adc #HINT_BOSS
+    jsr hint_show
+    lda boss_timer
+    sta hint_t
+@unnamed:
     lda level_boss_chr
     jsr chr_foes
     lda level_boss_song
@@ -116,6 +132,16 @@ boss_life:
     lsr a
     lsr a
     sta boss_half         ; la barra son 16 medias celdas
+    ldx loan              ; un jefe prestado por la sala de portales ya está vencido: tres octavos menos
+    beq @own
+    lda tmp
+    lsr a
+    eor #$FF
+    sec
+    adc boss_hp           ; quita el octavo y deja C=1
+    sbc tmp
+    sta boss_hp
+@own:
     ldx dif
     dex
     bne @half             ; en EASY, tres cuartos
@@ -144,9 +170,9 @@ b_rage:
     beq @over
     ldy #$0C
     lda boss_timer
-    and #4
+    and #8                ; menos de 4 destellos por segundo
     beq @sky
-    ldy #$06
+    ldy boss_tint
 @sky:
     tya
     jmp boss_sky
@@ -156,7 +182,7 @@ b_rage:
     sta boss_state
     lda #24
     sta boss_timer
-    lda #$06
+    lda boss_tint
     jmp boss_sky
 
 b_dying:
@@ -272,6 +298,40 @@ boss_gravity:
     clc
     rts
 
+TURN_NEAR = 80                 ; px de centro a centro: menos es «cerca»
+
+; X = la entrada de pattern que toca (fila * 8 + turno): la 0 en calma; en la furia, la 1 con Aria lejos y la 2 cerca
+boss_turn:
+    ldx boss_rage
+    beq @row
+    jsr boss_face         ; deja en tmp la x de Aria centrada en el jefe
+    ldx #1
+    lda px
+    sec
+    sbc tmp
+    tay
+    lda px+1
+    sbc tmp+1
+    beq @right
+    cmp #$FF
+    bne @row
+    cpy #256-TURN_NEAR+1
+    bcc @row
+    inx
+    bne @row
+@right:
+    cpy #TURN_NEAR
+    bcs @row
+    inx
+@row:
+    txa
+    asl a
+    asl a
+    asl a
+    ora boss_attack
+    tax
+    rts
+
 ; Mira hacia Aria.
 boss_face:
     lda boss_hit+2        ; centro de la caja, menos media Aria
@@ -359,6 +419,7 @@ boss_damage:
     sta boss_flash
     lda shot_k
     sta boss_by
+    jsr hit_stop
     lda hud_dirty
     ora #HUD_D_STATUS
     sta hud_dirty
@@ -382,8 +443,7 @@ boss_damage:
     lda #SFX_BLAST
     jmp play_sfx
 @hit:
-    lda #SFX_HIT
-    jmp play_sfx
+    jmp hit_sound
 @die:
     lda boss_more
     beq boss_fall

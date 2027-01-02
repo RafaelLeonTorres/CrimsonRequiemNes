@@ -7,6 +7,9 @@ gameover_text:
     .byte $22, $88
     .text "SELECT STAGES", $FF
     .byte 0
+made_text:                ; el primer Centinela estaba vacío: se hizo para ella
+    .ctext $22C6, "IT WAS MADE FOR YOU."
+    .byte 0
 cells_text:
     .ctext $22C6, "TWO MORE LIFE CELLS"
     .byte 0
@@ -48,6 +51,8 @@ load_text_palette:
 
 title_enter:
     jsr screen_begin
+    lda #BANK_TEXT
+    jsr bank_a
     lda #$20
     ldx #$00
     jsr ppu_addr
@@ -65,6 +70,8 @@ title_enter:
     inc ptr+1
     dex
     bne @copy
+    lda #BANK_PLAY
+    jsr bank_a
     lda #<pal_title
     sta ptr
     lda #>pal_title
@@ -360,6 +367,10 @@ victory_enter:
     lda world             ; lo que se gana y no es una voz, la primera vez: en el 7 la vida, en el 8 la carga, en el 9 su propia voz y en el 10 el órgano
     cmp reach
     bne @count
+    ldx #<made_text
+    ldy #>made_text
+    cmp #0
+    beq @gift
     ldx #<cells_text
     ldy #>cells_text
     cmp #6
@@ -425,6 +436,18 @@ end_update:
     jmp intro_enter
 @victory:
     jsr fade_out
+    lda world             ; vencido el Maestro por primera vez: adónde ha ido, y después lo que sigue
+    cmp #9
+    bne @next
+    cmp reach
+    bne @next
+    lda #MUS_INTRO
+    jsr play_music
+    lda #SC_bridge1
+    ldx #SC_bridge1+1
+    ldy #SCR_NEXT
+    jmp story_play
+@next:
     jmp next_world
 @board:
     jsr continue_life

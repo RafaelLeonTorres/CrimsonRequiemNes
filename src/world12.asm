@@ -260,7 +260,7 @@ hit_W:
     clc
     rts
 
-; ---------------------------------------------------------- X, cirio: aviva la llama y suelta una gota que rueda
+; ---------------------------------------------------------- X, cirio: aviva la llama y derrama dos gotas que ruedan, una a cada lado
 ; o_timer: el ciclo; los últimos WAX_WARN cuadros avisa
 X_HP   = 2
 X_DMG  = 2
@@ -286,6 +286,20 @@ upd_X:
     lda #0
     sta o_timer,x
     jsr foe_face
+    jsr wax_side          ; hacia ella y también a la espalda del cirio: ya no vale ponerse detrás
+    jsr wax_turn
+    jsr wax_side
+    jmp wax_turn
+@done:
+    rts
+
+wax_turn:
+    lda o_dir,x
+    eor #1
+    sta o_dir,x
+    rts
+
+wax_side:
     lda #0
     sta tmp
     sta tmp+2
@@ -320,7 +334,6 @@ upd_X:
     sta e_time,x
 @full:
     ldx obj_i
-@done:
     rts
 
 drw_X:

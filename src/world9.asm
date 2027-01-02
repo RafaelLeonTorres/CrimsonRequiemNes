@@ -228,7 +228,7 @@ upd_D:
     inc o_state,x
     lda #GARGOYLE_WARN
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @warn:
     dec o_timer,x
@@ -396,7 +396,7 @@ upd_N:
     inc o_state,x
     lda #CHAND_WARN
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @shake:
     dec o_timer,x

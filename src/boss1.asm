@@ -24,6 +24,7 @@ B_LEAP   = 7          ; salto hacia Aria: se pasa por debajo derrapando
 pattern:
     .byte B_SHOOT, B_SHOCK, B_WARN, B_SHOOT, B_WARN, B_SHOCK, B_SHOOT, B_SHOCK
     .byte B_LEAP, B_SHOOT, B_LEAP, B_WARN, B_SHOCK, B_LEAP, B_SHOOT, B_WARN
+    .byte B_LEAP, B_SHOCK, B_SHOOT, B_LEAP, B_SHOCK, B_WARN, B_LEAP, B_SHOOT      ; furia con Aria cerca
 PATTERN_LEN = 8
 ; alturas sobre boss_y: 36 bajo (se salta), 8 alto (no saltes), 22 medio (agáchate)
 volley:
@@ -31,6 +32,12 @@ volley:
     .byte 22, 36, 22
 
 bank_start:
+    lda dif
+    cmp #2                ; HARD
+    beq @life
+    lda #32               ; en EASY y NORMAL, menos vida: es el primer combate y solo hay CRIMSON
+    jsr boss_life
+@life:
     lda #$0C              ; la arena se oscurece
     jsr boss_sky
     lda #<(MAX_X-16)
@@ -99,12 +106,7 @@ b_idle:
     jsr boss_face
     dec boss_timer
     bne @done
-    lda boss_rage         ; la fila depende de la furia
-    asl a
-    asl a
-    asl a
-    ora boss_attack
-    tax
+    jsr boss_turn
     lda boss_attack
     clc
     adc #1

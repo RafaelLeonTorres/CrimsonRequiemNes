@@ -10,6 +10,7 @@ PEEK = [4, 4, 24, 44, 8, 6, 16, 14]           # asomando la cabeza: se le pega e
 PERCHED = 96                                  # boss_y encima de un muelle
 CALM = [AIM, SWELL, FOAM, AIM, FOAM, SWELL, AIM, FOAM]
 FURY = [ARMS, FOAM, SWELL, AIM, ARMS, FOAM, SWELL, AIM]
+CLOSE = [ARMS, SWELL, FOAM, AIM, ARMS, SWELL, FOAM, AIM]      # furiosa y con Aria cerca
 
 
 def var(e, name):
@@ -36,6 +37,7 @@ def attack(g, states, turn, rage=0, aria=20, boss=192, y=148):
     stand(e, aria, y)
     e["boss_x", 2] = CAM + boss                 # ha nadado mientras tanto
     poke(e, "hop", 0)
+    e["boss_attack"] = active_row(e, rage, CALM, FURY, CLOSE).index((FURY if rage else CALM)[turn])
     g.run(1)
     check(e["boss_state"] == (FURY if rage else CALM)[turn], f"el turno {turn} saca el estado {e['boss_state']}")
     return e
@@ -79,7 +81,7 @@ def places(g, name):
 
 def test_order(g, states):
     """Los turnos de las dos fases, dando la vuelta, con 32 de reposo en calma y 24 furiosa."""
-    for rage, turns in ((0, CALM), (1, FURY)):
+    for rage, turns, x in ((0, CALM, 192), (1, FURY, 192), (1, CLOSE, 40)):
         arena(g, states, 6)
         e = g.e
         e["boss_rage"], e["boss_attack"], e["boss_state"], e["boss_timer"] = rage, 0, IDLE, 1
@@ -88,6 +90,8 @@ def test_order(g, states):
             calm_down(e)
             stand(e, 20)
             before = e["boss_state"]
+            if before == IDLE and e["boss_timer"] == 1:
+                e["boss_x", 2] = CAM + x
             g.run(1)
             now = e["boss_state"]
             if before == IDLE and now != IDLE:
@@ -505,6 +509,7 @@ def test_rage_midway(g, states):
     e["boss_attack"] = 1
     for _ in range(24):
         calm_down(e)
+        stand(e, 8)                                   # lejos: la fila de siempre
         g.run(1)
     where = x_of(e)                                   # ha nadado durante el reposo
     check(e["boss_state"] == FOAM and e["boss_dir"] == (where >= 104), f"estado {e['boss_state']}")

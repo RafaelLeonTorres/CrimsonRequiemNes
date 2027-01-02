@@ -37,12 +37,12 @@ end
 ; 2 - canal largo con dos anguilas: la de arriba estorba al saltar el murete
 chunk
 ################
-)i(=========)i(=
-=I===========I==
-=I===========I==
-=I===========I==
-=I===========I==
-mmwwwwwwwwwwwmmm
+)i(===#w$#==)i(=
+=I====#aa#===I==
+=I====#aa#===I==
+=I====#aa#===I==
+=I====#aa#===I==
+mmwwwwwaawwwwmmm
 ##aaaaOaaaaaa###
 ##aaCaaaaaCaa###
 ##aaaaamaaaam###
@@ -132,7 +132,7 @@ chunk
 ===I=======I====
 mm=I=======I====
 ##=I===C=C=I==K=
-##=I=N=...=I=Nmm
+##=I=NU...=I=Nmm
 ##mmmmm...mmmm##
 #######...######
 #######...######
@@ -145,10 +145,10 @@ chunk
 (=)###########(=
 ===######(==)#==
 ===#(==)#====R==
-===#====R==C=R==
+===#===~R==C=R==
 ===R==C=R====R=Z
 =9=R====R=N=~mmm
-===R=Y=~mmmm####
+===R=Y=mmmmm####
 ==~mmmm#########
 mm##############
 ####(==)##(==)##
@@ -169,7 +169,7 @@ mmm<<<<<<<<<<mmm
 ###,,,,,Q,,,,###
 ###,,aam,,,,m###
 ###,,aa#,,,,####
-###,,aU#X,,Z####
+###,,aa#X,,Z####
 ################
 end
 

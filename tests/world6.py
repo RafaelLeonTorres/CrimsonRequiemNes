@@ -6,7 +6,7 @@ from foes import *  # noqa: F401,F403
 LEVEL = 6
 WET = ["." * 32] * 4 + ["#" * 8 + "w" * 14 + "#" * 10] * 7 + ["#" * 32] * 2     # un foso de agua de la columna 8 a la 21
 POOL = (STAGE + 8) * 16
-SFX = ("CLINK", "ALERT", "DROP", "BLADE", "ZAP")
+SFX = ("CLINK", "ALERT", "ALERT_CHARGE", "DROP", "BLADE", "ZAP")
 
 
 def lay(g, name, cells):
@@ -323,7 +323,7 @@ def test_frog(g, states):
             check(len(path) == 19 and path[-1] == (19 * sign, 160) and min(ys) == 148, f"el corto {short} dura {len(path)} y acaba en {path[-1]}, sube a {min(ys)}")
         x = left(read)
         heard = sounds(g, 60, px=x - dx)
-        check(heard["ALERT"] == [25], f"croa en {heard['ALERT']}")
+        check(heard["ALERT_CHARGE"] == [25], f"croa en {heard['ALERT_CHARGE']}")
         stage(g, states, LEVEL)
         read = foe(g, "Y", dx, o_aux=2)
         path = jump(g, read, px=left(read) - dx)

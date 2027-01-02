@@ -29,6 +29,24 @@ reset:
 @vb2:
     bit PPUSTATUS
     bpl @vb2
+    ; PAL y Dendy van a 50 Hz: cuántas vueltas de 12 ciclos hay de un vblank al siguiente (entre 256: NTSC 9, PAL 10, Dendy 11)
+    ldx #0
+    ldy #0
+@vb3:
+    inx
+    bne @same
+    iny
+@same:
+    bit PPUSTATUS
+    bpl @vb3
+    cpy #15               ; se leyó justo al saltar el aviso y se perdió: son dos cuadros
+    bcc @one
+    tya
+    lsr a
+    tay
+@one:
+    cpy #10
+    rol tv_pal            ; 1 = 50 Hz
     lda #1
     sta rng_seed
     lda #BANK_PLAY
@@ -249,6 +267,14 @@ nmi:
 @sound:
     cli                   ; el sonido puede alargarse más allá del marcador
     jsr audio_tick
+    lda tv_pal
+    beq @tempo
+    dec tv_skip
+    bpl @tempo
+    lda #4
+    sta tv_skip
+    jsr audio_tick        ; a 50 Hz, seis pasos de música cada cinco cuadros
+@tempo:
     lda mmc_sel
     sta MMC_SEL
     lda #0

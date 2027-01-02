@@ -3,7 +3,7 @@ from game import *  # noqa: F401,F403
 
 SINGERS = [32, 64, 96, 128, 160, 192]          # x de cada cantora; la última es Aria
 SENTINELS = [16, 64, 112, 160, 208]
-VOICE_COLOR = (0x27, 0x21, 0x2A, 0x38, 0x12)      # fuego, hielo, viento, trueno, agua
+VOICE_COLOR = (0x27, 0x21, 0x2A, 0x28, 0x12)      # fuego, hielo, viento, trueno, agua
 RED = 0x16                                        # el vestido de siempre
 
 

@@ -314,7 +314,7 @@ upd_Y:
     inc o_state,x
     lda #FROG_CROAK
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 @hop:
     inc o_aux,x

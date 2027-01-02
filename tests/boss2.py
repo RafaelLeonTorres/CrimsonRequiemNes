@@ -7,6 +7,7 @@ EB_OWN = 3
 LOWERED = [4, 14, 24, 34, 5, 16, 22, 32]
 CALM = [RAISE, INHALE, CROUCH, INHALE, RAISE, CROUCH, INHALE, RAISE]
 FURY = [WARN, RAISE, INHALE, CROUCH, RAISE, WARN, INHALE, CROUCH]
+CLOSE = [WARN, CROUCH, RAISE, INHALE, WARN, RAISE, CROUCH, INHALE]      # furiosa y con Aria cerca
 WARNING = {RAISE: 36, INHALE: 30, CROUCH: 30, WARN: 30}
 # la caja de cada bala: dx, dy, ancho, alto, daño
 BOXES = [(0, 8, 16, 24, 3), (0, 0, 16, 16, 3), (0, 8, 16, 8, 2), (0, 2, 8, 12, 3), (0, 2, 8, 12, 3)]
@@ -23,7 +24,7 @@ def attack(g, states, state, rage=0, aria=40, boss=180):
     stand(e, aria)
     e["boss_x", 2] = CAM + boss
     g.run(3)
-    turns = FURY if rage else CALM
+    turns = active_row(e, rage, CALM, FURY, CLOSE)
     e["boss_rage"], e["boss_attack"], e["boss_state"], e["boss_timer"] = rage, turns.index(state), IDLE, 1
     e["hp"], e["invuln"] = e["max_hp"], 0
     stand(e, aria)
@@ -92,7 +93,7 @@ def test_intro(g, states):
 
 def test_order(g, states):
     """Los turnos de las dos fases, dando la vuelta, con 48 de reposo en calma y 24 furioso."""
-    for rage, turns in ((0, CALM), (1, FURY)):
+    for rage, turns, x in ((0, CALM, 200), (1, FURY, 200), (1, CLOSE, 40)):
         arena(g, states, 2)
         e = g.e
         e["boss_rage"], e["boss_attack"], e["boss_state"], e["boss_timer"] = rage, 0, IDLE, 1
@@ -101,6 +102,8 @@ def test_order(g, states):
             safe(e)
             stand(e, 20)
             before = e["boss_state"]
+            if before == IDLE and e["boss_timer"] == 1:
+                e["boss_x", 2] = CAM + x                    # lejos o encima: de ahí sale la fila
             g.run(1)
             now = e["boss_state"]
             if before == IDLE and now != IDLE:
@@ -527,7 +530,7 @@ def test_rage(g, states):
                 break
         check(e["boss_state"] == WARN, f"dif {dif}: el primer ataque furioso es {e['boss_state']}")
         g.run(2)
-        check(e.ram[e.symbols["pal_buf"] + 30] == 0x17 and e.ram[e.symbols["pal_buf"]] == 6, "el cielo no se queda rojo")
+        check(e.ram[e.symbols["pal_buf"] + 30] == 0x17 and e.ram[e.symbols["pal_buf"]] == 4, "el cielo no se queda violeta")
         notes.append(at)
     return f"umbrales {notes}"
 

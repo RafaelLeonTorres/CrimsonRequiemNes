@@ -378,7 +378,7 @@ turn:
     lda #224
 @in:
     sta sg_x,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @done:
     rts
@@ -603,7 +603,7 @@ chord:
 @snap:
     and #$E0
     sta gap
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @fall:
     cmp #CHORD_GO

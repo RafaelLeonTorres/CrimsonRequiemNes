@@ -413,6 +413,8 @@ collect:
     lda page_bit-1,x
     ora pages
     sta pages
+    lda #HINT_PAGE
+    jsr hint_show
 @chime_life:
     lda #SFX_LIFE
     jmp play_sfx
@@ -506,8 +508,7 @@ obj_damage:
     sta o_hp,y
     lda #8
     sta o_flash,y
-    lda #SFX_HIT
-    jsr play_sfx
+    jsr hit_sound
     clc
     rts
 @die:

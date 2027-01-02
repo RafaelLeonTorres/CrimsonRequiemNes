@@ -1,6 +1,7 @@
 """La música: lo que pide el plan (compases, Dies irae, eco, choques) y que el motor la toca entera sin desincronizarse."""
 import audio
-from game import check
+from cpu import Cpu
+from game import ROOT, SUFFIX, Emu, check
 
 CHANNELS = ("p1", "p2", "tri", "noise")
 PITCH = {n: i for i, n in enumerate(audio.NAMES)}
@@ -167,6 +168,24 @@ def test_lengths(g, states):
     check(len(set(data.values())) == len(data), "dos efectos iguales")
 
 
+def test_alerts(g, states):
+    """Un aviso de enemigo no lo tapan el disparo ni el cristal, lleguen antes o después; la herida sí."""
+    cpu = Cpu(g.e.symbols["BANK_STORY"])
+    sym = cpu.sym
+
+    def sounds(*names):
+        cpu.mem[sym["sfx_on"]:sym["sfx_on"] + 2] = bytes(2)
+        for name in names:
+            cpu.call("play_sfx", a=sym[f"SFX_{name}"])
+        return cpu.mem[sym["sfx_ptr"]] | cpu.mem[sym["sfx_ptr"] + 1] << 8
+    for alert in ("ALERT", "ALERT_FALL", "ALERT_CHARGE"):
+        for other in ("SHOOT", "CRYSTAL"):
+            for pair in ((alert, other), (other, alert)):
+                check(sounds(*pair) == sym[f"sfx_{alert}"], f"{pair}: el aviso se pierde")
+        check(sounds(alert, "HURT") == sym["sfx_HURT"], f"{alert} tapa la herida")
+    check(audio.SONGS["HEART"]["loop"] is True, "el tema de The Heart no se repite")
+
+
 def play(g, states, name):
     """Lo que hace play_music, escrito desde fuera, y dos vueltas en la consola."""
     e, song = g.e, Song(g, name)
@@ -231,5 +250,29 @@ def test_play_end(g, states):
         play(g, states, name)
 
 
-GROUPS = [[test_compases, test_dies_irae, test_echo, test_clashes, test_boss_song, test_board_songs, test_lengths, test_play_story],
-          [test_play_levels], [test_play_end]]
+def test_pal(g, states):
+    """A 50 Hz la música va al mismo paso que a 60: en 10 segundos de consola avanza lo mismo, con un 2 % de margen.
+    Va sola en su grupo: el núcleo es uno por proceso, y arrancar otra consola deja inservible la de las demás."""
+    e = g.e
+    if g.core != "fceumm":              # solo FCEUmm deja elegir la región; en los otros la consola es NTSC
+        return f"omitido en {g.core}"
+    rom, symbols = ROOT / "build" / f"crimson_requiem{SUFFIX}.nes", ROOT / "build" / f"symbols{SUFFIX}.txt"
+    rates = {}
+    for region, fps in (("NTSC", 60.0988), ("PAL", 50.007), ("Dendy", 50.007)):
+        other = Emu(g.core, rom, symbols, {"fceumm_region": region})
+        other.run(60)
+        check(other["tv_pal"] == (region != "NTSC"), f"{region}: la consola se toma por {other['tv_pal']}")
+        ticks, before = 0, other["mus_frame"]
+        for _ in range(500):
+            other.run(1)
+            now = other["mus_frame"]
+            ticks += (now - before) % (16 * other["mus_tempo"])
+            before = now
+        rates[region] = ticks / (500 / fps)
+    slow = {r: round(v, 1) for r, v in rates.items() if abs(v / rates["NTSC"] - 1) > 0.02}
+    check(not slow, f"pasos de música por segundo {slow}, en NTSC {rates['NTSC']:.1f}")
+    return ", ".join(f"{r} {v:.1f}" for r, v in rates.items())
+
+
+GROUPS = [[test_compases, test_dies_irae, test_echo, test_clashes, test_boss_song, test_board_songs, test_lengths, test_alerts, test_play_story],
+          [test_play_levels], [test_play_end], [test_pal]]

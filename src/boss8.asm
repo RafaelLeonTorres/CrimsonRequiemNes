@@ -374,7 +374,8 @@ b_idle:
     sta boss_timer
     lda #248
     sta sh_x
-    jmp alert
+    lda #SFX_ALERT_FALL
+    jmp play_sfx
 @other:
     cmp #B_SPIN
     bne @raise
@@ -532,6 +533,9 @@ b_hands:
     lda mus_frame
     cmp #HAND_HIT
     bcc @done
+    cmp #HAND_HIT+2       ; a 50 Hz la música salta cuadros: el golpe puede caer en el siguiente
+    bcs @late
+    lda shake
     bne @late
     lda #12
     sta shake

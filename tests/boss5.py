@@ -7,6 +7,7 @@ CROUCHED = [4, 12, 24, 36, 5, 16, 22, 32]
 LIT = [0x08, 0x28, 0x38]
 CALM = [SKY, AIM, HUM, SKY, AIM, HUM, AIM, SKY]
 FURY = [ORB, SKY, AIM, HUM, ORB, AIM, SKY, HUM]
+CLOSE = [ORB, AIM, SKY, HUM, ORB, SKY, AIM, HUM]      # furiosa y con Aria cerca
 RODS = (8, 104, 200)                         # boss_x bajo cada varilla; su centro, 16 más allá
 HIDDEN = 65536 - 64
 
@@ -35,6 +36,7 @@ def attack(g, states, turn, rage=0, aria=20, boss=200, voice=CRIMSON, dif=NORMAL
     place(e, aria)
     e["boss_rage"], e["boss_attack"], e["boss_state"], e["boss_timer"] = rage, turn, IDLE, 1
     e["hp"], e["invuln"] = 16, 0
+    e["boss_attack"] = active_row(e, rage, CALM, FURY, CLOSE).index((FURY if rage else CALM)[turn])
     g.run(1)
     check(e["boss_state"] == (FURY if rage else CALM)[turn], f"el turno {turn} saca el estado {e['boss_state']}")
     return e
@@ -81,7 +83,7 @@ def shows(g, pose):
 def test_order(g, states):
     """Los turnos de las dos fases en las tres dificultades; 24 cuadros de pie, y la centella solo furiosa."""
     for dif in (EASY, NORMAL, HARD):
-        for rage, turns in ((0, CALM), (1, FURY)):
+        for rage, turns, x in ((0, CALM, 200), (1, FURY, 200), (1, CLOSE, 80)):
             arena(g, states, 5, dif=dif)
             e = g.e
             e["boss_rage"], e["boss_attack"], e["boss_state"], e["boss_timer"] = rage, 0, IDLE, 1
@@ -90,6 +92,8 @@ def test_order(g, states):
                 e["invuln"] = 60
                 place(e, 60)
                 before = e["boss_state"]
+                if before == IDLE and e["boss_timer"] == 1:
+                    e["boss_x", 2] = CAM + x
                 g.run(1)
                 now = e["boss_state"]
                 if before == IDLE and now != IDLE:

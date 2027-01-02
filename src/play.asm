@@ -130,14 +130,34 @@ play_update:
     bne @go
     lda pressed
     and #BTN_START
-    beq @go
+    beq @select
     jmp menu_enter
+@select:
+    lda pressed
+    and #BTN_SELECT
+    beq @go
+    jsr voice_next
 @go:
+    lda stop_t            ; golpe fuerte: la acción se congela; la música y la pantalla siguen
+    beq @move
+    dec stop_t
+    lda pressed
+    ora stop_keys
+    sta stop_keys
+    jsr hud_update
+    jmp draw_all
+@move:
+    lda pressed
+    ora stop_keys
+    sta pressed
+    lda #0
+    sta stop_keys
     jsr player_update
     lda respawn_flag
     beq @alive
     jmp respawn
 @alive:
+    jsr tips_update
     jsr camera_update
     jsr level_stream
     jsr blocks_update
@@ -157,6 +177,7 @@ play_update:
     lda #ENERGY_FULL
     sta energy
 @hud:
+    jsr hud_watch
     jsr hud_update
     jmp draw_all
 @done:
@@ -209,8 +230,15 @@ respawn:
     sta door_x+1
     lda #FINAL_Y
     sta door_y
-    lda #0
-    sta boss_part
+    lda boss_state        ; en EASY y NORMAL el combate se reanuda en la fase alcanzada: bank_start del 14 la lee
+    beq @lost             ; murió antes de que empezara: vale la anterior
+    ldx #0
+    lda dif
+    cmp #2                ; HARD
+    beq @phase
+    ldx boss_rage
+@phase:
+    stx boss_part
 @lost:
     jsr loan_end
     dec lives
@@ -394,3 +422,37 @@ camera_clamp:
     sta cam_x+1
 @done:
     rts
+
+; Los golpes cargados y los especiales congelan la acción un instante.
+hit_stop:
+    lda shot_k
+    lsr a
+    bcc freeze_done
+    lda #STOP_HIT
+; A = cuadros que se congela la acción. El nivel 8 va al compás de la música: saltarse cuadros lo descuadra.
+freeze:
+    sta stop_t
+    lda loan
+    bne @level
+    lda world
+    clc
+    adc #1
+@level:
+    cmp #8
+    bne freeze_done
+    lda #0
+    sta stop_t
+freeze_done:
+    rts
+
+; El golpe al punto débil suena distinto.
+hit_sound:
+    lda weak_hit
+    beq @plain
+    lda #0
+    sta weak_hit
+    lda #SFX_WEAK
+    jmp play_sfx
+@plain:
+    lda #SFX_HIT
+    jmp play_sfx

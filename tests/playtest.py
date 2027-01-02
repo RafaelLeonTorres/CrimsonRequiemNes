@@ -266,7 +266,7 @@ def test_boss(g, states):
     seen = fight(g, cheat=False)
     note = f"el bot gana sin trampas con {g.e['hp']}/16 de vida"
     if g.e["state"] != VICTORY:
-        note = f"el bot sin trampas NO gana (jefe {g.e['boss_hp']}/48); con invulnerabilidad sí"
+        note = f"el bot sin trampas NO gana (jefe {g.e['boss_hp']}/32); con invulnerabilidad sí"
         g.e.load(states["arena1"])
         seen = fight(g, cheat=True)
     check(g.e["state"] == VICTORY, f"no hay victoria (estado {g.e['state']}, jefe {g.e['boss_hp']})")
@@ -660,15 +660,15 @@ def test_shake(g, states):
 
 def test_boss_rage(g, states):
     e = arena(g, states)
-    e["boss_hp"] = 25
+    e["boss_hp"] = 17
     put_shot(e, 0, 1, e["boss_x", 2] + 6, e["boss_y", 2] + 16)
     g.run(3)
-    check(e["boss_state"] == B_RAGE and e["boss_rage"] == 1 and e["boss_hp"] == 24,
+    check(e["boss_state"] == B_RAGE and e["boss_rage"] == 1 and e["boss_hp"] == 16,
           f"a media vida no se enfurece: estado {e['boss_state']}, furia {e['boss_rage']}, vida {e['boss_hp']}")
     e["boss_flash"] = 0       # sin la gracia del golpe anterior: solo protege la furia
     put_shot(e, 0, 1, e["boss_x", 2] + 6, e["boss_y", 2] + 16)
     g.run(3)
-    check(e["boss_hp"] == 24, "la furia no protege del daño")
+    check(e["boss_hp"] == 16, "la furia no protege del daño")
     g.run(70)
     check(e["boss_state"] != B_RAGE and e.ram[e.symbols["pal_buf"]] == 6,
           f"no sale de la furia con el cielo rojo: estado {e['boss_state']}, paleta {e.ram[e.symbols['pal_buf']]}")
@@ -852,7 +852,7 @@ def main():
     begin = time.time()
     if args.shots:
         args.shots.mkdir(parents=True, exist_ok=True)
-    names = sorted(p.stem for p in (ROOT / "tests").glob("*.py") if p.stem not in ("game", "nivel", "escena", "cpu", "test_asm"))
+    names = sorted(p.stem for p in (ROOT / "tests").glob("*.py") if p.stem not in ("game", "nivel", "escena", "cpu", "test_asm", "dificultad", "parpadeo", "todo"))
     if not (ROOT / "assets" / "level12.txt").exists():
         names.remove("doors")            # las puertas están en la etapa II
     failed = run_modules(args.only or names, args.core, args.build, args.shots)

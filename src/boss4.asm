@@ -555,7 +555,7 @@ b_rise:
     sta boss_state
     lda #MARK_TIME
     sta boss_timer
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @done:
     rts

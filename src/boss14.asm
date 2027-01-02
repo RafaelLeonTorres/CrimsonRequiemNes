@@ -78,6 +78,7 @@ spot       = level_vars+16     ; 0..4: dónde reaparece
 floor_hp   = level_vars+17     ; la barra no baja de aquí en esta aparición
 told       = level_vars+18
 alt        = level_vars+20     ; cuerdas y latido, por turnos
+hurry      = level_vars+22     ; pasos de tempo que faltan al reanudar en una fase ya empezada
 kept       = level_vars+32     ; lo que había en las 3 columnas, 10 filas cada una
 
 calm:     .byte B_RING, B_STRINGS, B_PULSE
@@ -118,6 +119,21 @@ bank_start:
     sta boss_y+1
     lda #1
     sta boss_more
+    ldx boss_part         ; aquí llega la fase en la que murió: 0 la primera, 1 la segunda, 2 la tercera
+    lda #0
+    sta boss_part
+    stx hurry             ; un paso de tempo por fase pasada; se dan cuando la música ya suena
+    dex
+    bmi @first
+    beq @second
+    dec boss_more
+    jmp third_start
+@second:
+    inc boss_rage
+    ldx boss_rage_at
+    dex
+    stx boss_hp           ; con la barra que quedaba al enfurecerse
+@first:
     rts
 
 paint_glass:
@@ -213,6 +229,11 @@ bank_tick:
 @over:
     jmp restore_all        ; cambio de fase o vencido: las cuerdas, a su sitio
 @live:
+    lda hurry
+    beq @tempo
+    dec mus_tempo
+    dec hurry
+@tempo:
     jsr wheel
     ldx #TOUCH_DMG         ; mientras late, saltar debajo de él no hace daño: es como se esquiva
     lda boss_state
@@ -346,6 +367,8 @@ rest:
     sta pal_dirty
     lda #SFX_BLAST
     jsr play_sfx
+    lda #HINT_OWN
+    jsr hint_show
 @wait:
     dec boss_timer
     bne @done

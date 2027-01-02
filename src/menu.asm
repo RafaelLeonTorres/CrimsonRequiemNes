@@ -9,6 +9,7 @@ item_row:  .byte 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, ROW_TANK
 item_name: .byte 0, 1, 2, 3, 4, 5, 7, 8, 9, 10
 
 page_notes: .byte 2, 3, 4, 5, 6, 4, 3, 2          ; la melodía de la última página
+page_label: .text "THE PAGE"
 
 menu_enter:
     lda #ST_MENU
@@ -19,7 +20,6 @@ menu_enter:
     lda #0
     sta menu_step
     sta filling
-    jsr hint_stop
     lda voice
     sta menu_voice
     lda suit
@@ -32,6 +32,7 @@ menu_enter:
     lda voice
 @sel:
     sta menu_sel
+    jsr menu_help
     lda px                ; al otro lado de donde está Aria; en columna par, por los atributos
     sec
     sbc cam_x
@@ -94,6 +95,13 @@ menu_update:
     lda world             ; de un nivel ya vencido se sale al tablero
     cmp reach
     bcs @done
+    lda hint_n            ; la primera pulsación lo avisa; la segunda sale
+    cmp #HINT_LEAVE
+    beq @leave
+    lda #HINT_LEAVE
+    jmp hint_show
+@leave:
+    jsr hint_stop
     jsr fade_out
     lda #SCR_BOARD
     jmp open_screen
@@ -116,7 +124,7 @@ menu_update:
     rts
 @close:
     inc menu_step
-    rts
+    jmp hint_stop
 @down:                    ; al siguiente que tenga, dando la vuelta; el bote está siempre
     inx
     cpx #M_TANK+1
@@ -168,7 +176,34 @@ menu_update:
     jsr play_sfx
     lda #HUD_ARROW
     jsr menu_mark
+    jsr menu_help
     jsr draw_all          ; los disparos de la voz anterior desaparecen
+; Lo que hace lo señalado, en el marcador mientras dura el menú.
+menu_help:
+    ldx menu_sel
+    lda menu_hints,x
+    jmp hint_show
+menu_hints:               ; las voces, los trajes (sus avisos de siempre) y el bote
+    .byte HINT_MENU, HINT_MENU+1, HINT_MENU+2, HINT_MENU+3, HINT_MENU+4, HINT_MENU+5, 1, 2, 3, 4, HINT_MENU+6
+
+; Select en la partida: la siguiente voz que se tiene, sin abrir el menú.
+voice_next:
+    lda voice_count
+    cmp #2
+    bcc @done
+    ldx voice
+    inx
+    cpx voice_count
+    bcc @set
+    ldx #0
+@set:
+    jsr voice_set
+    jsr hint_stop
+    lda #SFX_CURSOR
+    jmp play_sfx
+@done:
+    rts
+
 ; Lo que quede bajo la ventana pasa detrás del fondo.
 menu_cover:
     lda menu_col
@@ -359,7 +394,9 @@ menu_column:
 ; A = columna de texto de la ventana (0 a 11), X = su sitio en col_buf_l
 menu_strip:
     cmp #1
-    beq @arrow
+    bne @text
+    jmp @arrow
+@text:
     sec
     sbc #2                ; los nombres, los botes, la barra y la página ocupan las columnas 2 a 9
     cmp #8
@@ -432,6 +469,9 @@ menu_strip:
     adc #CHAR_0+HUD_FONT_OFS
 @page:
     sta col_buf_l+17,x
+    lda page_label,y
+    jsr hud_char
+    sta col_buf_l+16,x
 @done:
     rts
 @arrow:

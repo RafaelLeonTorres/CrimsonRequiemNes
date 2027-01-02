@@ -2,7 +2,7 @@
 ;   scene <dibujo> <segundos> [<columna> <fila>]   una escena, en su orden, y sus líneas: centradas en las filas 23, 25 y 27,
 ;                                                  o de dos en dos filas desde esa columna y esa fila. 0 segundos = hasta pulsar
 ;   level <número> <nombre>                        el rótulo de cada nivel y sus dos líneas
-;   voice <nombre>                                 lo que se lee al liberar cada voz
+;   voice <nombre>                                 lo que se lee al liberar cada voz: primero, lo que dice su cantora
 
 scene intro1 7
 FOR A HUNDRED YEARS
@@ -16,8 +16,8 @@ HE BUILT THE REQUIEM ENGINE.
 
 scene intro3 7
 HE TORE OUT FIVE VOICES
-AND LOCKED EACH ONE
-INSIDE A SENTINEL.
+AND THE SINGERS FELL ASLEEP.
+A SENTINEL HOLDS EACH ONE.
 
 scene intro4 7
 THE SIXTH HAD NO ELEMENT.
@@ -119,37 +119,47 @@ FOR A SONG WITHOUT END.
 
 level 9 THE CRIMSON KEEP
 FIVE SINGERS SLEEP INSIDE.
-SOMETHING ELSE IS AWAKE.
+THE FIRST IRON HEARD YOU.
 
 level 10 THE REQUIEM ENGINE
 ONE SONG.
 ONE LAST NOTE.
 
 voice FIRE
+AGNES: I STILL BURN TO SING.
 TAP: A SHORT FLAME
 HOLD: A BURNING DASH
 ICE WILL NOT HOLD YOU
 PRESS START TO CHOOSE
+STRONG AGAINST ICE
 
 voice ICE
+CLARA: THE SILENCE WAS COLD.
 TAP: A SLOW SHARD
 HOLD: FROST THAT FREEZES
 GUSTS WILL NOT MOVE YOU
+STRONG AGAINST WIND
 
 voice WIND
+VERA: AT LAST I CAN BREATHE.
 TAP: A BLADE THAT RETURNS
 HOLD: A WHIRL THAT GUARDS
 KEEP A PRESSED TO GLIDE
+STRONG AGAINST THUNDER
 
 voice THUNDER
+IRENE: I HEARD YOU COMING.
 TAP: A SPARK PAST SHIELDS
 HOLD: A BOLT FOR EACH FOE
 LIVE WATER WILL NOT BITE
+STRONG AGAINST WATER
 
 voice WATER
+MARINA: NO MORE WEEPING.
 TAP: A DROP THAT ROLLS
 HOLD: A WAVE ON THE GROUND
 HOT IRON WILL NOT BURN
+STRONG AGAINST FIRE
 
 level 11 KYRIE
 THE CHOIR IS EMPTY.
@@ -166,3 +176,9 @@ MIND THE TIDE.
 level 14 LUX AETERNA
 CLIMB TO THE LIGHT.
 ITS HEART STILL BEATS.
+
+; del Maestro al castillo: sale al vencerle, antes del mapa
+scene bridge1 10
+HE FLED INTO THE SCORE
+HE NEVER FINISHED.
+ITS HEART PLAYS ON.

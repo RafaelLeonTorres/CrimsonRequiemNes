@@ -400,7 +400,7 @@ clapper:
     lda #VIBRATE
     sta boss_timer
     inc step
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @shake:
     dec boss_timer

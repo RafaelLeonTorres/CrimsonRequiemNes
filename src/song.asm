@@ -591,8 +591,7 @@ song_read:
     sta pages
     lda tmp+5
     sta dif
-    lda tmp+7
-    sta tanks
+    jsr song_tanks
     lda tmp+6
     sta reach
     lda #0
@@ -604,6 +603,16 @@ song_read:
     rts
 ; el reach mínimo de cada juego de trajes (bit 0 LEAP, 1 TIDE, 2 WING)
 suit_reach: .byte 0, 2, 4, 4, 6, 6, 6, 6
+
+; Los botes de la contraseña: las de cuando cabían 9 siguen valiendo, recortadas.
+song_tanks:
+    lda tmp+7
+    cmp #MAX_TANKS+1
+    bcc @few
+    lda #MAX_TANKS
+@few:
+    sta tanks
+    rts
 
 ; tmp+4, tmp+5 = resto de dividir por el polinomio la partida (tmp a tmp+2, 20 bits) seguida de diez ceros. Conserva tmp a tmp+3 y tmp+6, tmp+7.
 song_rest:

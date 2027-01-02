@@ -432,7 +432,7 @@ def test_jelly(g, states):
 
 
 def test_cloud(g, states):
-    """El nubarrón se pone 48 px por encima, se oscurece 30 cuadros, suelta el rayo, que quita 3, y descansa 90."""
+    """El nubarrón se pone 48 px por encima, se oscurece 30 cuadros, suelta el rayo, que quita 3, y repite a los 12 antes de descansar 90."""
     e = g.e
     stage(g, states, LEVEL)
     read = foe(g, "X", 60, y=60)
@@ -455,13 +455,15 @@ def test_cloud(g, states):
     read = foe(g, "X", 0, y=84)
     states_ = []
     first = 0
-    for _ in range(300):
+    for _ in range(360):
         g.run(1)
         states_.append(read("o_state"))
         first = first or lost(g)
     one = states_.index(1)
     two = states_.index(1, states_.index(0, one))
-    check(two - one == 42 + 90 + 1 or two - one == 42 + 90, f"entre rayo y rayo, {two - one}")
+    three = states_.index(1, states_.index(0, two))
+    check(42 + 12 <= two - one < 42 + 45, f"entre los dos rayos, {two - one}")      # lo que tarda en volver a centrarse
+    check(three - two in (42 + 90, 42 + 90 + 1), f"hasta la siguiente pareja, {three - two}")
     check(first == 3, f"el rayo quita {first}")
     elements(g, states, LEVEL, "X", 7, y=100)
 

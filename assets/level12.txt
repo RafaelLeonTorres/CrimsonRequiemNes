@@ -25,12 +25,12 @@ chunk
 .|.....|.!....|.
 .|.....|.&*.C.|.
 .|.....|."'.===.
-.|.....|."'...|.
+.|.N...|."'...|.
 .|...C.|."'..N|.
 .|.....|.==!?.|.
 .|..mm.|."'&*.C.
 lr.mmm.|.O'"'.|.
-mmmmmmmmmmmmmmmm
+mm~~mmmmmmmm~~~m
 kkkkkkkkkkkkkkkk
 end
 hard W 14 10
@@ -118,7 +118,7 @@ chunk
 ..ssssssssssss..
 ................
 ....N..C........
-K9..............
+K9..........U...
 mmmvvvvvvvvvmmmm
 kkkvvvvvvvvvkkkk
 end
@@ -131,12 +131,12 @@ aa.!?......!?.aa
 aa.&*....C.&*.aa
 aa."'...C.."'.aa
 aa."'.======'.aa
-aa."'..^..."'.aa
+aa."'N.^..N"'.aa
 aa.C'1b2bob"'.aa
 aa=='..|..."'==a
 aa."'..|..."'.Ca
-aa."lrW|mm.O'.aa
-mm..mmmmmmmmmmmm
+aa."lr.|mm.W'.aa
+mm..m~~mm~~mmmmm
 kkhhkkkkkkkkkkkk
 end
 hard X 14 10
@@ -169,7 +169,7 @@ bb1bbb2b|s......
 :::::/..|s./:::/
 ::::::..|s.:::::
 ::::C:..|s.:::C:
-::::::..|g.U::::
+::::::..|g..::::
 ::::::..|g===:::
 ::O:mm8t|g.::W::
 mmmmmmmmmmmmmmmm

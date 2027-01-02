@@ -83,7 +83,7 @@ MAX_SHOT    = 5       ; 0-2 toques, 3 especial, 4 el cuerpo de Aria cuando ella 
 MAX_BULLET  = 8
 MAX_FX      = 6
 MAX_TEMP    = 12      ; bloques cambiados por un rato
-MAX_QUEUE   = 16      ; columnas por volver a subir (potencia de 2)
+MAX_QUEUE   = 32      ; columnas por volver a subir (potencia de 2): caben las 31 de las nametables que pueden cambiar a la vez
 
 COL_AIR      = 0
 COL_SOLID    = 1
@@ -131,7 +131,7 @@ SLIDE_TIME = 26       ; 65 px
 DUCK_TOP   = 14       ; agachada, la caja pierde 14 px por arriba y cabe en huecos de 16
 PLAY_TOP = 32         ; el campo de juego empieza bajo el HUD
 START_LIVES = 3
-MAX_TANKS   = 9
+MAX_TANKS   = 4
 S_BREEZE    = 1          ; trajes; el bit n-1 de suits dice si se tiene
 S_LEAP      = 2
 S_TIDE      = 3
@@ -148,6 +148,17 @@ FLY_VEL      = $0180     ; WING
 FLY_TIME     = 12        ; cuadros por unidad de la barra
 HINT_TIME    = 150
 HINT_FAN     = 5
+HINT_W       = 26          ; letras de un aviso (hints.asm)
+HINT_TIP     = 7           ; 7 a 10: los consejos del primer nivel
+HINT_PAGE    = 11
+HINT_OWN     = 12
+HINT_LEAVE   = 13
+HINT_MENU    = 14          ; 14 a 20: CRIMSON, las cinco voces y el bote
+HINT_BOSS    = 21          ; 21 a 34: los jefes
+LOW_HP       = 2           ; con esta vida o menos, las celdas parpadean
+LOW_WAIT     = 24          ; el aviso suena cuando ya ha acabado el del golpe
+STOP_HIT     = 3           ; cuadros que se congela la acción al acertar un cargado o un especial
+STOP_HURT    = 4           ; y al recibir daño
 FILL_TIME    = 3         ; el bote da un punto cada 3 cuadros
 ENERGY_FULL  = 16
 SPECIAL_COST = 4
@@ -407,6 +418,12 @@ f_x:     .res MAX_FX
 f_xh:    .res MAX_FX
 f_y:     .res MAX_FX
 f_timer: .res MAX_FX
+tips:        .res 1      ; consejos del primer nivel ya dichos
+low_t:       .res 1      ; con poca vida, cuadros hasta que suena; $80 = ya sonó
+hud_elem:    .res 1      ; elemento del jefe que enseña el marcador
+stop_t:      .res 1      ; cuadros que quedan de acción congelada
+stop_keys:   .res 1      ; lo pulsado mientras tanto, para no perderlo
+weak_hit:    .res 1      ; 1 = el golpe que se calcula es a su punto débil
 .assert * <= $0500, "página $04 llena"
 .ende
 
@@ -429,6 +446,7 @@ o_vxh:   .res MAX_OBJ
 o_vyl:   .res MAX_OBJ
 o_vyh:   .res MAX_OBJ
 o_aux:   .res MAX_OBJ    ; otra variable a su gusto; al aparecer una plataforma, su número
+col_queue: .res MAX_QUEUE  ; columnas cambiadas que esperan su turno para subir
 .assert * <= $0600, "página $05 llena"
 .ende
 
@@ -451,7 +469,6 @@ bolt_timer:  .res 1      ; rayos de THUNDER a la vista
 bolt_x:      .res 3
 bolt_xh:     .res 3
 bolt_y:      .res 3
-col_queue:   .res MAX_QUEUE  ; columnas cambiadas que esperan su turno para subir
 queue_in:    .res 1
 queue_out:   .res 1
 tb_time:     .res MAX_TEMP   ; bloques cambiados por un rato: cuadros/4, posición y lo que había
@@ -484,6 +501,7 @@ bub_x:       .res 2
 bub_y:       .res 1
 boss_more:   .res 1      ; 1 = al vaciarse su barra no cae: cambia de fase y tiene otra (la pone el banco)
 white:       .res 1      ; 1 = Aria canta con todas las voces: blanca, pega doble y su barra no baja (la pone el banco del jefe)
+boss_tint:   .res 1      ; color del cielo de la furia
 .assert * <= $0780, "la página $07 invade lo que es de los niveles"
 .ende
 
@@ -527,6 +545,8 @@ sfx_on:       .res 2     ; 0 pulso 2, 1 ruido
 sfx_prio:     .res 2
 sfx_first:    .res 1
 snd_lock:     .res 1
+tv_pal:       .res 1     ; 1 = consola de 50 Hz (PAL o Dendy)
+tv_skip:      .res 1
 mus_mute:     .res 1     ; canales callados de la música: bit 0 pulso 1, bit 1 pulso 2, bit 3 ruido
 ; lo que se conserva entre niveles y en la contraseña (esta página no se borra al empezar un nivel)
 suit:         .res 1     ; traje puesto: 0 ninguno, S_BREEZE... Con un traje, voice es V_CRIMSON

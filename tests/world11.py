@@ -165,6 +165,18 @@ def test_bat(g, states):
         ys.append(read("o_y"))
     check(left(read) == x - 40 and max(ys) - min(ys) >= 12 and (ms(g, "Q0") or ms(g, "Q1")), f"zigzag {x - left(read)} px, y de {min(ys)} a {max(ys)}")
     g.shot("w11-murcielago")
+    for _ in range(120):             # al dejarla atrás vuelve, una sola vez y avisando
+        g.e["invuln"] = 60
+        g.run(1)
+        if read("o_state") == 1:
+            break
+    n = during(g, read, 1)
+    g.e["invuln"] = 60
+    g.run(16)
+    x = left(read)
+    g.e["invuln"] = 60
+    g.run(20)
+    check(n == 24 and left(read) == x + 20 and read("o_aux") == 1, f"vuelta: avisa {n}, va {left(read) - x} px")
     dies(g, states, LEVEL, "Q", 6, 2, y=128)
 
 
@@ -215,6 +227,10 @@ def test_choir(g, states):
     choir(g, states, 3, dx=(40, 60, 80))
     g.run(100, "DOWN")
     check(lost(g) == 0, "le da agachada")
+    choir(g, states, 3, dx=(40, 60, 80))
+    g.e["level_vars", 2] = 1 << 8        # la anterior salió al pecho: esta va a los pies
+    g.run(100, "DOWN")
+    check(lost(g) == 2, f"la onda baja quita {lost(g)}")
     read = choir(g, states, 1, bar=3)[0]
     g.run(20)
     check(read("o_state") == 0, "canta en el compás impar")

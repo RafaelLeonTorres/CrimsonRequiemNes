@@ -2,7 +2,7 @@
 from foes import *  # noqa: F401,F403
 
 LEVEL = 7
-SFX = ("FLAME", "SLAM", "ALERT", "STEAM", "DROP", "EXPLODE")
+SFX = ("FLAME", "SLAM", "ALERT", "ALERT_FALL", "STEAM", "DROP", "EXPLODE")
 
 
 def block(g, name):
@@ -435,7 +435,7 @@ def test_ladle(g, states):
 
     read = ladle(g, states)
     heard = sounds(g, 60)
-    check(heard["ALERT"] == [1] and heard["DROP"] == [32, 40, 48] and heard["STEAM"] == [52], f"sonidos: {heard}")
+    check(heard["ALERT_FALL"] == [1] and heard["DROP"] == [32, 40, 48] and heard["STEAM"] == [52], f"sonidos: {heard}")
     read = tilt(g, states)
     check(watch(g, ("Q0", "Q1"), 10) == {"Q1"}, "inclinado no se ve Q1")
     g.shot("w7-cucharon")

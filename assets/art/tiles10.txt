@@ -142,7 +142,7 @@ metatile staff bg1 platform -
 ................
 end
 
-metatile pipe_l bg0 air (
+metatile pipe_l bg2 air (
 1122333332222222
 1122333332222222
 1122333332222222
@@ -161,7 +161,7 @@ metatile pipe_l bg0 air (
 1122333332222222
 end
 
-metatile pipe_r bg0 air )
+metatile pipe_r bg2 air )
 2222212121211111
 2222111111111111
 2222212121211111
@@ -218,7 +218,7 @@ metatile tip_r bg0 platform ]
 2222111111111111
 end
 
-metatile band_l bg0 air {
+metatile band_l bg2 air {
 1122333332222222
 1122333332222222
 1122333332222222
@@ -237,7 +237,7 @@ metatile band_l bg0 air {
 1122333332222222
 end
 
-metatile band_r bg0 air }
+metatile band_r bg2 air }
 2222212121211111
 2222111111111111
 2222212121211111
@@ -256,7 +256,7 @@ metatile band_r bg0 air }
 2222111111111111
 end
 
-metatile mouth_l bg0 air <
+metatile mouth_l bg2 air <
 1122333332222222
 1122333332222222
 1122333332222222
@@ -275,7 +275,7 @@ metatile mouth_l bg0 air <
 11233...........
 end
 
-metatile mouth_r bg0 air >
+metatile mouth_r bg2 air >
 2222212121211111
 2222111111111111
 2222212121211111
@@ -294,7 +294,7 @@ metatile mouth_r bg0 air >
 ...........33111
 end
 
-metatile lip_l bg0 air u
+metatile lip_l bg2 air u
 1122............
 112.............
 11..............
@@ -313,7 +313,7 @@ metatile lip_l bg0 air u
 1122333332222222
 end
 
-metatile lip_r bg0 air v
+metatile lip_r bg2 air v
 ............1111
 .............111
 ..............11
@@ -332,7 +332,7 @@ metatile lip_r bg0 air v
 2222111111111111
 end
 
-metatile thin bg0 air y
+metatile thin bg2 air y
 ..123322222121..
 ..123322221211..
 ..123322222121..
@@ -370,7 +370,7 @@ metatile thin_tip bg0 platform t
 ..123322221211..
 end
 
-metatile thin_mouth bg0 air o
+metatile thin_mouth bg2 air o
 ..123322222121..
 ..123322221211..
 ..123322222121..

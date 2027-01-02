@@ -84,7 +84,7 @@ drone_fly:
     sta o_state,x
     lda #20
     sta o_xsub,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jsr play_sfx
     rts
 @keep:

@@ -388,7 +388,7 @@ class Assembler:
     def translate(self, file, text):
         if not self.tr or file.parent.name != "src":
             return text
-        return self.tr(text, hud=file.stem in ("hud", "suits", "voices"))
+        return self.tr(text, hud=file.stem in ("hud", "hints", "suits", "voices"))
 
     def string(self, text):
         for ch in text:

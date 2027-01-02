@@ -48,8 +48,8 @@ Abre la ROM en cualquier emulador de NES que admita el mapper 4. Las pruebas la 
 | Abajo + A | Derrapar. Pasa por huecos de un bloque de alto; pulsar A otra vez lo corta con un salto. Mientras derrapa no dispara, pero no pierde la carga |
 | B | Disparo de energía (3 en pantalla como mucho) |
 | Mantener B y soltar | El especial de la voz (1 segundo). Con CRIMSON, disparo cargado: 4 de daño y atraviesa a los que destruye |
-| Start | Empezar, y saltarse la historia. En la partida, pausa y abre el menú de voces, trajes y botes: arriba y abajo eligen y Start cierra. A también cierra sobre una voz o un traje, y sobre el bote lo usa |
-| Select | En el menú, si el nivel ya está vencido, sale al tablero. Al acabarse las vidas, va al tablero. En la pantalla de CONTINUE, vuelve al título |
+| Start | Empezar, y saltarse la historia. En la partida, pausa y abre el menú de voces, trajes y botes: arriba y abajo eligen y Start cierra. A también cierra sobre una voz o un traje, y sobre el bote lo usa. El marcador explica lo que está señalado |
+| Select | En la partida, pasa a la siguiente voz que tengas. En el menú, si el nivel ya está vencido, sale al tablero: el primer toque avisa y el segundo sale. Al acabarse las vidas, va al tablero. En la pantalla de CONTINUE, vuelve al título |
 
 <p align="center">
   <img src="docs/capturas/agacharse.png" width="256" alt="Aria agachada mientras dos nubes de aliento helado le pasan por encima">
@@ -59,7 +59,7 @@ Abre la ROM en cualquier emulador de NES que admita el mapper 4. Las pruebas la 
   <sub>Agachada, el aliento del cantor le pasa por encima · Derrapando cabe bajo un muro · El disparo cargado rompe el escudo de un guardián</sub>
 </p>
 
-En el marcador, arriba, están la vida, las vidas y los cristales. Debajo, desde que tienes otra voz o llevas un traje, el nombre de lo que llevas y la barra; a la derecha salen la vida del jefe o lo que queda de Surge.
+En el marcador, arriba, están la vida, las vidas y los cristales. Debajo, desde que tienes otra voz o llevas un traje, el nombre de lo que llevas y la barra; a la derecha salen la vida del jefe o lo que queda de Surge. Al cerrarse la arena sale el nombre del jefe, y junto a su barra dos letras con su elemento (FI, IC, WI, TH, WA), para no depender del color. Con un corazón la vida parpadea y suena un aviso. En el nivel 1, el marcador explica Start, agacharse, cargar y derrapar al llegar a cada sitio.
 
 ### Dificultad
 
@@ -68,10 +68,10 @@ Se elige al empezar. NORMAL es el juego tal como se diseñó.
 | | EASY | NORMAL | HARD |
 |---|---|---|---|
 | Daño que recibes | la mitad | el normal | la mitad más |
-| Caer al vacío o a la lava | quita 2 corazones y vuelves al último suelo firme | cuesta una vida | cuesta una vida |
+| Caer al vacío o a la lava | quita 2 corazones, sin dejarte con menos de medio, y vuelves al último suelo firme | cuesta una vida | cuesta una vida |
 | Cápsula de corazón | llena la vida | 3 corazones | 2 corazones |
 | Cápsula con la vida ya llena, si no has muerto aún en el nivel | una vida extra | una vida extra | nada |
-| [Vida del jefe](#los-niveles) | tres cuartos de la de NORMAL | la de las tablas | la misma, menos The Black Sentinel (48) y Echo (128) |
+| [Vida del jefe](#los-niveles) | tres cuartos de la de NORMAL | la de las tablas | la misma, menos The Crimson Sentinel y The Black Sentinel (48) y Echo (128) |
 | Descanso de los jefes 1, 3, 9 y 10, y aviso del 11 | más largo | más largo | el justo |
 | El jefe pasa a su segunda fase | a media vida | a media vida | con tres cuartos |
 | Enemigos | los del mapa | los del mapa | tres más por nivel (seis en Dies Irae) |
@@ -108,7 +108,7 @@ Aria empieza con CRIMSON, que no tiene elemento. Los Centinelas de los niveles 2
 | **ICE** | nivel 3 | esquirla lenta que cruza la pantalla | escarcha: quita 4 sin llegar a destruir y congela 4 segundos (a los jefes no los congela). Un enemigo congelado sirve de escalón | las ráfagas no la mueven del suelo | para los ventiladores 5 segundos |
 | **WIND** | nivel 4 | cuchilla que va 5 bloques y vuelve; puede dar dos veces | torbellino de 3 segundos que borra balas y quita 2 al tocar | planea si mantienes A | vacíos de 7 y 8 bloques |
 | **THUNDER** | nivel 5 | chispa rápida que atraviesa escudos | un rayo a cada uno de los 3 enemigos más cercanos; quita 4 | el agua electrificada no le hace daño | conductores, que abren rejas |
-| **WATER** | nivel 6 | gota que cae en arco y rueda por el suelo | ola que cruza la pantalla y atraviesa enemigos; quita 4 | el suelo al rojo no la quema | lava, que vuelve roca; apaga llamas |
+| **WATER** | nivel 6 | gota que cae en arco y rueda por el suelo | ola que cruza la pantalla y atraviesa enemigos; quita 4 y apaga las brasas que alcanza | el suelo al rojo no la quema | lava, que vuelve roca; apaga llamas |
 
 <p align="center">
   <img src="docs/capturas/voz-fire.png" width="256" alt="Aria, naranja, embiste envuelta en llamas junto a un muro de hielo">
@@ -126,7 +126,7 @@ Aria empieza con CRIMSON, que no tiene elemento. Los Centinelas de los niveles 2
   <sub>Con WIND también se planea · El rayo de THUNDER · La ola de WATER</sub>
 </p>
 
-- **Elementos**: cada voz hace el doble de daño al elemento que vence. FIRE vence a ICE, ICE a WIND, WIND a THUNDER, THUNDER a WATER y WATER a FIRE. A los de su mismo elemento no les hace nada. CRIMSON siempre hace el daño normal, así que ningún enemigo es imposible sin la voz adecuada.
+- **Elementos**: cada voz hace el doble de daño al elemento que vence. FIRE vence a ICE, ICE a WIND, WIND a THUNDER, THUNDER a WATER y WATER a FIRE. A los de su mismo elemento no les hace nada. CRIMSON siempre hace el daño normal, así que ningún enemigo es imposible sin la voz adecuada. El golpe doble suena distinto, y la pantalla de cada voz dice a quién vence.
 - **También protegen**: si llevas la voz que vence a un ataque, ese ataque te quita la mitad.
 - **El color avisa**: rojo y naranja es FIRE; cian y blanco, ICE; verde, WIND; violeta y amarillo, THUNDER; azul, WATER. El metal gris no tiene elemento.
 - **La barra** tiene 16 unidades y cada especial gasta 4. Un cristal devuelve una; las balizas, las cápsulas y reaparecer la llenan. Todo lo que cierra el paso se abre con el toque, que es gratis: nadie se queda atascado por gastar la barra.
@@ -158,7 +158,7 @@ Los tres escondidos los guardan los **sabuesos del coro**: una cabeza de perro q
 
 ### Botes de vida
 
-El bote rosa con un corazón no se gasta al cogerlo: se guarda, hasta 9. Para usarlo, Start, baja hasta el bote y pulsa A: la vida sube poco a poco hasta llenarse. Con la vida llena no se gasta. Se conservan al morir, al continuar y en la contraseña.
+El bote rosa con un corazón no se gasta al cogerlo: se guarda, hasta 4. Para usarlo, Start, baja hasta el bote y pulsa A: la vida sube poco a poco hasta llenarse. Con la vida llena no se gasta. Se conservan al morir, al continuar y en la contraseña.
 
 ## El tablero
 
@@ -205,13 +205,13 @@ En los niveles 3 a 10, como en las etapas del nivel oculto, un cartel con el dib
 
 Cada nivel tiene un camino que se bifurca: el corto, que no pide ningún traje, y otro, casi siempre alto, que lleva a un bote, un corazón o un traje. Varios piden volver más adelante.
 
-**Todos los jefes tienen al menos dos fases en las tres dificultades** (The Heart, tres), y a partir de la segunda atacan de otra manera. La segunda empieza a media vida (en HARD, con tres cuartos) y la música se acelera; The Maestro la empieza al vaciarse su primera barra.
+**Todos los jefes tienen al menos dos fases en las tres dificultades** (The Heart, tres), y a partir de la segunda atacan de otra manera. La segunda empieza a media vida (en HARD, con tres cuartos) y la música se acelera; en los jefes 1, 2, 5 y 6 el orden de sus ataques cambia según lo cerca que estés; The Maestro la empieza al vaciarse su primera barra.
 
-La vida de las tablas es la de NORMAL; en EASY, tres cuartos. En HARD es la misma, menos en dos jefes: The Black Sentinel tiene 48 y Echo, 128. «Débil a» es la voz que hace el doble de daño; CRIMSON siempre hace el normal, salvo en la última fase de The Heart.
+La vida de las tablas es la de NORMAL; en EASY, tres cuartos. En HARD es la misma, menos en tres jefes: The Crimson Sentinel y The Black Sentinel tienen 48 y Echo, 128. «Débil a» es la voz que hace el doble de daño; CRIMSON siempre hace el normal, salvo en la última fase de The Heart.
 
 | | Nivel | Jefe | Vida | Elemento | Débil a | Entrega |
 |---|---|---|---|---|---|---|
-| 1 | [The Automaton Forest](#nivel-1-the-automaton-forest) | The Crimson Sentinel | 48 | ninguno | nada | nada: está vacío |
+| 1 | [The Automaton Forest](#nivel-1-the-automaton-forest) | The Crimson Sentinel | 32 | ninguno | nada | nada: está vacío |
 | 2 | [The Iron Cathedral](#nivel-2-the-iron-cathedral) | The Black Sentinel | 32 | FIRE | WATER | FIRE |
 | 3 | [The Frozen Crypt](#nivel-3-the-frozen-crypt) | The Pale Sentinel | 48 | ICE | FIRE | ICE |
 | 4 | [The Howling Pass](#nivel-4-the-howling-pass) | The Jade Sentinel | 48 | WIND | ICE | WIND |
@@ -272,7 +272,7 @@ Un bosque antiguo lleno de maquinaria en ruinas, con el castillo del Maestro al 
 <table>
 <tr>
 <td width="282"><img src="docs/capturas/nivel1-jefe.png" width="256" alt="Aria salta por encima de la onda de choque de The Crimson Sentinel"></td>
-<td><b>El jefe: The Crimson Sentinel</b> · 48 de vida, sin elemento<br><br>Disparo a tres alturas, onda de choque por el suelo y embestida. En la segunda fase el cielo se vuelve rojo, ataca con menos pausa y salta hacia Aria.<br><br><b>Consejos</b>: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca. El disparo a media altura se esquiva agachándose y el salto se esquiva derrapando por debajo. Tras cada golpe el jefe es invulnerable un instante (16 cuadros), así que rinde más el disparo cargado que pulsar rápido.</td>
+<td><b>El jefe: The Crimson Sentinel</b> · 32 de vida (48 en HARD), sin elemento<br><br>Disparo a tres alturas, onda de choque por el suelo y embestida. En la segunda fase el cielo se vuelve rojo, ataca con menos pausa y salta hacia Aria.<br><br><b>Consejos</b>: mantén media pantalla de distancia, salta la onda y la embestida, y carga mientras no te ataca. El disparo a media altura se esquiva agachándose y el salto se esquiva derrapando por debajo. Tras cada golpe el jefe es invulnerable un instante (16 cuadros), así que rinde más el disparo cargado que pulsar rápido.</td>
 </tr>
 </table>
 
@@ -841,7 +841,7 @@ La primera etapa del nivel oculto. El coro vacío, bajo el órgano: sillerías d
 | <img src="docs/capturas/enemigo11N.png" width="96" alt="Capucha"> | **Capucha** | 2 | Un hábito que respira. Cuando ya has pasado se levanta y flota hacia ti por la espalda. Si te vuelves a mirarlo, cae al suelo como un trapo |
 | <img src="docs/capturas/enemigo11O.png" width="96" alt="Cirio errante"> | **Cirio errante** | 2 | FIRE. Anda por los respaldos, se encoge y salta hacia ti |
 | <img src="docs/capturas/enemigo11Q.png" width="96" alt="Murciélago"> | **Murciélago** | 2 | El de la cripta: cuelga como una campanilla, cae y se va en zigzag |
-| <img src="docs/capturas/enemigo11Y.png" width="96" alt="Corista"> | **Corista** | 2 | El del Motor: toman aire y cantan juntos. Cuantos más son, más lejos llega la onda |
+| <img src="docs/capturas/enemigo11Y.png" width="96" alt="Corista"> | **Corista** | 2 | El del Motor: toman aire y cantan juntos. Cuantos más son, más lejos llega la onda. Aquí, una de cada dos ondas que salen al pecho vuelve una vez |
 
 <table>
 <tr>
@@ -878,7 +878,7 @@ La biblioteca del coro, en llamas: estanterías carbonizadas, atriles volcados y
 | <img src="docs/capturas/enemigo12N.png" width="96" alt="Nota en llamas"> | **Nota en llamas** | 1 | FIRE. Cuelga de un pentagrama. Se enciende cuando estás cerca, cae y corre por el suelo |
 | <img src="docs/capturas/enemigo12O.png" width="96" alt="Atril"> | **Atril** | 3 | Parece volcado, pero humea. Se endereza medio segundo y lanza tres hojas ardiendo en abanico |
 | <img src="docs/capturas/enemigo12W.png" width="96" alt="Andante de escoria"> | **Andante de escoria** | 3 | FIRE. El de la fundición: al morir deja una llama, salvo que lo venzas con WATER |
-| <img src="docs/capturas/enemigo12X.png" width="96" alt="Cirio"> | **Cirio** | 2 | FIRE. El de la catedral: se le aviva la llama y suelta una gota que rueda |
+| <img src="docs/capturas/enemigo12X.png" width="96" alt="Cirio"> | **Cirio** | 2 | FIRE. El de la catedral, pero aquí derrama dos gotas, una a cada lado |
 
 <table>
 <tr>
@@ -915,7 +915,7 @@ La nave inundada, bajo la lluvia: bóvedas rotas, vidrieras apagadas y estatuas 
 | <img src="docs/capturas/enemigo13N.png" width="96" alt="Estatua que llora"> | **Estatua que llora** | 3 | Cada dos segundos se le llenan los ojos y suelta tres lágrimas que ruedan hacia ti. Si estás a su espalda, no llora |
 | <img src="docs/capturas/enemigo13O.png" width="96" alt="Banco vivo"> | **Banco vivo** | no se rompe | Se puede pisar. Al medio segundo se da la vuelta, y luego vuelve |
 | <img src="docs/capturas/enemigo13Q.png" width="96" alt="Medusa"> | **Medusa** | 2 | WATER. La del acueducto: sube y baja despacio |
-| <img src="docs/capturas/enemigo13X.png" width="96" alt="Nubarrón"> | **Nubarrón** | 3 | THUNDER. El de las agujas: te sigue por encima, se oscurece y suelta un rayo |
+| <img src="docs/capturas/enemigo13X.png" width="96" alt="Nubarrón"> | **Nubarrón** | 3 | THUNDER. El de las agujas, pero aquí descarga dos veces seguidas antes de descansar |
 | <img src="docs/capturas/enemigo13Z.png" width="96" alt="Pila"> | **Pila** | no se rompe | No es un enemigo: un toque de WATER cambia el agua de su tramo |
 
 <table>
@@ -952,7 +952,7 @@ La subida hacia la luz, primero por dentro de la torre y luego por fuera, entre 
 | <img src="docs/capturas/enemigo14N.png" width="96" alt="Ángel de latón"> | **Ángel de latón** | 3 | WIND. Espera en lo alto con las alas plegadas. Las abre medio segundo y cruza en arco hasta el otro lado |
 | <img src="docs/capturas/enemigo14O.png" width="96" alt="Página que corta"> | **Página que corta** | 1 | Cruza la pantalla en zigzag. Se rompe de un toque |
 | <img src="docs/capturas/enemigo14E.png" width="96" alt="Guardia real"> | **Guardia real** | 3 | El del Motor |
-| <img src="docs/capturas/enemigo14X.png" width="96" alt="Batuta"> | **Batuta** | 3 | La del Motor: en el cuarto tiempo te señala y lanza una esquirla recta |
+| <img src="docs/capturas/enemigo14X.png" width="96" alt="Batuta"> | **Batuta** | 3 | La del Motor: en el cuarto tiempo te señala y lanza dos esquirlas, la segunda más baja |
 
 #### Los nueve portales
 
@@ -960,7 +960,7 @@ Al final de la etapa hay una sala con **nueve portales**, uno por cada jefe de l
 
 - Se hacen **en el orden que quieras**. Al vencer vuelves delante del portal, que queda sellado, con la barra llena.
 - Caer dentro de una de las nueve arenas cuesta una vida y te devuelve a la baliza de la sala. **Lo sellado sigue sellado**, también si continúas tras quedarte sin vidas. Solo se borra al salir de la etapa.
-- Si caes contra The Heart, en cualquier fase, Aria reaparece delante del portal del corazón y el combate empieza desde la primera fase. Los nueve portales siguen vencidos.
+- Si caes contra The Heart, en cualquier fase, Aria reaparece delante del portal del corazón. En EASY y NORMAL el combate sigue en la fase a la que habías llegado; en HARD empieza de nuevo. Los nueve portales siguen vencidos.
 - Con los nueve sellados se enciende **el portal del corazón**, que lleva al jefe final.
 
 <p align="center">
@@ -1053,6 +1053,7 @@ src/
   room.asm          sala de pruebas, con todas las voces y todos los bloques
   boss1.asm...      banco de cada jefe: ataques y dibujo
   bank.asm          lo que lleva todo banco de nivel o de jefe
+  hints.asm         los avisos del marcador: consejos, nombres de jefe y ayuda del menú
 assets/             gráficos, historia y niveles en texto (docs/ASSETS.md, HISTORIA.md y NIVELES.md)
 tools/              ensamblador, conversores, banco de pruebas, andamio.py y capturas.py
 docs/               guías para hacer niveles, dibujos y escenas, y las capturas de este README
@@ -1072,6 +1073,7 @@ tests/              pruebas del ensamblador y de la partida
 
 ```powershell
 python tests/playtest.py fceumm
+python tests/todo.py          # las dos ROMs en los tres núcleos y los 14 mapas
 ```
 
 Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`, de una instalación de RetroArch o EmuDeck), leyendo la RAM. Cubre movimiento, salto, agacharse, derrapar, disparos, daño, muerte, puntos de control, fin de juego, el recorrido completo de los dos primeros niveles, el tablero, los trajes, la contraseña, la continuación de la partida tras quedarse sin vidas, los enemigos y el jefe de cada nivel, el picado del dron, el aviso de la torreta, el escudo del guardián, la compuerta, las púas, las cápsulas, la caída del botín, que lo que se ve coincida con los dibujos y varios casos límite. Las pruebas van por grupos, cada uno en su proceso. Necesita Pillow solo para `--shots`.
@@ -1080,6 +1082,8 @@ Juega la ROM sin ventana con un núcleo libretro (`fceumm`, `mesen` o `nestopia`
 
 `tests/rompe.py` prueba las pruebas: cambia el código a propósito, en copias temporales, y dice qué cambios no nota ninguna.
 
+`tests/dificultad.py` mide los 14 jefes en las tres dificultades (tabla en [docs/DIFICULTAD.md](docs/DIFICULTAD.md)), `tests/parpadeo.py` cuánto parpadea cada combate y `tests/soak.py` juega al azar buscando cuelgues. Lo que solo puede probar una persona tiene su guion: [consola real](docs/QA_CONSOLA.md), [partidas](docs/QA_JUGADORES.md) y [sonido](docs/QA_AUDIO.md).
+
 `tests/test_asm.py` contrasta el ensamblador con el `nestest.log` de referencia: lo busca en la carpeta del emulador, o se le pasa la ruta. Sin él no compara ningún opcode.
 
 Las imágenes de este README salen también de jugar la ROM: `python tools/capturas.py` las rehace todas en unos segundos, y `python tools/capturas.py nivel6 voz`, solo las que empiecen así. Necesita Pillow.
@@ -1087,4 +1091,4 @@ Las imágenes de este README salen también de jugar la ROM: `python tools/captu
 ## Límites conocidos
 
 - Probada en emuladores, no en una consola real.
-- Temporizada para NTSC: en PAL iría más lenta.
+- Pensada para NTSC. En PAL y Dendy la música mantiene el tempo; el resto del juego va más lento.

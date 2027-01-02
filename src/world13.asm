@@ -132,7 +132,7 @@ upd_O:
     inc o_state,x
     lda #PEW_WOBBLE
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @busy:
     dec o_timer,x
@@ -247,6 +247,7 @@ CLOUD_OVER = 64                   ; py - 64: su borde de abajo queda 48 px por e
 CLOUD_TOP  = 24
 CLOUD_DARK = 42
 CLOUD_REST = 90
+CLOUD_TWIN = 12                   ; en el castillo repite: descansa apenas y vuelve a oscurecerse
 
 upd_X:
     lda o_state,x
@@ -254,7 +255,15 @@ upd_X:
     dec o_timer,x
     bne @done
     dec o_state,x
+    lda o_aux,x
+    eor #1
+    sta o_aux,x
+    beq @long
+    lda #CLOUD_TWIN
+    bne @rest
+@long:
     lda #CLOUD_REST
+@rest:
     sta o_timer,x
 @done:
     rts
@@ -322,7 +331,7 @@ upd_X:
     inc o_state,x
     lda #CLOUD_DARK
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jsr play_sfx
     lda #16
     sta tmp

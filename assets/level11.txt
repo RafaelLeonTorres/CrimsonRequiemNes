@@ -24,7 +24,7 @@ o.rr.s...rr.....
 orr..s..rr.....r
 or..5s.rr.....rr
 o....wrr.....rr.
-o....wr....Orr..
+o....wr..$.Orr..
 o..==mmmmmmmmm..
 o..r8s....rr....
 o==r.s...CC.....
@@ -73,7 +73,7 @@ end
 chunk
 o..ssssss.r.....
 o.rssssssr......
-or6ssssss....N.r
+or6ssssss...HN.r
 o...<<<<<<<fmmr.
 o...<<<<<<<fss..
 o.=mmmmmmmmmmm..
@@ -90,7 +90,7 @@ end
 chunk
 o..rr.....rr....
 o.rr.....$C.....
-bbbbbbbbb==bbbbb
+bbbbbbbbbxxbbbbb
 aaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaa
 o....rr.....rr..
@@ -109,7 +109,7 @@ o..s......r.....
 o.rs.....r......
 or5s....rQ.....r
 o..i...r......r.
-o..i..r......r..
+o..i..r..$...r..
 o.=mmmmmmmmmmm..
 o..sssssssssss..
 o.9sssssssssss..
@@ -142,7 +142,7 @@ end
 chunk
 o..ssssss.r.....
 o.rssssssr......
-or6ssssss....Q.r
+or6ssssss...HQ.r
 o...<<<<<<<fmmr.
 o...<<<<<<<fss..
 o.=mmmmmmmmmmm..

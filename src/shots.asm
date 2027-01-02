@@ -332,11 +332,28 @@ ebullet_step:
     bcs @burst
 @whirl:
     lda whirl             ; el torbellino borra las que se gastan
-    beq @aria
+    beq @wave
     lda tmp+5
     and #BF_STAY
-    bne @aria
+    bne @wave
     jsr whirl_box
+    jsr boxes_overlap
+    bcs @burst
+@wave:
+    lda s_type+3          ; la ola de WATER apaga las brasas que alcanza, aunque no se gasten
+    cmp #SHOT_CHARGE
+    bne @aria
+    lda voice
+    cmp #V_WATER
+    bne @aria
+    lda b_h               ; solo el fuego bajo: las columnas y los aros siguen
+    cmp #9
+    bcs @aria
+    ldy #1
+    lda (ptr2),y
+    cmp #V_FIRE
+    bne @aria
+    jsr wave_box
     jsr boxes_overlap
     bcs @burst
 @aria:

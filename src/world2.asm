@@ -174,7 +174,7 @@ upd_O:
     inc o_state,x
     lda #BAT_WARN
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @swing:
     dec o_timer,x
@@ -283,7 +283,7 @@ upd_Q:
     inc o_state,x
     lda #BELL_WARN
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @shake:
     dec o_timer,x

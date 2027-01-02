@@ -181,7 +181,7 @@ upd_O:
     inc o_state,x
     lda #CLOUD_DARK
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jsr play_sfx
     lda #16
     sta tmp
@@ -468,7 +468,7 @@ brolly_float:
 @shut:
     lda #BROLLY_SHUT
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jsr play_sfx
     jmp brolly_next
 
@@ -618,7 +618,7 @@ upd_Z:
     inc o_state,x
     lda #OWL_CALL
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jsr play_sfx
     lda px
     clc

@@ -50,7 +50,7 @@ upd_N:
     inc o_state,x
     lda #ANGEL_WARN
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 @open:
     dec o_timer,x
@@ -224,6 +224,8 @@ X_H    = 12
 BATON_NEAR  = 96
 BATON_BEAT  = 12
 BATON_POINT = 30
+BATON_NEXT  = 24          ; entre las dos esquirlas
+BATON_DROP  = 16          ; lo que baja la segunda
 SHARD_VEL   = $0280
 
 upd_X:
@@ -256,13 +258,25 @@ upd_X:
 @point:
     dec o_timer,x
     bne @done
-    dec o_state,x
-    lda o_base,x          ; a la altura del pecho: agachada se evita
+    lda o_base,x          ; primero al pecho (agachada se evita) y BATON_NEXT cuadros después a los pies (se salta)
     sec
     sbc o_y,x
     sec
     sbc #10
+    ldy o_aux,x
+    beq @twice
+    clc
+    adc #BATON_DROP
     sta tmp
+    dec o_aux,x
+    dec o_state,x
+    jmp @fire
+@twice:
+    sta tmp
+    inc o_aux,x
+    lda #BATON_NEXT
+    sta o_timer,x
+@fire:
     lda #12
     ldy #<-4
     jsr foe_muzzle

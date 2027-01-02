@@ -11,7 +11,7 @@ from tiles import BgTable, SpriteTable, add_font, byte_lines, crop, fail, palett
 TEXT_ROWS = (23, 25, 27)                    # donde va el texto de una escena si no dice otra cosa
 # escenas que comparten página de gráficos (fondo, figuras): los finales, para no gastar 4 KB en cada una
 SHARED = ({n: ("organ", "maestro") for n in ("page2", "page3", "page5", "page6")} | {n: ("choir", "choir") for n in ("end2", "end3")}
-          | {"end1": ("organ", "dead"), "end4": ("night", "dead"), "page1": ("night", "maestro"), "page4": ("choir", "maestro"),
+          | {"bridge1": ("organ", "maestro"), "end1": ("organ", "dead"), "end4": ("night", "dead"), "page1": ("night", "maestro"), "page4": ("choir", "maestro"),
              "end5": ("end5", "title"), "page7": ("page7", "title")})
 
 
@@ -166,7 +166,7 @@ def generate(root, rom, glyphs, sprite_palettes, banks, tr):
             places = [(None, 8, f"{tr('LEVEL')} {int(args[0]):02}" if int(args[0]) <= 10 else f"{tr('STAGE')} {int(args[0]) - 10:02}"), (None, 10, tr(" ".join(args[1:]))), *((None, 20 + 2 * i, line) for i, line in enumerate(lines))]
             label = f"text_level{args[0]}"
         else:
-            places = [(None, 3, tr(f"THE VOICE OF {args[0]} IS FREE")), *((None, 19 + 2 * i, line) for i, line in enumerate(lines))]
+            places = [(None, 3, tr(f"THE VOICE OF {args[0]} IS FREE")), (None, 5, lines[0]), *((None, 19 + 2 * i, line) for i, line in enumerate(lines[1:]))]
             label = f"text_voice{len(names[word]) + 1}"
         for col, _, line in places:
             if len(line) > 30 or col is not None and col + len(line) > 31:
@@ -174,7 +174,11 @@ def generate(root, rom, glyphs, sprite_palettes, banks, tr):
         if word == "scene" and args[0] == "intro2":      # el vapor: 13 cuadros después de la tercera línea (3 por letra, 0 por espacio)
             consts.append(f"STEAM_AT = {(3 * len(''.join(lines[:2]).replace(' ', '')) + 16) // 2}")
         names[word].append(label)
-        text += strings(label, places)
+        # las letras van con los dibujos de su escena, que están puestos mientras se escriben
+        if word == "level":
+            text += strings(label, places)
+        else:
+            data += f".bank {bank[args[0] if word == 'scene' else word]}, $8000\n" + strings(label, places)
     text += "".join(byte_lines(label, values) for label, values in (rows | {"scene_time": timing}).items())
     text += "scene_ptr: .word " + ", ".join(f"{n}.picture" for n in order) + "\n"
     text += "scene_ms: .word " + ", ".join(f"{n}.figures" for n in order) + "\n"

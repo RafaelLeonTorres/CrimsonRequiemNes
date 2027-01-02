@@ -82,7 +82,7 @@ def test_leaves(g, states):
 # ---------------------------------------------------------- W y X
 
 def test_slag_and_candle(g, states):
-    """El andante deja llama al morir salvo con WATER; el cirio suelta su gota cada segundo y medio."""
+    """El andante deja llama al morir salvo con WATER; el cirio derrama una gota a cada lado cada segundo y medio."""
     for letter, hp, dmg, elem in (("N", 1, 2, FIRE), ("O", 3, 0, 0), ("W", 3, 2, FIRE), ("X", 2, 2, FIRE)):
         stage(g, states, LEVEL)
         got = [g.level_data(n, LEVEL)[kind(letter) - 1] for n in ("foe_hp", "foe_dmg", "foe_elem")]
@@ -92,8 +92,10 @@ def test_slag_and_candle(g, states):
     g.run(89)
     check(not shots(g), "la gota sale antes")
     g.run(3)
-    check(len(shots(g)) == 1, "el cirio no suelta la gota")
+    check(len(shots(g)) == 2, "el cirio no derrama las dos gotas")
+    start = sorted(s[0] for s in shots(g))
     g.shot("w12-cirio")
+    check(start[0] < start[1], f"no salen una a cada lado: {start}")
     x = last = shots(g)[0][0]
     for _ in range(90):
         g.e["invuln"] = 60

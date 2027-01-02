@@ -686,6 +686,22 @@ whirl_box:
     sta a_h
     rts
 
+; a_ = lo que cubre la ola de WATER. Conserva X.
+wave_box:
+    lda s_x+3
+    sta a_x
+    lda s_xh+3
+    sta a_x+1
+    lda s_y+3
+    sta a_y
+    lda #0
+    sta a_y+1
+    lda #28
+    sta a_w
+    lda #14
+    sta a_h
+    rts
+
 ; El disparo shot_i, con su caja en a_, contra los enemigos y el jefe. A cada uno le da una vez.
 shot_hits:
     ldy #0
@@ -764,6 +780,7 @@ strike:
     cpx #V_ICE*2+1
     beq @freeze
     jsr obj_damage
+    jsr hit_stop
     ldy hit_i
     ldx shot_k
     lda shot_goes,x
@@ -810,6 +827,7 @@ strike:
 @step:
     lda #8
     sta o_flash,y
+    jsr hit_stop
     lda #SFX_FREEZE
     jsr play_sfx
     jmp @alive
@@ -824,6 +842,8 @@ foe_power:
 ; A = elemento de quien lo recibe
 power:
     sta tmp+4
+    lda #0
+    sta weak_hit
     ldx shot_k
     lda shot_dmg,x
     sta tmp+5
@@ -842,6 +862,7 @@ power:
     cmp beats,x
     bne @plain
     asl tmp+5
+    inc weak_hit
 @plain:
     lda tmp+5
     ldx white
@@ -1337,7 +1358,7 @@ voice_names:
     .text "LEAP    "
     .text "TIDE    "
     .text "WING    "
-suit_colors: .byte $24, $18, $2C, $10
+suit_colors: .byte $24, $18, $1C, $33
 
 ; Colores de Aria y dibujos de sus disparos según la voz. También en el objetivo del fundido.
 voice_look:

@@ -68,14 +68,20 @@ def test_baton(g, states):
         pics |= {n for n in ("X0", "X1", "X2") if ms(g, n)}
     base = read("o_base")
     check(ys == {base - 10, base - 8, base - 6} and pics == {"X0", "X1"}, f"flota en {ys} con {pics}")
-    read = baton(g, states)
-    n = during(g, read, 1)
-    check(n == 30, f"avisa {n}")
+    read = baton(g, states, 90)        # lejos: la primera sigue en vuelo cuando sale la segunda
+    g.run(1)
+    n = 0
+    while not shards(g) and n < 40:
+        g.run(1)
+        n += 1
     s = shards(g)
-    check(len(s) == 1 and s[0][2] == EB_OWN, f"balas {s}")
-    x = s[0][0]
+    check(len(s) == 1 and s[0][2] == EB_OWN and read("o_state") == 1, f"balas {s}")
+    x, y = s[0][0], s[0][1]
     g.run(8)
     check(x - shards(g)[0][0] == 20, f"en 8 cuadros vuela {x - shards(g)[0][0]}")
+    n = during(g, read, 1)
+    ys = sorted(e[1] for e in shards(g))
+    check(len(ys) == 2 and ys[1] - ys[0] == 16 and n == 16, f"segunda esquirla: {ys} a los {n + 8}")
     read = baton(g, states)
     g.run(5)
     check(ms(g, "X2") and read("o_state") == 1, "no señala")
@@ -84,8 +90,10 @@ def test_baton(g, states):
     g.run(50)
     check(lost(g) == 2, f"la esquirla quita {lost(g)}")
     read = baton(g, states)
-    g.run(80, "DOWN")
-    check(lost(g) == 0, "le da agachada")
+    g.run(54, "DOWN")
+    check(lost(g) == 0, "la primera le da agachada")
+    g.run(40, "DOWN")
+    check(lost(g) == 2, f"la segunda pasa por debajo: {lost(g)}")
     for dx, fires in ((93, True), (94, False), (-98, True), (-99, False)):
         read = baton(g, states, dx)
         g.run(3)
@@ -424,6 +432,7 @@ def test_portals(g, states, which=range(5)):
             if e["boss_state"] > B_INTRO:
                 break
         check((e["loan"], e["prg_b"]) == (i + 1, 16 + i) and e["boss_state"] > B_INTRO, f"portal {i + 1}: préstamo {e['loan']}, estado {e['boss_state']}")
+        check(e["boss_hp"] == e["boss_half"] * 10, f"portal {i + 1}: el jefe prestado llega con {e['boss_hp']} de vida")   # cinco octavos
         doors.fell(g)
         g.run(100)
         done |= 1 << i

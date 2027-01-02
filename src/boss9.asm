@@ -431,7 +431,7 @@ b_idle:
     sta boss_state
     lda #CROUCH_TIME
     sta boss_timer
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 
 leap:

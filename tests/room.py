@@ -1,4 +1,5 @@
 """Las seis voces, los bloques con efecto, los elementos, la dificultad y el menú, en la sala de pruebas (banco 26)."""
+from cpu import frozen
 from game import *  # noqa: F401,F403
 
 ROOM = BANK_ROOM + 1              # su mundo es su banco, contando desde 1
@@ -508,12 +509,19 @@ def test_difficulty(g, states):
     check(e["hp"] == 16 and not e["dead_timer"] and x - 4 <= e["px", 2] < col(9, 8),
           f"EASY no la devuelve al borde: vida {e['hp']}, px {e['px', 2]}, py {e['py', 2]}")
     g.run(60)
-    e["hp"] = 3
-    for _ in range(200):
-        hold(g, 1, "RIGHT")
-        if e["dead_timer"]:
-            break
-    check(e["dead_timer"], "en EASY, sin vida para el rescate, caer no la derrota")
+    for hp, ground in ((3, True), (3, False)):     # con poca vida le queda 1; sin su suelo firme, muere
+        e["hp"], e["invuln"] = hp, 0
+        for _ in range(200):
+            hold(g, 1, *(["RIGHT"] if e["py", 2] == FLOOR else []))
+            if not ground and e["py", 2] > FLOOR:
+                e["safe_x", 2] = col(9, 8) + 4         # como si el suelo firme se hubiera derretido
+            if e["hp"] != hp or e["dead_timer"]:
+                break
+        if ground:
+            check(e["hp"] == 1 and not e["dead_timer"], f"en EASY una caída quita una vida: vida {e['hp']}")
+            g.run(100)
+        else:
+            check(e["dead_timer"], "sin suelo al que volver, caer no la derrota")
 
 
 def picture(g):
@@ -536,6 +544,7 @@ def test_menu_clean(g, states):
         for x in xs:
             e.load(start)
             travel(g, x)
+            e["hint_t"] = 1                 # el consejo del principio se cierra solo antes de mirar
             hold(g, 3)
             e["pal_dirty"] = 1
             g.run(2)
@@ -592,6 +601,32 @@ def test_busy_frame(g, states):
     return f"{worst} cuadros perdidos con la voz que más"
 
 
+def test_block_queue(g, states):
+    """Veinte columnas cambiadas en el mismo cuadro: todas vuelven a subir a la pantalla."""
+    at(g, states, col(1, 2))
+    e, sym = g.e, g.e.symbols
+    slots = [e.ram[sym["col_slot"] + i] for i in range(32)]
+    columns = [c for c in slots if c < 192][:20]
+    check(len(columns) == 20, f"solo hay {len(columns)} columnas puestas")
+    cpu = frozen(g)
+    before = bytes(cpu.mem)
+    for column in columns:
+        cpu.mem[sym["cy"]], cpu.mem[sym["cy"] + 1] = 20, 0
+        cpu.mem[sym["cx"]], cpu.mem[sym["cx"] + 1] = column * 16 & 255, column * 16 >> 8
+        cpu.call("block_set", a=1)
+    for at_ in [*range(0x100), *range(0x200, 0x800), *range(0x6000, 0x8000)]:      # sin la pila de la consola
+        if cpu.mem[at_] != before[at_]:
+            e[at_] = cpu.mem[at_]
+    sent = set()
+    for _ in range(40):
+        hold(g, 1)
+        if e["col_pending"]:
+            low, high = e["col_addr_lo"], e["col_addr_hi"]
+            sent.add((high >> 2 & 1) * 16 + (low & 31) // 2)
+    lost = [c for c in columns if c % 32 not in sent]
+    check(not lost, f"se quedan sin subir las columnas {lost}")
+
+
 GROUPS = [(test_damage_table,), (test_boss_is_hit, test_energy, test_fire, test_ice, test_wind),
           (test_thunder, test_water, test_ground_blocks, test_wind_blocks, test_water_blocks, test_deadly_blocks),
-          (test_platform, test_own_bullets, test_elements_shield, test_difficulty), (test_menu_clean, test_busy_frame)]
+          (test_platform, test_own_bullets, test_elements_shield, test_difficulty), (test_menu_clean, test_busy_frame), (test_block_queue,)]

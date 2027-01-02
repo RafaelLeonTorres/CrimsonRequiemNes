@@ -273,7 +273,7 @@ upd_Q:
     jsr foe_near
     cmp #CUCKOO_HEAR
     bcs @out
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jsr play_sfx
 @out:                     ; tmp+1 = px a la izquierda de su celda, con signo
     lda o_base,x
@@ -436,7 +436,7 @@ upd_X:
     jsr foe_near
     cmp #128
     bcs @done
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 @still:
     lda #0

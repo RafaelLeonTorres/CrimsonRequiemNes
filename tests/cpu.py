@@ -57,11 +57,12 @@ class Cpu:
         self.n, self.z = value >> 7, int(value == 0)
         return value
 
-    def call(self, name, a=0, x=0, y=0, limit=60000):
-        """Ejecuta la rutina hasta que vuelve. Devuelve sus ciclos; en self.spent, los de cada rutina sin contar las que llama."""
+    def call(self, name, a=0, x=0, y=0, limit=60000, stop=None):
+        """Ejecuta la rutina hasta que vuelve (o hasta la instrucción stop). Devuelve sus ciclos; en self.spent, los de cada rutina
+        sin contar las que llama; en self.io, en qué ciclo se escribió por última vez en cada registro ($2000-$4017)."""
         mem, self.a, self.x, self.y = self.mem, a, x, y
         mem[0x1FF], mem[0x1FE], s = RETURN - 1 >> 8, RETURN - 1 & 255, 0xFD
-        pc, total, self.spent = self.sym[name], 0, Counter()
+        pc, total, self.spent, self.io = self.sym[name], 0, Counter(), {}
         here = name
         while pc != RETURN:
             limit -= 1
@@ -69,6 +70,8 @@ class Cpu:
                 raise AssertionError(f"{name} no termina: va por {here}")
             here = self.labels.get(pc, here)
             op, mode = DECODE[mem[pc]]
+            if op == stop:
+                break
             cost, at, start = cycles(op, mode), None, pc
             arg, word = mem[pc + 1], mem[pc + 1] | mem[pc + 2 & 0xFFFF] << 8
             pc += {"imp": 1, "acc": 1, "abs": 3, "abx": 3, "aby": 3, "ind": 3}.get(mode, 2)
@@ -95,6 +98,9 @@ class Cpu:
             elif op in ("sta", "stx", "sty"):
                 if at < 0x8000:
                     mem[at] = getattr(self, op[2])
+                    if 0x2000 <= at < 0x4018:
+                        cost += 514 * (at == 0x4014)          # la copia de los sprites para la CPU
+                        self.io[at] = total + cost
             elif op in ("adc", "sbc"):
                 value = mem[at] ^ (255 if op == "sbc" else 0)
                 r = self.a + value + self.c

@@ -1,5 +1,6 @@
 ; Nivel 11, Kyrie: capucha (N), cirio errante (O), murciélago de campana (Q, el del nivel 2) y corista (Y, el del nivel 10).
 choir_t = level_vars+0            ; cuadros que le quedan al coro tomando aire
+choir_low = level_vars+1          ; en el castillo el coro alterna: 1 = la última onda salió al pecho
 
 ; ---------------------------------------------------------- N, capucha: sentada respira; cuando Aria ya ha pasado se levanta y la sigue
 ; o_state: 0 sentada, 1 se levanta, 2 flota, 3 trapo. o_base: la y sentada. o_aux: cuadros en que aguanta que la miren
@@ -108,7 +109,7 @@ hood_rise:
     sta o_state,x
     lda #HOOD_RISE
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 
 ; A = px que se mueve hacia donde mira
@@ -211,7 +212,7 @@ upd_O:
     inc o_state,x
     lda #CANDLE_CROUCH
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 @step:
     lda #0
@@ -266,6 +267,8 @@ Q_H    = 12
 BAT_NEAR = 64         ; el plan no la dice: la misma que la del cuervo
 BAT_WARN = 20
 BAT_DROP = 12         ; cuadros a 2 px: 24 px
+BAT_PAST = 48         ; px que la deja atrás antes de volver
+BAT_AGAIN = 24        ; aviso de la vuelta
 
 upd_Q:
     lda o_state,x
@@ -285,7 +288,22 @@ upd_Q:
     lda #$FF
     sta o_vyh,x
 @move:
-    jmp foe_move
+    jsr foe_move
+    lda o_aux,x
+    bne @done
+    jsr foe_near          ; el del castillo vuelve una vez: Y = a qué lado queda ella
+    cmp #BAT_PAST
+    bcc @done
+    tya
+    cmp o_dir,x
+    beq @done
+    inc o_aux,x
+    lda #1
+    sta o_state,x
+    lda #BAT_AGAIN
+    sta o_timer,x
+    lda #SFX_ALERT
+    jmp play_sfx
 @hang:
     jsr foe_face
     cmp #BAT_NEAR+1
@@ -293,7 +311,7 @@ upd_Q:
     inc o_state,x
     lda #BAT_WARN
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @swing:
     dec o_timer,x
@@ -482,7 +500,15 @@ choir_sing:
     lda wave_time-1,y
     pha
     ldx obj_i
-    lda #4                ; el pecho
+    lda choir_low         ; una onda al pecho (agáchate) y la siguiente a los pies (salta)
+    eor #1
+    sta choir_low
+    bne @chest
+    lda #20
+    bne @aim
+@chest:
+    lda #4
+@aim:
     sta tmp
     lda #16
     ldy #<-8

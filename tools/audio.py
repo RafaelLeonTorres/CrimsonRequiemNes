@@ -8,6 +8,8 @@ loop: True vuelve al principio; un número, al compás que sigue a esos tantos d
 
 CPU_HZ = 1789773
 BANK_SIZE = 0x2000
+SPARE = 1024                 # lo que queda libre en cada banco de música
+MORE_BANKS = (45, 46, 47)    # a partir del cuarto, detrás del de textos (44)
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 # nombre: (ciclo de trabajo, volumen, cuadros por cada -1 de volumen; 0 = sostenido)
@@ -529,6 +531,17 @@ def encode_channel(song, key, default, text, mark=0):
     return out, total
 
 
+# The Heart: el tema del título sobre un latido y, en la segunda mitad, el Dies irae en la voz alta
+HEART_ROOTS = "A2 F2 C3 G2 A2 F2 D3 E2 A2 A2 G2 A2 A2 G2 G2 A2".split()
+SONGS["HEART"] = dict(
+    tempo=5, loop=True,
+    p1=("lead", THEME + " | " + IRAE_A + " | " + IRAE_B),
+    p2=("arp", comp([Am3, F3, "G3 C4 E4 G4", G3, Am3, F3, "A3 D4 F4 A4", E3, Am3, Am3, G3, Am3, Am3, G3, G3, Am3],
+                    "0:2 2:2 1:2 3:2 0:2 2:2 1:2 3:2")),
+    tri=("bass", " | ".join(f"{r}:2 {r}:2 R:4 {r}:2 {r}:2 R:4" for r in HEART_ROOTS)),
+    noise=("hat", drums("k:2 k:2 R:4 k:2 k:2 s:2 h:2", 16)),
+)
+
 # ------------------------------------------------------------------- efectos
 def pulse(duty, frames):
     """frames = [(Hz, volumen)] -> datos de efecto para el canal de pulso."""
@@ -577,7 +590,10 @@ SFX = {
     "START": (0, 9, pulse(2, notes("B5 E6 B6 B6", 5, 10))),
     "PAUSE": (0, 9, pulse(2, notes("E6 C6 E6 C6", 4, 8))),
     "CLINK": (0, 5, pulse(1, [(2900, 9), (2200, 8), (2900, 6), (2200, 5), (2900, 3), (2200, 2)])),
-    "ALERT": (0, 3, pulse(1, notes("E6 A5 E6", 3, 7))),
+    # tres avisos: va a disparar (ALERT), a caer o a embestir; por encima del disparo y del cristal, que no lo tapen
+    "ALERT": (0, 5, pulse(1, notes("E6 A5 E6", 3, 7))),
+    "ALERT_FALL": (0, 5, pulse(2, sweep(1800, 450, 9, 9, 5))),
+    "ALERT_CHARGE": (0, 5, pulse(0, [(hz * (1.5 if i % 2 else 1), v) for i, (hz, v) in enumerate(sweep(150, 330, 9, 7, 10))])),
     # toques y especiales de las voces
     "FLAME": (1, 4, noise([(10, 9), (8, 10), (9, 8), (7, 7), (8, 5), (6, 4), (7, 2)])),
     "SHARD": (0, 4, pulse(0, sweep(2500, 3500, 7, 8, 2))),
@@ -595,6 +611,8 @@ SFX = {
     "GRATE": (0, 6, pulse(0, [(150 if i % 4 < 2 else 215, max(2, 11 - i // 2)) for i in range(18)])),
     "SPLASH": (1, 2, noise([(8, 7), (6, 9), (4, 8), (5, 6), (6, 5), (7, 3), (9, 2)])),
     "CURSOR": (0, 8, pulse(2, notes("A5 E6", 2, 7))),
+    "WEAK": (0, 5, pulse(2, notes("C6 G6 C7", 3, 11))),                  # golpe al punto débil
+    "LOW": (0, 6, pulse(1, notes("A4 E4 A4 E4", 4, 9))),                  # queda un corazón
 }
 
 
@@ -643,6 +661,7 @@ def generate(BANK):
     out.append("inst_duty:\n" + byte_lines([(d << 6) | 0x30 for d, _, _ in INSTRUMENTS.values()]))
     out.append("inst_vol:\n" + byte_lines([v for _, v, _ in INSTRUMENTS.values()]))
     out.append("inst_decay:\n" + byte_lines([k for _, _, k in INSTRUMENTS.values()]))
+    where = (BANK, BANK + 1, BANK + 2, *MORE_BANKS)
     sfx = "".join(f"sfx_{n}:\n" + byte_lines(d) for n, (_, _, d) in SFX.items())
     music, free, banks = [f".bank {BANK}, $8000\n" + sfx], [BANK_SIZE - sum(len(d) for _, _, d in SFX.values())], []
     for name, song in SONGS.items():
@@ -657,14 +676,14 @@ def generate(BANK):
         text = f"song_{name}:\n    .byte {song['tempo']}\n    .word {', '.join(labels)}\n"
         text += "".join(f"{label}:\n" + byte_lines(data) for label, data in zip(labels, channels))
         size = 9 + sum(map(len, channels))
-        slot = next((i for i, room in enumerate(free) if room >= size), len(free))
-        assert slot < 3, "la música no cabe en sus tres bancos"
+        slot = next((i for i, room in enumerate(free) if room - SPARE >= size), len(free))
+        assert slot < len(where), "la música no cabe en sus bancos"
         if slot == len(free):
-            music.append(f".bank {BANK + slot}, $8000\n")
+            music.append(f".bank {where[slot]}, $8000\n")
             free.append(BANK_SIZE)
         music[slot] += text
         free[slot] -= size
-        banks.append(BANK + slot)
+        banks.append(where[slot])
     out.append("song_bank:\n" + byte_lines(banks))
     out.append("song_lo:\n" + "".join(f"    .byte <song_{n}\n" for n in SONGS))
     out.append("song_hi:\n" + "".join(f"    .byte >song_{n}\n" for n in SONGS))

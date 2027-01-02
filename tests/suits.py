@@ -461,7 +461,7 @@ def test_colors(g, states):
     open_menu(g)
     for _ in range(6):
         e.press("DOWN", 3)
-    for suit, color in ((BREEZE, 0x24), (LEAP, 0x18), (TIDE, 0x2C), (WING, 0x10)):
+    for suit, color in ((BREEZE, 0x24), (LEAP, 0x18), (TIDE, 0x1C), (WING, 0x33)):
         check(e["suit"] == suit - BREEZE + 1 and e["voice"] == CRIMSON, f"menú: {e['suit']}, {e['voice']}")
         check(e["pal_buf"] is not None and e[e.symbols["pal_buf"] + 18] == color, f"color de {SUIT_NAMES[suit]}")
         colors.append(color)
@@ -558,7 +558,7 @@ def test_tank_pickup(g, states):
             g.run(1)
         g.run(2)
         check(not g.objects(TANK), "no lo coge")
-        check(e["tanks"] == min(n, 9), f"botes {e['tanks']} tras {n}")
+        check(e["tanks"] == min(n, 4), f"botes {e['tanks']} tras {n}")
     stage(g, states, 1)
     put_enemy(g, TANK, e["px", 2] + 40, 160)
     g.run(3)
@@ -755,6 +755,7 @@ def test_menu_clean(g, states):
         for x in xs:
             e.load(start)
             travel(g, x)
+            e["hint_t"] = 1                 # el consejo del principio se cierra solo antes de mirar
             hold(g, 3)
             e["suits"], e["tanks"], e["pal_dirty"] = 15, 9, 1
             g.run(2)
@@ -813,7 +814,27 @@ def test_hit_in_a_tunnel(g, states):
         check(s16(e, "py") == FLOOR, f"cuadro {i}: y={s16(e, 'py')}")
 
 
-GROUPS = [(test_breeze_hands, test_breeze_height, test_breeze_gap, test_looks), (test_explorer,), (test_breeze_rules, test_leap, test_leap_then_breeze, test_leap_ceilings),
+def test_poses(g, states):
+    """Aria tiene cuadro propio al planear y dos al nadar."""
+    stage(g, states, 5, voice=WIND)
+    hold(g, 24, "A")
+    for _ in range(20):
+        hold(g, 1, "A")
+        if g.e["pvy", 2] < 0x8000 and not g.e["grounded"]:
+            break
+    hold(g, 4, "A")
+    check(g.e["p_frame"] == 28, f"planeando: {g.e['p_frame']}")
+    stage(g, states, 5, ["." * 32] * 4 + ["w" * 32] * 7 + ["#" * 32] * 2)
+    use(g, TIDE)
+    seen = set()
+    for i in range(48):
+        hold(g, 1, "UP" if i < 24 else "RIGHT")
+        if not g.e["grounded"]:
+            seen.add(g.e["p_frame"])
+    check({29, 30} <= seen, f"nadando: {seen}")
+
+
+GROUPS = [(test_breeze_hands, test_breeze_height, test_breeze_gap, test_looks, test_poses), (test_explorer,), (test_breeze_rules, test_leap, test_leap_then_breeze, test_leap_ceilings),
           (test_tide_swim, test_tide_streams, test_tide_exit, test_tide_live, test_wing),
           (test_colors, test_hud_names, test_heart, test_tank_pickup, test_suit_pickup, test_death_keeps),
           (test_menu_order, test_menu_tank, test_hints, test_menu_clean),

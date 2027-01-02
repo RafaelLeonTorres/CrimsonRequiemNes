@@ -17,7 +17,7 @@ GGGGGGGGGGGGgggg
 gggggggggggggggg
 end
 
-; 1 - puente con el ventilador en contra y un hueco de 4 (ICE)
+; 1 - puente con el ventilador en contra y un hueco de 4 (ICE), con fondo: se sale de vuelta por donde se vino
 chunk
 ................
 .........(c)....
@@ -29,9 +29,9 @@ chunk
 ......<<<<<<<#|.
 ..~~~~<<<<<<<bd.
 GG=====....==GGG
-gg...........ggg
-gg..(c)...(c)ggg
-gg...........ggg
+gg....g....g.ggg
+gg....gggggg.ggg
+gg....gggggg.ggg
 end
 
 ; 2 - dos islotes y dos drones, con el viento solo arriba
@@ -132,7 +132,7 @@ chunk
 ...vv___vvvvvvvv
 ...vvvvvvvvvvvvv
 A.AvBBvvBBvvBBvv
-aKafFFBBFFBXFYBf
+aKafFFBBFUBXFYBf
 GGGGGGGGGGGGGGGG
 gggggggggggggggg
 gggggggggggggggg
@@ -166,7 +166,7 @@ CHC.............
 ................
 ................
 ................
-..............U.
+................
 ...C............
 .....~O~~~~~X~f.
 GGG..=========GG

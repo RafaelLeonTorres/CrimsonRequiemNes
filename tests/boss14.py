@@ -710,8 +710,39 @@ def back(g):
     until(g, lambda: g.e["boss_state"] == INTRO, 400, aria=40)
 
 
+def second(g, states, dif=NORMAL):
+    """La segunda fase ya empezada: un disparo la baja de la mitad y Aria se vuelve blanca."""
+    e = start(g, states, dif=dif)
+    e["boss_hp"] = e["boss_rage_at"]
+    for n in range(300):
+        e["invuln"] = 60
+        shoot(g, n)
+        if e["boss_rage"]:
+            break
+    check(e["boss_rage"] == 1, f"no llega a la segunda fase: {e['boss_rage']}")
+    until(g, lambda: e["white"] == 1, 600, aria=40)
+    return e
+
+
+def test_die_second(g, states):
+    """Morir en la segunda fase: en EASY y NORMAL se reanuda en ella; en HARD, desde la primera."""
+    notes = []
+    for dif in (EASY, NORMAL, HARD):
+        e = second(g, states, dif)
+        life, tempo = e["boss_rage_at"] - 1, e["mus_tempo"]
+        die(g)
+        back(g)
+        until(g, lambda: e["boss_state"] == REST, 200, aria=40)
+        got = (e["boss_hp"], e["boss_rage"], e["boss_more"], e["boss_part"])
+        want = (48, 0, 1, 0) if dif == HARD else (life, 1, 1, 0)
+        check(got == want, f"dificultad {dif}: {got}, y no {want}")
+        check(dif == HARD or e["mus_tempo"] == tempo, f"tempo {e['mus_tempo']} (era {tempo})")
+        notes.append(f"{got[0]}")
+    return "vida al volver: " + ", ".join(notes)
+
+
 def test_die(g, states):
-    """Morir en cualquier fase: delante del portal final, abierto, y el combate empieza de nuevo por la primera, con el mapa entero."""
+    """Morir: delante del portal final, abierto, y en NORMAL el combate se reanuda en la fase alcanzada, con el mapa entero."""
     for kind in (0, STRINGS, PULSE, RING):               # 0: en la primera fase
         e = start(g, states)
         clean, tempo = arena_map(g), e["mus_tempo"]
@@ -723,17 +754,22 @@ def test_die(g, states):
             safe(g, 40, 40)
         lives = e["lives"]
         die(g)
-        check((e["boss_part"], e["boss_state"], e["at_door"], e["lives"]) == (0, 0, 0, lives - 1), f"parte {e['boss_part']}, puerta {e['at_door']}")
+        phase = 2 if kind else 0
+        check((e["boss_part"], e["boss_state"], e["at_door"], e["lives"]) == (phase, 0, 0, lives - 1), f"parte {e['boss_part']}, puerta {e['at_door']}")
         check((e["px", 2], e["py", 2]) == (e.symbols["FINAL_X"], e.symbols["FINAL_Y"]), f"reaparece en {e['px', 2]}, {e['py', 2]}")
         check((e["sealed"], e[e.symbols["sealed"] + 1]) == (255, 1), "se pierde lo sellado")
         g.run(60, "RIGHT")
         check(e["px", 2] > e.symbols["FINAL_X"] + 48, f"el portal final está cerrado (x {e['px', 2]})")
         back(g)
         check(arena_map(g) == clean and not bul(e), f"{kind}: quedan restos")
-        until(g, lambda: e["boss_state"] == REST, 200, aria=40)
-        check((e["boss_hp"], e["boss_rage"], e["boss_more"], e["boss_weak"], e["white"]) == (48, 0, 1, 0, 0),
-              f"{e['boss_hp']}, {e['boss_rage']}, {e['boss_more']}, {e['boss_weak']}")
-        check(pal(e, 5) == STONE and e["mus_tempo"] == tempo, f"fondo {pal(e, 5)}, tempo {e['mus_tempo']} (era {tempo})")
+        back_in = (48, 2, 0, 1, 0) if kind else (48, 0, 1, 0, 0)
+        if not kind:
+            until(g, lambda: e["boss_state"] == REST, 200, aria=40)
+        else:
+            until(g, lambda: e["boss_state"] == B_GONE, 300, aria=40)
+        got = (e["boss_hp"], e["boss_rage"], e["boss_more"], e["boss_weak"], e["white"])
+        check(got == back_in and e["boss_part"] == bool(kind), f"{kind}: {got}, parte {e['boss_part']}")
+        check(pal(e, 5) == STONE and e["mus_tempo"] == tempo - (2 if kind else 0), f"fondo {pal(e, 5)}, tempo {e['mus_tempo']} (era {tempo})")
 
 
 def test_forget(g, states):

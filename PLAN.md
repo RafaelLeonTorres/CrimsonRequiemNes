@@ -662,9 +662,9 @@ La cripta sale a la ladera de la montaña. Aquí arriba, un centenar de molinos 
 | 4 | Tejados de los molinos con dos fuelles. La vida está bajo una trampilla de madera. | O O | D |  | vida (FIRE) |
 | 5 | Túnel de 14 bloques con un ventilador al fondo que te echa cardos encima. Con él en marcha no se avanza; parado, sobran 3 de los 5 segundos y los cardos no ruedan. | Y Y |  | ICE |  |
 | 6 | Púas, viento cruzado y polillas de dos en dos. | N N | D |  |  |
-| 7 | Prado cercado, con una cabra de hierro, un cardo y una veleta en lo alto. | X Y Q |  |  | ★2 |
+| 7 | Prado cercado, con una cabra de hierro, un cardo y una veleta en lo alto. | X Y Q |  |  | ★2, Surge |
 | 8 | Tres islotes a 5 bloques. El viento cambia de sentido cada 3 segundos: se espera y se salta a favor. Con uno de los cambios entra una polilla. | N | N |  |  |
-| 9 | Puente estrecho con un fuelle, un dron y otra cabra, que se puede tirar abajo. Surge al final. | O D X |  |  | Surge, fragmento (ICE) |
+| 9 | Puente estrecho con un fuelle, un dron y otra cabra, que se puede tirar abajo. | O D X |  |  | fragmento (ICE) |
 | 10 | El viento se calma. Cápsula y puerta. |  |  |  | ★3, cápsula |
 | 11 | Cumbre con dos plataformas a 3 bloques del suelo. |  |  |  |  |
 
@@ -823,9 +823,9 @@ La lluvia de la tormenta baja por el hueco de la última aguja y llena el acuedu
 | 4 | Túnel inundado con tres medusas que suben y bajan a destiempo. | Q Q Q | O |  |  |
 | 5 | Dos rutas. Por la superficie, de islote en islote con una rana; por el fondo, más corta, una almeja y una anguila. A la vida se llega planeando desde la compuerta alta o, desde los muelles, con BREEZE. | Y X O |  |  | vida |
 | 6 | Un cable roto electrifica el agua 1 de cada 3 segundos. Hay bloques secos donde esperar. |  | O |  |  |
-| 7 | Dos cangrejos de hierro: el caparazón es bajo, así que se dispara agachada o con THUNDER. | N N | Y |  | ★2 |
+| 7 | Dos cangrejos de hierro: el caparazón es bajo, así que se dispara agachada o con THUNDER. | N N | Y |  | ★2, Surge |
 | 8 | Tres compuertas seguidas. Cada conductor abre la siguiente y suelta un enemigo: una rana, un cangrejo y el primer buzo. | Y N Z |  | THUNDER |  |
-| 9 | Corriente que empuja hacia atrás, con una medusa, una almeja y un buzo esperando al final con el ancla. Surge al fondo. | Q X Z |  |  | Surge |
+| 9 | Corriente que empuja hacia atrás, con una medusa, una almeja y un buzo esperando al final con el ancla. | Q X Z |  |  |  |
 | 10 | Antesala seca con cápsula. |  |  |  | ★3, cápsula |
 | 11 | Arena medio inundada, con dos plataformas secas. |  |  |  |  |
 
@@ -973,10 +973,10 @@ El montacargas de la fundición sube a la maquinaria que marca el compás del Mo
 | 3 | Ventilador y conductor: ICE para las aspas y THUNDER abre la reja antes de que vuelvan a girar. |  | N | ICE, THUNDER | ★1 |
 | 4 | Soldados de cuerda con escudo de hielo o de agua. La voz que lo vence lo rompe de un golpe. | O O |  |  |  |
 | 5 | Dos rutas, una rueda dentada y el primer cuco. La vida está detrás de una llama, en el hueco del péndulo. | Q N | Y |  | vida (WATER) |
-| 6 | Lava de 9 bloques con techo bajo y un ventilador que te echa de las rocas: WATER e ICE. Al otro lado hay un bloque con una estrella, que no es un bloque. | X |  | WATER, ICE |  |
+| 6 | Lava de 9 bloques con techo bajo y un ventilador que te echa de las rocas: WATER e ICE. Al otro lado hay un bloque con una estrella, que no es un bloque. | X |  | WATER, ICE | Surge |
 | 7 | Esfera de reloj: las agujas son plataformas que avanzan en cuatro pasos. En el centro gira una bailarina. | Z | Q |  | ★2, fragmento (sin voz) |
 | 8 | Cuarto de los juguetes, sobre una cinta: dos cajas de sorpresas, un ratón y un cuco. | X X Y Q |  |  |  |
-| 9 | Reja a la vista al otro lado de un hueco de 7: THUNDER la abre desde aquí y WIND cruza. Al llegar, una bailarina y un soldado guardan el Surge. | Z O |  | THUNDER, WIND | Surge |
+| 9 | Reja a la vista al otro lado de un hueco de 7: THUNDER la abre desde aquí y WIND cruza. Al llegar, una bailarina y un soldado esperan. | Z O |  | THUNDER, WIND |  |
 | 10 | Antesala con cápsula. El tictac se acelera. |  |  |  | ★3, cápsula |
 | 11 | Arena llana; el péndulo la barre por encima del suelo. |  |  |  |  |
 
@@ -1176,10 +1176,10 @@ Detrás del trono está el órgano. Todo lo robado en los niveles anteriores ter
 | 3 | Calla el primer canal del Motor. Dos tubos que soplan al compás. | O O | N |  | ★1 |
 | 4 | Tubos que suben y bajan; entre ellos, un guardia. | O E |  |  |  |
 | 5 | Dos rutas entre los fuelles del órgano, con una nota suelta. La vida pide encender un conductor. | Q Q N | E |  | vida (THUNDER) |
-| 6 | Hueco de 8 sobre el fuelle mayor. Al otro lado marca el compás la primera batuta. | X | N | WIND |  |
+| 6 | Hueco de 8 sobre el fuelle mayor. Al otro lado marca el compás la primera batuta. | X | N | WIND | Surge |
 | 7 | Calla el segundo canal. Lava de la caldera, 9 bloques con techo bajo, y un fuelle que empuja fuera de las rocas. | Q |  | WATER | ★2 |
 | 8 | Dos rejas con sus conductores. Tras la primera cantan tres coristas; tras la segunda hay un guardia. | Y Y Y E |  | THUNDER |  |
-| 9 | Último pentagrama, con una nota, una batuta y dos coristas. Ya solo suenan la melodía y el bajo. | N X Y Y |  |  | Surge |
+| 9 | Último pentagrama, con una nota, una batuta y dos coristas. Ya solo suenan la melodía y el bajo. | N X Y Y |  |  |  |
 | 10 | Calla el tercer canal y queda el bajo. Dos cápsulas. |  |  |  | ★3, 2 cápsulas |
 | 11 | El teclado mayor. El Maestro dirige desde el balcón, con cinco tubos detrás. |  |  |  |  |
 
@@ -1337,15 +1337,15 @@ Un corredor en llamas dentro de la partitura: pentagramas que arden, notas que c
 | Tramo | Qué pasa | Enemigos | En HARD | Voz que pide | Además |
 |---|---|---|---|---|---|
 | 0 | Una página que arde. La primera nota se descuelga sobre suelo llano. | N |  |  |  |
-| 1 | El primer atril, en llano, junto a uno de adorno: este humea. | N O | W |  |  |
+| 1 | El primer atril, en llano, junto a uno de adorno: este humea. Dos notas caen sobre suelo al rojo. | N N O | W |  |  |
 | 2 | Suelo al rojo y llamas entre atriles volcados. Uno se endereza. | W O | N |  |  |
 | 3 | Una barricada de madera; detrás, un cirio. | X |  | FIRE | ★1 |
 | 4 | Un cirio delante de una reja con su conductor; detrás, una nota. | X N | O | THUNDER |  |
 | 5 | Dos rutas: por las líneas del pentagrama o por el suelo. La vida, en el chorro de un ventilador. | N O | W |  | vida (ICE) |
-| 6 | Lava de 9 bloques con techo bajo. | N |  | WATER | ★2 |
-| 7 | Dos alturas: por las líneas del pentagrama o por abajo, entre un andante y un atril. | W O | X |  |  |
+| 6 | Lava de 9 bloques con techo bajo. | N |  | WATER | ★2, Surge |
+| 7 | Dos alturas: por las líneas del pentagrama o por abajo, entre un andante y un atril. Notas sobre las brasas del suelo. | N N W | X |  |  |
 | 8 | Un vacío de 7 sobre el fuego. Al otro lado, un cirio y una nota. | N X | O | WIND |  |
-| 9 | Una reja con su conductor, entre un atril y un andante. | O W |  | THUNDER | Surge |
+| 9 | Una reja con su conductor, entre un atril y un andante. | O W |  | THUNDER |  |
 | 10 | Antesala con cápsula; se pasa andando a la arena. |  |  |  | ★3, cápsula |
 | 11 | El último compás: arena llana, con cuatro tiempos marcados en el suelo. |  |  |  |  |
 
@@ -1858,6 +1858,21 @@ Sin comprobar: consola real, el sonido de oído, cuánto dura una partida comple
 
 Basta con pedir «sigue con lo pendiente». Lo que viene ahora es para quien lo haga.
 
+### Auditoría de enero de 2027
+
+Aplicada sobre `127919d` (el detalle de cada identificador está en `AUDIT/`, fuera del repositorio). Queda pendiente:
+
+| ID | Qué falta | Por qué |
+|---|---|---|
+| QA-01, QA-02, AUD-02 | Consola real, partidas de personas y escuchar el audio | Los guiones están en `docs/QA_*.md` |
+| LVL-05 | Que el nivel 10 pida FIRE e ICE | El intento se cruzaba sin ICE, dejaba una puerta sin alcanzar y subía el parpadeo al 27 % |
+| TEC-04 | Bajar el parpadeo en los jefes: 9 de 14 pasan del 22 % (`tests/parpadeo.py`) | Pide redibujar jefes o quitarles piezas, y cambia las peleas |
+| ART-03 | Barra de energía del color de la voz | La paleta del marcador ya usa sus tres colores y la comparte el menú |
+| LVL-01 | Mover las bifurcaciones (los Surge ya no caen en el mismo tramo dos niveles seguidos) | Obliga a rehacer tramos, columnas fijas del código y pruebas |
+| GP-06 | Revisar con una persona la batuta del nivel 14 y la bailarina del 8, junto a vacío | Son piezas pensadas sobre el vacío |
+| GP-04 | Confirmar que los sitios nuevos de los niveles 6 y 13 solo se alcanzan con TIDE | El comprobador no mira cristales |
+| Nivel 5 | La fila de cristales sobre la vagoneta del tramo 3 | Con ella `tests/nivel.py` no alcanza el bote del tramo 8 y falta saber por qué |
+
 ### Qué hay en el proyecto para ayudar
 
 | Para qué | Orden o archivo |
@@ -1867,7 +1882,7 @@ Basta con pedir «sigue con lo pendiente». Lo que viene ahora es para quien lo 
 | Saber cómo se escribe una escena | `docs/HISTORIA.md` |
 | Comprobar un nivel contra este plan | `python tests/nivel.py N`, o solo una parte con `--mapa`, `--enemigos` o `--jefe` |
 | Ver sus 12 tramos en una hoja | `python tests/nivel.py N --fotos` y `build/nivelN/hoja.png` |
-| Comprobar el juego entero | `python build.py` y `python tests/playtest.py` con `fceumm`, `mesen` y `nestopia` |
+| Comprobar el juego entero | `python tests/todo.py`: construye, las dos ROMs en los tres núcleos y los 14 mapas |
 | Escribir las pruebas de un enemigo o de un jefe | los ayudantes de `tests/foes.py` y `tests/bosses.py` |
 | Cambiar números a propósito y ver qué no nota nadie | `python tests/rompe.py cambios.txt worldN` |
 | Hacer las capturas del README | `python tools/capturas.py`, o solo unas: `python tools/capturas.py nivel8 enemigo8` |
@@ -1909,7 +1924,7 @@ Estos cambios los pediste el 30 y el 31 de diciembre, y mandan sobre lo que diga
 
 1. Retocar la dificultad con lo que notes al jugar. Al borde del objetivo quedan los jefes 1, 10 y 11, duros en NORMAL; en EASY, Echo y The Heart los gana siempre hasta el robot torpe.
 2. The Maestro (nivel 10) devuelve a su segunda fase a quien muere en ella. The Heart ya no lo hace.
-3. La ROM va justa en tres sitios: el banco 36, de escenas (quedan 93 bytes), el 32 (67) y los dibujos de fondo de la etapa IV (254 de 256).
+3. La ROM va justa en los dibujos de fondo de la etapa IV y del nivel 8 (254 de 256). Los bancos 32 a 36 ya tienen más de 1 KB libre cada uno.
 
 **Arreglado el 30 de diciembre, tras probarlo tú:**
 

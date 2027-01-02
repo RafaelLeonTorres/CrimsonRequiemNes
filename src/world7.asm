@@ -430,7 +430,7 @@ upd_Q:
     lda #LADLE_TILT
     sta o_timer,x
     inc o_state,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @run:
     tya

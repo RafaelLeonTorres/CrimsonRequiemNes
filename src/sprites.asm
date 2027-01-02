@@ -220,7 +220,7 @@ draw_all:
     jsr draw_projectiles
     jmp draw_objects
 
-voice_colors: .byte $16, $27, $21, $2A, $38, $12
+voice_colors: .byte $16, $27, $21, $2A, $28, $12
 
 ; Los 8 huecos de Aria, en orden.
 oam_fixed:
@@ -263,6 +263,7 @@ aria_frames:
     .word ms_aria_crouch, ms_aria_slide
     .word ms_aria_walk_shoot0, ms_aria_walk_shoot1, ms_aria_walk_shoot2, ms_aria_walk_shoot3
     .word ms_aria_run_shoot0, ms_aria_run_shoot1, ms_aria_run_shoot2, ms_aria_run_shoot3
+    .word ms_aria_glide, ms_aria_swim0, ms_aria_swim1
 
 orbit_dx: .byte 0, 12, 14, 2
 orbit_dy: .byte 6, 2, 18, 22

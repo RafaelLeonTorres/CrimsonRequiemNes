@@ -30,6 +30,10 @@ class GameInfo(ct.Structure):
     _fields_ = [("path", ct.c_char_p), ("data", ct.c_void_p), ("size", ct.c_size_t), ("meta", ct.c_char_p)]
 
 
+class Variable(ct.Structure):
+    _fields_ = [("key", ct.c_char_p), ("value", ct.c_char_p)]
+
+
 class MemoryDescriptor(ct.Structure):
     _fields_ = [("flags", ct.c_uint64), ("ptr", ct.c_void_p), ("offset", ct.c_size_t), ("start", ct.c_size_t),
                 ("select", ct.c_size_t), ("disconnect", ct.c_size_t), ("len", ct.c_size_t), ("space", ct.c_char_p)]
@@ -48,12 +52,13 @@ STATE = ct.CFUNCTYPE(ct.c_int16, ct.c_uint, ct.c_uint, ct.c_uint, ct.c_uint)
 
 
 class Emu:
-    def __init__(self, core, rom, symbols=None):
+    def __init__(self, core, rom, symbols=None, options=None):
         path = find_core(core)
         if path is None:
             raise FileNotFoundError(f"no encuentro el núcleo {core}_libretro.dll")
         self.held, self.frame, self.pixel_format, self.raw = set(), None, 0, None
         self.audio_peak, self.wram_at = 0, None
+        self.options = {k.encode(): v.encode() for k, v in (options or {}).items()}
         self.symbols, self.offsets = {}, {}     # valor de cada nombre y posición en la ROM de cada etiqueta
         if symbols:
             for line in Path(symbols).read_text().splitlines():
@@ -93,6 +98,11 @@ class Emu:
             ct.cast(data, ct.POINTER(ct.c_char_p))[0] = self.dir
         elif cmd == 10:                   # SET_PIXEL_FORMAT
             self.pixel_format = ct.cast(data, ct.POINTER(ct.c_int))[0]
+        elif cmd == 15 and self.options:  # GET_VARIABLE: las opciones del núcleo que pida la prueba
+            var = ct.cast(data, ct.POINTER(Variable))[0]
+            if var.key not in self.options:
+                return False
+            ct.cast(data, ct.POINTER(Variable))[0].value = self.options[var.key]
         elif cmd == 17:                   # GET_VARIABLE_UPDATE
             ct.cast(data, ct.POINTER(ct.c_bool))[0] = False
         elif cmd & 0xFFFF == 36:          # SET_MEMORY_MAPS: FCEUmm y Mesen dicen aquí dónde está $6000
@@ -124,6 +134,9 @@ class Emu:
     def press(self, button, after=4):
         self.run(3, button)
         self.run(after)
+
+    def reset(self):
+        self.lib.retro_reset()
 
     def save(self):
         buf = ct.create_string_buffer(self.lib.retro_serialize_size())

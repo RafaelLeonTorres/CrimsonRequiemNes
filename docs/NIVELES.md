@@ -128,7 +128,15 @@ Reciben X = enemigo y lo conservan. Cambian A, Y, `cx`, `cy` y `tmp` a `tmp+5`.
 
 Del motor también valen: `coll_at` (A = `COL_AIR`, `COL_SOLID`, `COL_PLATFORM` o `COL_HAZARD` del punto `cx`, `cy`, los dos de 16 bits; cambia X), `kind_at` (A = efecto del bloque, `K_WATER`...), `random` (A al azar; conserva X), `play_sfx` (A = `SFX_x`; conserva X e Y), `fx_spawn` (A = `FX_POOF`, `FX_SPARK`, `FX_DUST` o `FX_BOOM` en `cx`, `cy`; cambia X), `player_damage_by` (A = daño, X = elemento), `block_set` y `block_temp` (A = bloque para el punto `cx`, `cy`; el segundo dura X × 4 cuadros). El número de un bloque es `BLOCK_nombre`, con el nombre que lleva en `tiles{N}.txt`; no lo escribas a mano, que cambia al añadir otros. `frame` cuenta cuadros. Tras una rutina que cambia X: `ldx obj_i`.
 
-Sonidos que hay: `SFX_ENEMY_SHOT`, `SFX_ALERT` (aviso), `SFX_SLAM` (golpe pesado), `SFX_CLINK` (rebote), `SFX_EXPLODE`, `SFX_HIT`, `SFX_LAND`, `SFX_FLAME`, `SFX_ZAP`, `SFX_BOLT`, `SFX_FREEZE`, `SFX_MELT`, `SFX_SPLASH`, `SFX_WHIRL`, `SFX_SHARD`, `SFX_BLADE`, `SFX_DROP`, `SFX_GRATE`, `SFX_BELL`, `SFX_STEAM`, `SFX_GEAR`, `SFX_GUST`, `SFX_STORM`, `SFX_GLASS`, `SFX_PIPE`, `SFX_CROAK`, `SFX_SPRING`, `SFX_HAMMER` (todos en `tools/audio.py`). Un aviso suena una vez, no en cada cuadro.
+Sonidos que hay: `SFX_ENEMY_SHOT`, `SFX_ALERT`, `SFX_ALERT_FALL`, `SFX_ALERT_CHARGE` (avisos, abajo), `SFX_SLAM` (golpe pesado), `SFX_CLINK` (rebote), `SFX_EXPLODE`, `SFX_HIT`, `SFX_LAND`, `SFX_FLAME`, `SFX_ZAP`, `SFX_BOLT`, `SFX_FREEZE`, `SFX_MELT`, `SFX_SPLASH`, `SFX_WHIRL`, `SFX_SHARD`, `SFX_BLADE`, `SFX_DROP`, `SFX_GRATE`, `SFX_BELL`, `SFX_STEAM`, `SFX_GEAR`, `SFX_GUST`, `SFX_STORM`, `SFX_GLASS`, `SFX_PIPE`, `SFX_CROAK`, `SFX_SPRING`, `SFX_HAMMER` (todos en `tools/audio.py`). Un aviso suena una vez, no en cada cuadro.
+
+El aviso dice lo que viene, y los tres van por encima del disparo y del cristal (prioridad 5; la herida, 8):
+
+| Sonido | Viene | Quién lo usa |
+|---|---|---|
+| `SFX_ALERT` | un disparo o algo que sale | Cantor helado, Fuelle, Veleta, Operario de cable, Barrera de bobinas, Almeja, Buzo, Salamandra, Corista, Batuta, Estatua que llora; cambio de voz de Echo; los ataques de jefe que no están abajo |
+| `SFX_ALERT_FALL` | algo cae o pica desde arriba (o el suelo se va) | Dron, Murciélago de campana, Campana viva, Carámbano, Nubarrón, Paraguas, Búho, Cucharón, Gárgola, Candelabro, Banco vivo; picado de The Jade Sentinel, sombra de The Metronome, marca y cortina de The Empty Choir, badajo de The Weeping Bell |
+| `SFX_ALERT_CHARGE` | una embestida o un salto hacia Aria | Cepo, Cuervo, Mano de hielo, Cabra de hierro, Rana de cuerda, Cuco, Caja de sorpresas, Capucha, Cirio errante, Ángel de latón; salto de The Black Sentinel, derrape de The Pale Sentinel, ola de The Azure Sentinel, impulso de Echo, redoble de The Last Measure |
 
 ### Algo grande que se mueve: con bloques
 

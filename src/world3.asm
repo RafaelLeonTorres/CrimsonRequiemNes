@@ -314,7 +314,7 @@ upd_N:
     inc o_state,x
     lda #ICICLE_WARN
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_FALL
     jmp play_sfx
 @shake:
     dec o_timer,x
@@ -492,7 +492,7 @@ upd_Q:
     inc o_state,x
     lda #HAND_WARN
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 @crunch:
     dec o_timer,x

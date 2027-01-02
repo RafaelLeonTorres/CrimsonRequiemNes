@@ -114,4 +114,7 @@ if log.exists():
         if checked >= 1500 and len(seen) > 140:
             break
 total = sum(len(m) for m in OPCODES.values())
-print(f"ensamblador OK ({checked} líneas de nestest.log, {len(seen)}/{total} opcodes contrastados)")
+if checked:
+    print(f"ensamblador OK ({checked} líneas de nestest.log, {len(seen)}/{total} opcodes contrastados)")
+else:
+    print(f"ensamblador OK, pero OMITIDO el contraste de opcodes: no está {log}")

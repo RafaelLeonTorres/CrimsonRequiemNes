@@ -900,13 +900,19 @@ floor_class:
 player_pit:
     lda dead_timer
     bne @done
-    lda dif               ; en EASY quita 4 y la devuelve al último suelo firme
+    lda dif               ; en EASY quita 4, sin bajar de 1, y la devuelve al último suelo firme
     cmp #1
-    bne @fatal
+    bne pit_fatal
     lda hp
     cmp #5
     bcs player_rescue
-@fatal:
+    lda #5                ; con 4 o menos le queda 1
+    sec
+    bcs player_rescue
+@done:
+    rts
+
+pit_fatal:
     lda #0
     sta hp
     jsr player_die
@@ -918,7 +924,6 @@ player_pit:
     lda hud_dirty
     ora #HUD_D_HP
     sta hud_dirty
-@done:
     rts
 
 player_rescue:
@@ -948,6 +953,21 @@ player_rescue:
     sta grounded
     lda #90
     sta invuln
+    lda py                ; si ese suelo ya no está (hielo derretido), caería sin fin: ahí sí muere
+    clc
+    adc #PH
+    sta cy
+    lda #0
+    sta cy+1
+    lda #2
+    jsr probe_x
+    jsr coll_at
+    bne @ground
+    lda #PW-3
+    jsr probe_x
+    jsr coll_at
+    beq pit_fatal
+@ground:
     lda #SFX_HURT
     jmp play_sfx
 
@@ -1026,6 +1046,8 @@ player_damage_by:
     sta hp
     cmp #0
     beq player_die
+    lda #STOP_HURT
+    jsr freeze
     lda #24
     sta hurt_timer
     lda #90
@@ -1165,6 +1187,39 @@ player_shooting:
     jsr stop_charge_sfx
     jmp @reset
 
+; Aria en el aire: A = su pose (nunca 0).
+air_pose:
+    lda wet               ; nadando, dos cuadros; volando, la pose de planeo
+    beq @air
+    lda frame
+    and #8
+    beq @swim
+    lda #30
+    rts
+@swim:
+    lda #29
+    rts
+@air:
+    lda flying
+    bne @glide
+    lda pvy+1
+    bmi @jump
+    lda voice             ; con WIND y A apretada, la falda al viento
+    cmp #V_WIND
+    bne @fall
+    lda buttons
+    and #BTN_A
+    beq @fall
+@glide:
+    lda #28
+    rts
+@fall:
+    lda #11
+    rts
+@jump:
+    lda #10
+    rts
+
 player_animate:
     lda hurt_timer
     beq @notHurt
@@ -1195,12 +1250,7 @@ player_animate:
 @noShot:
     lda grounded
     bne @ground
-    lda pvy+1
-    bmi @jump
-    lda #11
-    bne @set
-@jump:
-    lda #10
+    jsr air_pose
     bne @set
 @ground:
     lda pvx

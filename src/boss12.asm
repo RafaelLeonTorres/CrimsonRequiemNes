@@ -157,7 +157,7 @@ attack:
     and #1
     eor #1
     sta boss_dir
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 @done:
     lda #SFX_ALERT

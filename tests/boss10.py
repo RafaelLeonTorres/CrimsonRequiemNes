@@ -993,6 +993,9 @@ def test_victory(g, states):
     g.shot("boss10_victoria")
     g.run(150)
     e.press("START", 90)
+    check(e["sc_now"] == e.symbols["SC_bridge1"], f"tras el Maestro no sale el puente: estado {e['state']}")
+    g.shot("boss10_puente")
+    e.press("START", 90)
     check(e["state"] == SONG, f"no sale la melodía (estado {e['state']})")
     e.press("START", 90)
     for _ in range(600):
@@ -1169,6 +1172,7 @@ def test_leave(g, states):
     e["shake"] = 0
     safe(e)
     e.press("START", 14)
+    e.press("SELECT", 4)
     e.press("SELECT", 90)
     check(e["state"] == BOARD, f"no sale al tablero: {e['state']}")
     e.press("A", 45)

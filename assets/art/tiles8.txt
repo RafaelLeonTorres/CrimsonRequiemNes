@@ -4,7 +4,7 @@
 backdrop 0F
 palette bg0 07 17 28
 palette bg1 08 00 10
-palette bg2 08 07 18
+palette bg2 0F 08 07
 palette bg3 0F 16 30
 
 metatile sky bg0 air .

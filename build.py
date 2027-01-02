@@ -16,11 +16,12 @@ HEADER = b"NES\x1a" + bytes([assets.PRG_BANKS // 2, 32, 0x41, 0x00, 1]) + bytes(
 BANK = 0x2000
 
 
-def legal(source, target, spanish):
+def legal(source, target):
     """¿Puede el código de un banco usar una etiqueta de otro? El motor está siempre; las voces, durante la partida."""
+    if target == assets.BANK_TEXT:           # quien lo usa lo pone en $8000
+        return source >= assets.BANK_ENGINE or source == assets.BANK_STORY
     return target >= assets.BANK_ENGINE or target == assets.BANK_PLAY and (
-        source >= assets.BANK_ENGINE or source < assets.BANK_MUSIC or source == assets.BANK_ROOM
-        or spanish and source == assets.BANK_STORY)      # la portada en español, que se lee con las voces puestas
+        source >= assets.BANK_ENGINE or source < assets.BANK_MUSIC or source == assets.BANK_ROOM)
 
 
 def build(suffix, tr):
@@ -30,7 +31,7 @@ def build(suffix, tr):
         prg, symbols = asm.run(ROOT / "src" / "main.asm")
     except asm6502.AsmError as e:
         raise SystemExit(str(e))
-    wrong = [f"{where} usa algo del banco {b}, que no está puesto" for (a, b), where in asm.crossings.items() if not legal(a, b, tr.path)]
+    wrong = [f"{where} usa algo del banco {b}, que no está puesto" for (a, b), where in asm.crossings.items() if not legal(a, b)]
     if wrong:
         raise SystemExit("\n".join(wrong))
     tr.check()

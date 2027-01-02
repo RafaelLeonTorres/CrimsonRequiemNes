@@ -22,8 +22,8 @@ end
 chunk
 ABABABABABABABAB
 wwwwwwwwwwwwlwww
-www123wwwwwwlwww
-www456wwwwwwlwww
+ww$123wwwwwwlwww
+wSS456wwwwwwlwww
 www789wwwwwwlwww
 wwwwwwwwwwwwOwww
 wwwwwwwwwCCwwwww
@@ -177,8 +177,8 @@ hard O 8 7
 ; 10 - antesala: tercera baliza. La última columna solo usa dibujos de la arena: asoma cuando tiembla la pantalla
 chunk
 ABABABABABABABA.
-wwlwwwwwwwlwqww.
-wwlw123wwwlwcww.
+wwlwwwww$wlwqww.
+wwlw123wSSlwcww.
 wwlw456wwwkwcww.
 wwlw789wwwwwcww.
 wwlwwwwwwwwwcww.

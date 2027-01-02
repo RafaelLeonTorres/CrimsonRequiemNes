@@ -52,7 +52,7 @@ pattern:
     .byte B_SPIKE, B_CALL, B_CROUCH, B_INHALE, B_SPIKE, B_CROUCH, B_CALL, B_INHALE
 ; por estado, desde B_INHALE
 durations: .byte 30, 0, SHADOWS+ICE_FALL, 30, 0, SPIKE_TIME
-sounds:    .byte SFX_WHIRL, 0, SFX_FREEZE, SFX_ALERT, 0, SFX_ALERT
+sounds:    .byte SFX_WHIRL, 0, SFX_FREEZE, SFX_ALERT_CHARGE, 0, SFX_ALERT
 
 bank_start:
     lda #V_ICE

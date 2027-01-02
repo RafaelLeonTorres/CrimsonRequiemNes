@@ -443,46 +443,41 @@ hint_dirty:
 hint_done:
     rts
 
-; Fila 2, columnas 2 a 27: cómo se usa el traje; acabado el aviso, en blanco y vuelve lo de siempre.
-HINT_W = 26
-hud_hint:
-    lda hud_dirty
-    and #~HUD_D_HINT
-    sta hud_dirty
-    lda #$20
-    ldx #$42
-    ldy #HINT_W
-    jsr vram_open
-    lda hint_t
-    beq @clear
-    ldx hint_n
-    beq @clear
-    lda hint_at-1,x
-    tax
-    ldy #HINT_W
-@letter:
-    lda hint_text,x
-    jsr hud_char
-    jsr vram_put
-    inx
-    dey
-    bne @letter
+; Los consejos del primer nivel: cada uno sale una vez, al llegar a su sitio.
+TIPS  = 4
+TIP_W = 48                ; px de largo de cada sitio
+tip_lo: .byte <48, <288, <1072, <2288      ; el inicio, el primer cepo, el primer guardián y la compuerta
+tip_hi: .byte >48, >288, >1072, >2288
+tips_update:
+    lda world
+    ora loan
+    bne @done
+    ldx #TIPS-1
+@each:
+    lda px
+    sec
+    sbc tip_lo,x
+    tay
+    lda px+1
+    sbc tip_hi,x
+    bne @next
+    cpy #TIP_W
+    bcs @next
+    lda hit_bit,x
+    and tips
+    bne @next
+    lda hit_bit,x
+    ora tips
+    sta tips
+    txa
+    clc
+    adc #HINT_TIP
+    jmp hint_show
+@next:
+    dex
+    bpl @each
+@done:
     rts
-@clear:
-    lda hud_dirty
-    ora #HUD_D_STATUS|HUD_D_VOICE
-    sta hud_dirty
-    ldx #HINT_W
-    jmp blanks
-
-hint_at: .byte 0, HINT_W, HINT_W*2, HINT_W*3, HINT_W*4, HINT_W*5
-hint_text:
-    .text "A IN THE AIR - WIND LIFT  "
-    .text "HOLD A - HIGH JUMP        "
-    .text "SWIM ANY WAY IN WATER     "
-    .text "HOLD A IN THE AIR - FLY   "
-    .text "SHOOT THE FAN WITH ICE    "
-    .text "ONLY THE VOICE THAT WINS  "
 
 ; ------------------------------------------------------------------- dibujo
 ; La ráfaga, la burbuja y las alas, detrás de Aria.

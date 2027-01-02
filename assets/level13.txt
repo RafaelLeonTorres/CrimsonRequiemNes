@@ -36,17 +36,17 @@ end
 
 ; 2
 chunk
-..555555555555..
-..v.z.....v..z..
-..c....r....c.1.
-.1.c....r....co.
-.o"'c.HCCr....o.
-ro,/.c===.r"'.oc
-.o,/.:c...C,/.o.
-.o,/.o.a..:,/.o.
-.o.r.o.aa.o,/ro.
-.o..Oo.aaOo...o.
-ssswwwwwwwwwwsss
+..55555555sss5..
+..v.z.....s$sz..
+..c....r..s_s.1.
+.1.c....r.s_sco.
+.o"'c.HCCrs_s.o.
+ro,/.c===.s_s.oc
+.o,/.:c...s_s.o.
+.o,/.o.a..s_s.o.
+.o.r.o.aa.o_/ro.
+.o..Oo.aaOo_..o.
+ssswwwwwwwwhwsss
 mmmhhhhhhhhhhmmm
 kkkmmmmmmmmmmkkk
 end

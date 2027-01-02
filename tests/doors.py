@@ -137,6 +137,7 @@ def test_door_menu(g, states):
     e.press("START", 24)
     check((e["state"], e["loan"], e["voice"], e["world"]) == (PLAY, 3, FIRE, STAGE - 1), "el menú cambia algo más que la voz")
     e.press("START", 16)
+    e.press("SELECT", 4)
     e.press("SELECT", 90)
     check(e["state"] == MAP, f"SELECT no lleva al mapa (estado {e['state']})")
     e.press("LEFT", 40)

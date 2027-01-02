@@ -1,0 +1,43 @@
+; Los avisos de la fila 2 del marcador, de HINT_W letras y en el orden de las constantes HINT_ (defs.asm).
+; Van en BANK_TEXT: hud_hint lo pone en $8000 para leerlos.
+hint_text:
+    .text "A IN THE AIR - WIND LIFT  "
+    .text "HOLD A - HIGH JUMP        "
+    .text "SWIM ANY WAY IN WATER     "
+    .text "HOLD A IN THE AIR - FLY   "
+    .text "SHOOT THE FAN WITH ICE    "
+    .text "ONLY THE VOICE THAT WINS  "
+    ; consejos del primer nivel
+    .text "START: VOICES AND ITEMS   "
+    .text "DOWN: DUCK AND SHOOT LOW  "
+    .text "HOLD B: CHARGE YOUR SHOT  "
+    .text "DOWN AND A: SLIDE         "
+    ; página, voz propia y salir
+    .text "A PAGE OF THE LAST SONG   "
+    .text "YOUR OWN VOICE SINGS      "
+    .text "SELECT AGAIN: LEAVE       "
+    ; ayudas del menú: CRIMSON, las cinco voces y el bote
+    .text "NO ELEMENT. HOLD B: BLAST "
+    .text "FLAME AND DASH. BEATS ICE "
+    .text "FROST FREEZES. BEATS WIND "
+    .text "GLIDE. BEATS THUNDER      "
+    .text "PAST SHIELDS. BEATS WATER "
+    .text "ROLLING DROP. BEATS FIRE  "
+    .text "A: REFILL LIFE FROM TANK  "
+    ; los jefes, del nivel 1 a la etapa IV
+    .text "   THE CRIMSON SENTINEL   "
+    .text "    THE BLACK SENTINEL    "
+    .text "    THE PALE SENTINEL     "
+    .text "    THE JADE SENTINEL     "
+    .text "    THE AMBER SENTINEL    "
+    .text "    THE AZURE SENTINEL    "
+    .text "        THE SMITH         "
+    .text "      THE METRONOME       "
+    .text "           ECHO           "
+    .text "       THE MAESTRO        "
+    .text "     THE EMPTY CHOIR      "
+    .text "     THE LAST MEASURE     "
+    .text "     THE WEEPING BELL     "
+    .text "        THE HEART         "
+.assert * - hint_text >= HINT_W*34, "faltan avisos"
+.assert * - hint_text <= HINT_W*34, "un aviso no mide HINT_W"

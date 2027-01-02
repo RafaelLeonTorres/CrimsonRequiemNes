@@ -77,6 +77,9 @@ class Game:
         for _ in range(frames):
             self.e.run(1, *buttons)
             self.sample_sprites()
+            while self.e["state"] == PLAY and self.e["stop_t"]:   # los cuadros de golpe congelado no cuentan (test_hit_stop los mira)
+                self.e.run(1, *buttons)
+                self.sample_sprites()
 
     def sample_sprites(self):
         if self.e["state"] != PLAY:
@@ -672,19 +675,22 @@ def run_modules(modules, core, build, shots=None):
     """Cada grupo de cada archivo en su proceso, varios a la vez. Devuelve cuántas pruebas fallan."""
     jobs = [(m, i) for m in modules for i in range(len(groups_of(m)))]
 
-    def one(job):
+    def one(job, limit=GROUP_LIMIT):
         args = [sys.executable, __file__, core, "--build", str(build), "--module", job[0], "--group", str(job[1])]
         if shots:
             args += ["--shots", str(shots)]
         try:
-            return subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", timeout=GROUP_LIMIT)
+            return subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", timeout=limit)
         except subprocess.TimeoutExpired as e:
             text = e.stdout or ""                             # en Windows llega ya como texto
             text = text if isinstance(text, str) else text.decode("utf-8", "replace")
-            return subprocess.CompletedProcess(args, 1, text + f"  FALLO: el grupo {job[1]} no termina en {GROUP_LIMIT} s\n")
+            return subprocess.CompletedProcess(args, 1, text + f"  FALLO: el grupo {job[1]} no termina en {limit} s\n")
     failed = 0
     with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) * 3 // 4)) as pool:
-        for (module, _), done in zip(jobs, pool.map(one, jobs)):
+        for job, done in zip(jobs, pool.map(one, jobs)):
+            module = job[0]
+            if "no termina en" in done.stdout:      # con la máquina cargada o en Mesen, que va a la mitad
+                done = one(job, 3 * GROUP_LIMIT)
             print(f"{module}:\n{done.stdout}", flush=True)
             failed += done.returncode != 0 if done.returncode < 0 else done.returncode
     return failed

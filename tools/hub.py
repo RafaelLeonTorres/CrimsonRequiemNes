@@ -30,7 +30,7 @@ def centered(text, width=22):
 def board_texts(level_names, tr):
     """Los textos del tablero: nombres, el de las nueve calladas, la cuenta y el título."""
     names = [tr(n[4:] if i < 9 and n.startswith("THE ") else n) for i, n in enumerate(level_names[:10])]
-    return names, tr("ALL NINE ARE SILENT"), tr("TANKS 0  SUITS 1"), tr("SELECT A VOICE")
+    return names, tr("ALL NINE ARE SILENT"), tr("TANKS 0  SUITS 1"), tr("SELECT A STAGE")
 
 
 def board_font(glyphs, texts):

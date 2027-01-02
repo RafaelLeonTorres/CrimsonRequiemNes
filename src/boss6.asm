@@ -63,9 +63,10 @@ geyser_x   = level_vars+9         ; las dos columnas
 pattern:
     .byte B_AIM, B_SWELL, B_FOAM, B_AIM, B_FOAM, B_SWELL, B_AIM, B_FOAM
     .byte B_ARMS, B_FOAM, B_SWELL, B_AIM, B_ARMS, B_FOAM, B_SWELL, B_AIM
+    .byte B_ARMS, B_SWELL, B_FOAM, B_AIM, B_ARMS, B_SWELL, B_FOAM, B_AIM      ; furia con Aria cerca
 ; por estado, desde B_AIM
 durations: .byte AIM_TIME, 0, SWELL_TIME, 0, FOAM_TIME, 0, ARMS_TIME
-sounds:    .byte SFX_CHARGE, 0, SFX_STEAM, 0, SFX_ALERT, 0, SFX_WHIRL
+sounds:    .byte SFX_CHARGE, 0, SFX_STEAM, 0, SFX_ALERT_CHARGE, 0, SFX_WHIRL
 
 bank_start:
     lda #V_WATER
@@ -239,12 +240,7 @@ b_idle:
     beq @attack
     jmp paddle
 @attack:
-    lda boss_rage
-    asl a
-    asl a
-    asl a
-    ora boss_attack
-    tax
+    jsr boss_turn
     lda boss_attack
     clc
     adc #1

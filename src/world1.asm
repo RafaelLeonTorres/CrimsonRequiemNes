@@ -33,7 +33,7 @@ upd_N:
     inc o_state,x
     lda #TRAP_WARN
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 @busy:
     cmp #1
@@ -113,7 +113,7 @@ upd_O:
     inc o_state,x
     lda #CROW_WARN
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 @caw:
     dec o_timer,x

@@ -493,7 +493,7 @@ goat_walk:
     inc o_state,x
     lda #GOAT_SCRAPE
     sta o_timer,x
-    lda #SFX_ALERT
+    lda #SFX_ALERT_CHARGE
     jmp play_sfx
 
 goat_run:

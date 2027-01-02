@@ -27,7 +27,7 @@ from cpu import frozen
 CORES = ("fceumm", "mesen", "nestopia")
 ELEMENTS = {"ninguno": 0, "FIRE": 1, "ICE": 2, "WIND": 3, "THUNDER": 4, "WATER": 5}
 PRIZES = {"vida": "L", "fragmento": "J", "Surge": "U"}
-STEPS = {(4, "J"): "O"}           # premios a los que se llega subiéndose a ese enemigo, congelado con ICE
+STEPS = {(4, "J"): "O", (2, "$"): "E"}   # premios a los que se llega subiéndose a ese enemigo, congelado con ICE
 STAGES = {11: "I", 12: "II", 13: "III", 14: "IV"}      # las etapas del nivel oculto: `### Etapa I: Kyrie`
 NEW_PRIZES = {"bote": "$", "traje": "@", "corazón": "H"}
 NEW_TITLE = "### Caminos y premios nuevos en los niveles 1 a 7"
@@ -334,7 +334,7 @@ def job_gate(level, chunk, gate, beacons):
 
 
 # premios en un hueco cerrado por tres lados: sin su voz se busca desde el suelo de delante, sin las páginas de atrás (no se acaban de explorar)
-MOUTH = {(14, "L"): (10, 9)}        # (nivel, letra): (columna del tramo, fila del suelo)
+MOUTH = {(14, "L"): (10, 9), (11, "L"): (8, 11)}        # (nivel, letra): (columna del tramo, fila del suelo)
 
 
 @named("premio (tramo, letra)")
@@ -379,16 +379,27 @@ def job_new(level, chunks, letter, needs, beacons, pending):
         ours = useful(level, [v for v in voices if VOICES[v] != drop and (only is None or VOICES[v] in only)])
         return (*have, *ours) if BREEZE in have else (CRIMSON, *have, *ours)
     start = reach_chunk(level, min(chunks), beacons)
+    step = kind(STEPS[level, letter]) if "ICE" in needs and (level, letter) in STEPS else 0
+    iced = start
+    if step:                      # con el enemigo del tramo aún en pie: si no, la llegada ya lo habría quitado
+        G.step = step
+        iced = reach_chunk(level, min(chunks), beacons)
     area = (max(min(chunks) * 256 - 128, 0), max(chunks) * 256 + 288)
     wrong = []
     for i in there:
         taken = lambda: e[at + i] == 3  # noqa: E731
-        state, way, tried = search(G, start, taken, carried(), area, limit=12000)      # con trajes y voces hay mucho que probar: el bote del 5 pide 7000
+        G.step = step
+        state, way, tried = search(G, iced, taken, carried(), area, limit=12000)      # con trajes y voces hay mucho que probar: el bote del 5 pide 7000
         if not state:
             wrong.append(f"no se alcanza ({tried} jugadas)")
             continue
         # al quitar algo, solo las voces que el premio pide: con todas, la búsqueda entera no acaba
-        extra = [n for n in needs if search(G, start, taken, carried(n, needs), area, limit=30000, step=4)[0]]
+        extra = []
+        for n in needs:
+            G.step = 0 if n == "ICE" else step
+            if search(G, start if n == "ICE" else iced, taken, carried(n, needs), area, limit=30000, step=4)[0]:
+                extra.append(n)
+        G.step = 0
         if not extra:
             if letter == "H":             # los demás corazones del tramo pueden ser los de antes
                 return f"{where}: en {len(way)} jugadas, y sin ello no se llega"

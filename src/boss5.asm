@@ -65,6 +65,7 @@ tries   = level_vars+8
 pattern:
     .byte B_SKY, B_AIM, B_HUM, B_SKY, B_AIM, B_HUM, B_AIM, B_SKY
     .byte B_ORB, B_SKY, B_AIM, B_HUM, B_ORB, B_AIM, B_SKY, B_HUM
+    .byte B_ORB, B_AIM, B_SKY, B_HUM, B_ORB, B_SKY, B_AIM, B_HUM      ; furia con Aria cerca
 ; por estado, desde B_SKY
 durations: .byte SKY_TIME, 0, AIM_TIME, 0, HUM_TIME, 0, 0, ORB_TIME
 sounds:    .byte SFX_STORM, 0, SFX_CHARGE, 0, SFX_STEAM, 0, 0, SFX_ALERT
@@ -215,12 +216,7 @@ b_idle:
     jsr boss_face
     dec boss_timer
     bne @done
-    lda boss_rage
-    asl a
-    asl a
-    asl a
-    ora boss_attack
-    tax
+    jsr boss_turn
     lda boss_attack
     clc
     adc #1
